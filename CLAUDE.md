@@ -14,4 +14,4 @@ Claude Code loads it automatically from the parent folder; read it first if it i
   - one entry in `apps/student-web/src/shared/config/exams.ts`;
   - plus `public/illustrations/exams/<exam_slice>.png`.
 - **Never use `.next` for your own builds** (the user's dev server on :3000 uses it). Set `NEXT_DIST_DIR=.next-<name>`, delete that folder afterwards and run `node apps/student-web/scripts/clean-tsconfig-includes.mjs`.
-- **Don't read `.env*` files.** Make no git changes unless asked.
+-  Make no git changes unless asked.

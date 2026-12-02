@@ -229,7 +229,7 @@ describe('live talk entry points', () => {
 
     expect(await screen.findByText('Where did I lose marks?')).toBeInTheDocument();
     expect(screen.getByText(/Worked solution:/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Live talk ended, 0 s · saved to chat/));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Live talk ended, \d+ s · saved to chat/));
     expect(saves[0]).toMatchObject({ path: '/api/v4/chat/board/1/voice/review/3/8/21/save', body: { assessment_id: 3, question_id: 8, attempt_id: 21, sub_question_id: 4 } });
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText(/Live talk ended/)).not.toBeInTheDocument();

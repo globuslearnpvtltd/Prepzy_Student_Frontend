@@ -114,6 +114,7 @@ describe('design.config.ts', () => {
 
   it('matches the committed design-system.css (run `npm run tokens` if this fails)', () => {
     const file = fileURLToPath(new URL('../styles/design-system.css', import.meta.url));
-    expect(readFileSync(file, 'utf8')).toBe(generateCss(designConfig).css);
+    // Windows checkouts (core.autocrlf) turn LF into CRLF: compare the content, not the line endings.
+    expect(readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).toBe(generateCss(designConfig).css);
   });
 });

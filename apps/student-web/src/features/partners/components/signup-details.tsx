@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { partnerApi } from '../api';
 import { usePartnerTypes } from '../hooks';
-import { firstError, signupDetailsSchema, type SignupDetailsValues } from '../schemas';
+import { firstError, signupDetailsSchema, type SignupDetailsFormValues, type SignupDetailsValues } from '../schemas';
 import { BackLink, ErrorBanner, errorText, fieldLabel, InfoCards, MobileBanner, MobileValueCards, type InfoCard, type ValueItem } from './chrome';
 import { CityStateInput } from './city-state-input';
 
@@ -13,28 +13,34 @@ const NEXT_STEPS: InfoCard[] = [
   { icon: 'icon-search-22.svg', title: 'We check your details', desc: 'Usually two working days' },
   { icon: 'icon-check-22.svg', title: 'Your account is activated', desc: 'Your Referral link is created' },
   { icon: 'icon-share-22.svg', title: 'Share your Referral link', desc: 'Via WhatsApp, or other social media' },
-  { icon: 'icon-rupee-22.svg', title: 'Cash is Credited', desc: 'Once your referral sign-ups or purchases a plan' },
+  { icon: 'icon-rupee-22.svg', title: 'You earn commission', desc: 'When a student you referred buys their first plan' },
 ];
 
 const ASSURANCES: ValueItem[] = [
   { icon: 'icon-lock.svg', label: 'Your details stay private', value: '✓' },
-  { icon: 'icon-percent.svg', label: 'Used to set your rate', value: '✓' },
+  { icon: 'icon-percent.svg', label: 'Used to set your commission', value: '✓' },
   { icon: 'icon-chat.svg', label: 'Link sent by WhatsApp', value: '✓' },
 ];
 
 const fieldInput =
   'w-full min-w-0 rounded-[14px] border-[1.4px] border-solid border-partner-input-line bg-partner-input px-[20px] py-[19px] text-[16px] leading-[normal] text-partner-ink outline-none transition-colors placeholder:text-partner-placeholder focus:border-brand-700 lg:px-[18px] lg:py-[15px] lg:text-[18px]';
 const ORDER = ['partnerTypeId', 'email', 'city'] as const;
+const checkbox = 'accent-brand-700 mt-[2px] h-[18px] w-[18px] shrink-0 cursor-pointer';
+const checkLabel = 'flex w-full cursor-pointer items-start gap-[10px] text-[15px] leading-[21px] text-partner-ink';
 
-/** Sign-up step 2 ("How to reach you"): partner type, email and city. */
+/**
+ * Sign-up step 2 ("How to reach you"): partner type, email, city, and the 18+ confirmation. A student under 18 can't
+ * be a partner: their parent signs up (ticking "for my child") and is the partner.
+ */
 export function SignupDetails({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const types = usePartnerTypes();
   const [serverError, setServerError] = useState('');
-  const form = useForm<SignupDetailsValues>({
+  const form = useForm<SignupDetailsFormValues, unknown, SignupDetailsValues>({
     resolver: zodResolver(signupDetailsSchema),
-    defaultValues: { partnerTypeId: 0, email: '', city: '' },
+    defaultValues: { partnerTypeId: 0, email: '', city: '', adultConfirmed: false, registeredForChild: false },
   });
   const submitting = form.formState.isSubmitting;
+  const adultError = form.formState.errors.adultConfirmed?.message;
 
   const submit = form.handleSubmit(async (values) => {
     setServerError('');
@@ -146,6 +152,39 @@ export function SignupDetails({ onBack, onDone }: { onBack: () => void; onDone: 
               />
             )}
           />
+
+          <div className="mt-[6px] flex w-full flex-col gap-[12px]">
+            <div>
+              <label className={checkLabel}>
+                <input
+                  type="checkbox"
+                  className={checkbox}
+                  aria-required="true"
+                  aria-invalid={!!adultError}
+                  aria-describedby={adultError ? 'partner-adult-hint partner-adult-error' : 'partner-adult-hint'}
+                  {...form.register('adultConfirmed')}
+                />
+                <span>
+                  I am 18 or older{' '}
+                  <span aria-hidden="true" className="text-danger-450">
+                    *
+                  </span>
+                </span>
+              </label>
+              <p id="partner-adult-hint" className="text-partner-muted m-0 mt-[4px] pl-[28px] text-[13px] leading-[18px]">
+                Partners must be 18 or older. For a student under 18, the parent signs up and is the partner.
+              </p>
+              {adultError && (
+                <p id="partner-adult-error" className="text-partner-error m-0 mt-[4px] pl-[28px] text-[13px] font-semibold">
+                  {adultError}
+                </p>
+              )}
+            </div>
+            <label className={checkLabel}>
+              <input type="checkbox" className={checkbox} {...form.register('registeredForChild')} />
+              <span>I&apos;m registering for my child (I&apos;ll be the partner)</span>
+            </label>
+          </div>
 
           <button
             type="submit"

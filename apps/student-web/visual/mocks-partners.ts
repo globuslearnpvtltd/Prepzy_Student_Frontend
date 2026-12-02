@@ -14,7 +14,47 @@ const profile = {
   phone: '+919876543210',
   partner_type_id: 2,
   partner_type_name: 'Teacher',
+  partner_track: 'individual',
+  commission: {
+    source: 'tier',
+    type: 'percent',
+    rate: 10,
+    tier_number: 1,
+    tier_count: 3,
+    academic_year: '2026-27',
+    previous_academic_year: '2025-26',
+    paid_students_this_year: 3,
+    paid_students_last_year: 0,
+    carried_from_last_year: false,
+    next_tier: { tier_number: 2, rate: 15, starts_at: 10, students_to_go: 7 },
+    tiers: [
+      { tier_number: 1, starts_at: 1, rate: 10 },
+      { tier_number: 2, starts_at: 10, rate: 15 },
+      { tier_number: 3, starts_at: 25, rate: 20 },
+    ],
+    paid_referral_dates: ['2026-06-12T10:00:00.000Z', '2026-09-10T10:00:00.000Z', '2026-10-20T10:00:00.000Z'],
+  },
 };
+
+const commission = (over: Record<string, unknown>) => ({
+  state: 'credited',
+  amount: 299.9,
+  rate: 10,
+  commission_type: 'percent',
+  commission_base: 'list_price',
+  base_amount: 2999,
+  plan_name: 'Topper CBSE Full Year',
+  paid_amount: 3538.82,
+  gst_amount: 539.82,
+  bought_at: '2026-09-10T10:00:00.000Z',
+  credits_at: null,
+  credited_at: '2026-09-25T10:00:00.000Z',
+  cancelled_at: null,
+  reversed_at: null,
+  tier_number: 1,
+  paid_referral_number: 2,
+  ...over,
+});
 
 export const PARTNER_MOCKS: Record<string, unknown> = {
   '/api/v4/partners/profile': { success: true, data: profile },
@@ -38,6 +78,7 @@ export const PARTNER_MOCKS: Record<string, unknown> = {
         ifscCode: 'HDFC0000123',
         panMasked: 'XXXXX1234X',
         updatedAt: '2026-10-02T10:00:00.000Z',
+        verifiedAt: '2026-10-04T10:00:00.000Z',
       },
     },
   },
@@ -50,16 +91,25 @@ export const PARTNER_MOCKS: Record<string, unknown> = {
       lifetimeEarned: 2650,
       lifetimePaidOut: 1000,
       pendingUnsettled: 400,
+      pendingCommission: 89.9,
       friendCount: 3,
+      friendJoinCredit: 100,
+      minPayoutAmount: 500,
+      payoutWithinDays: 5,
+      payoutHoldDays: 15,
     },
   },
   '/api/v4/partners/friends': {
     success: true,
     data: [
-      { id: 1, status: 'paid', attributed_at: '2026-09-04T10:00:00.000Z', paid_at: '2026-09-10T10:00:00.000Z', friend_name: 'Riya Verma', friend_phone: '+91 98XXXXXX10', exam_name: 'CBSE', signup_credit_amount: '50.00', conversion_credit_amount: '450.00' },
-      { id: 2, status: 'joined', attributed_at: '2026-09-18T10:00:00.000Z', paid_at: null, friend_name: 'Kabir Singh', friend_phone: '+91 91XXXXXX89', exam_name: 'NEET', signup_credit_amount: '50.00', conversion_credit_amount: null },
-      { id: 3, status: 'blocked', attributed_at: '2026-10-01T10:00:00.000Z', paid_at: null, friend_name: '', friend_phone: null, exam_name: null, signup_credit_amount: null, conversion_credit_amount: null },
+      { id: 1, status: 'paid', attributed_at: '2026-09-04T10:00:00.000Z', paid_at: '2026-09-10T10:00:00.000Z', friend_name: 'Riya Verma', friend_phone: '+91 98••• ••210', exam_name: 'CBSE', commission_amount: 299.9, commission_rate: 10, commission_pending: false, commission_credits_at: null, commissions: [commission({})] },
+      { id: 2, status: 'paid', attributed_at: '2026-10-02T10:00:00.000Z', paid_at: '2026-11-20T10:00:00.000Z', friend_name: 'Kabir Singh', friend_phone: '+91 91••• ••789', exam_name: 'NEET', commission_amount: 89.9, commission_rate: 10, commission_pending: true, commission_credits_at: '2026-12-05T10:00:00.000Z', commissions: [commission({ state: 'pending', amount: 89.9, base_amount: 899, plan_name: 'NEET Monthly', paid_amount: 1060.82, gst_amount: 161.82, bought_at: '2026-11-20T10:00:00.000Z', credits_at: '2026-12-05T10:00:00.000Z', credited_at: null, paid_referral_number: 3 })] },
+      { id: 3, status: 'joined', attributed_at: '2026-11-24T10:00:00.000Z', paid_at: null, friend_name: 'Meera S', friend_phone: null, exam_name: 'CBSE', commission_amount: null, commission_rate: null, commission_pending: false, commission_credits_at: null, commissions: [] },
     ],
+  },
+  '/api/v4/partners/pending-commission': {
+    success: true,
+    data: [{ id: 7, amount: 89.9, commission_rate: 10, student_name: 'Kabir Singh', exam_name: 'NEET', bought_at: '2026-11-20T10:00:00.000Z', credits_at: '2026-12-05T10:00:00.000Z' }],
   },
   '/api/v4/partners/statement': {
     success: true,
@@ -74,6 +124,8 @@ export const PARTNER_MOCKS: Record<string, unknown> = {
     data: {
       kycStatus: 'verified',
       minPayoutAmount: 500,
+      payoutWithinDays: 5,
+      payoutHoldDays: 15,
       payouts: [
         { id: 3, amount: '400.00', status: 'approved', rejection_reason: null, bank_reference: null, requested_at: '2026-10-05T10:00:00.000Z', reviewed_at: '2026-10-06T10:00:00.000Z' },
         { id: 2, amount: '1000.00', status: 'settled', rejection_reason: null, bank_reference: 'UTR123', requested_at: '2026-08-01T10:00:00.000Z', reviewed_at: '2026-08-03T10:00:00.000Z' },

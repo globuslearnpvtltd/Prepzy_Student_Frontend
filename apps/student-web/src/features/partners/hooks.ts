@@ -12,6 +12,7 @@ export const partnerKeys = {
   summary: ['partners', 'summary'] as const,
   friends: ['partners', 'friends'] as const,
   statement: ['partners', 'statement'] as const,
+  pendingCommission: ['partners', 'pending-commission'] as const,
   payouts: ['partners', 'payouts'] as const,
   bank: ['partners', 'bank-details'] as const,
   types: ['partners', 'types'] as const,
@@ -21,6 +22,8 @@ export const usePartnerProfile = () => useQuery({ queryKey: partnerKeys.profile,
 export const usePartnerSummary = () => useQuery({ queryKey: partnerKeys.summary, queryFn: partnerApi.summary });
 export const usePartnerFriends = () => useQuery({ queryKey: partnerKeys.friends, queryFn: partnerApi.friends });
 export const usePartnerStatement = () => useQuery({ queryKey: partnerKeys.statement, queryFn: partnerApi.statement });
+export const usePendingCommission = () =>
+  useQuery({ queryKey: partnerKeys.pendingCommission, queryFn: partnerApi.pendingCommission });
 export const usePayouts = () => useQuery({ queryKey: partnerKeys.payouts, queryFn: partnerApi.payouts });
 export const useBankDetails = () => useQuery({ queryKey: partnerKeys.bank, queryFn: partnerApi.bankDetails });
 export const usePartnerTypes = () =>

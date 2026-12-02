@@ -12,10 +12,13 @@ export interface ValueItem {
 }
 
 export const PERKS: ValueItem[] = [
-  { icon: 'icon-userplus.svg', label: 'When a student signs up', value: '₹50' },
-  { icon: 'icon-percent.svg', label: 'Share of their first plan', value: '10%' },
+  { icon: 'icon-percent.svg', label: "Of each student's first plan", value: '10–20%' },
+  { icon: 'icon-userplus.svg', label: 'Credit to every student who joins', value: '₹100' },
   { icon: 'icon-bank.svg', label: 'Paid to your bank', value: 'Cash' },
 ];
+
+/** The Partner Program terms: section 25 of the main site's Terms of Service (no page of their own). */
+export const PARTNER_TERMS_URL = `${env.parentDomain}/terms#partner-program`;
 
 export const fieldLabel = 'font-bold text-[12px] leading-[normal] tracking-[0.72px] text-partner-muted uppercase';
 export const fieldBox =
@@ -264,6 +267,10 @@ export function LegalNote() {
       By continuing you agree to our{' '}
       <a href={`${env.parentDomain}/terms`} className="text-inherit underline">
         Terms
+      </a>
+      ,{' '}
+      <a href={PARTNER_TERMS_URL} target="_blank" rel="noopener noreferrer" className="text-inherit underline">
+        Partner Terms
       </a>{' '}
       and{' '}
       <a href={`${env.parentDomain}/policy`} className="text-inherit underline">

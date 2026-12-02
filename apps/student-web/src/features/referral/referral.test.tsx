@@ -157,6 +157,14 @@ describe('referral maths and normalisers', () => {
     expect(estimate(free, 3, 2, null)).toEqual({ share: 0, joinTotal: 75, buyTotal: 0, total: 75 });
   });
 
+  it('reads a minimum or maximum of 0 as no limit (the backend pays the full share)', () => {
+    const [unlimited] = toRates([{ ...rawRates[0], conversion_floor: '0.00', conversion_cap: 0 }]);
+    const paid = rewardFor(unlimited!, 'paid');
+    expect(paid).toMatchObject({ floor: null, cap: null, percent: 20 });
+    expect(shareOf(paid, 599)).toBe(120);
+    expect(capClause(paid)).toBe('');
+  });
+
   it('builds plan options and picks an example plan', () => {
     const options = buildPlanOptions(catalogs);
     // Paid plans only, each price once; names straight from the catalog.

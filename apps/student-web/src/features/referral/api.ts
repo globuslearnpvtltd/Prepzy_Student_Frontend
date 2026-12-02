@@ -89,6 +89,11 @@ const toNumber = (value: unknown): number | null => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
+/** A minimum or maximum share: empty or 0 means no limit (as the backend's conversion applies it). */
+const limit = (value: unknown): number | null => {
+  const parsed = toNumber(value);
+  return parsed !== null && parsed > 0 ? parsed : null;
+};
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 const rows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? value.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object') : [];
@@ -153,8 +158,8 @@ export const toRates = (raw: unknown): EarnRate[] =>
     signupPaid: toNumber(row.signup_credit_paid) ?? 0,
     rateFree: toNumber(row.conversion_rate_free),
     ratePaid: toNumber(row.conversion_rate_paid),
-    floor: toNumber(row.conversion_floor),
-    cap: toNumber(row.conversion_cap),
+    floor: limit(row.conversion_floor),
+    cap: limit(row.conversion_cap),
     flatAmount: toNumber(row.conversion_flat_amount),
   }));
 

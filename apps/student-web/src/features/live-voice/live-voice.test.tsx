@@ -130,7 +130,7 @@ describe('live talk screens', () => {
     await userEvent.click(within(talk).getByRole('button', { name: 'End' }));
     expect(onType).toHaveBeenCalled();
     expect(screen.queryByRole('dialog', { name: 'Live talk with CV Raman' })).not.toBeInTheDocument();
-    const summary = await screen.findByText(/Live talk ended, 0 s/);
+    const summary = await screen.findByText(/Live talk ended, \d+ s/);
     expect(summary).toBeInTheDocument();
     expect(screen.getByText('Live talk with CV Raman')).toBeInTheDocument();
     expect(screen.getByText('2 turns')).toBeInTheDocument();

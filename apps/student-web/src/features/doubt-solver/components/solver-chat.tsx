@@ -13,7 +13,8 @@ import { useExam } from '@/shared/hooks/use-exam';
 type Chat = ReturnType<typeof useSolverChat>;
 
 /** Step 4: the step-by-step conversation, with the question and the concept cards beside it. */
-export function SolverChat({ onAskNew, onAskAtlas }: { onAskNew: () => void; onAskAtlas: () => void }) {
+/** `onAskAtlas`: "Ask Atlas instead" when concept cards can't be made; left out where there's no Atlas (Prepzy Advantage). */
+export function SolverChat({ onAskNew, onAskAtlas }: { onAskNew: () => void; onAskAtlas?: () => void }) {
   const exam = useExam();
   const chat = useSolverChat(exam);
   const { problem, chatId } = useSolver();
@@ -38,12 +39,25 @@ export function SolverChat({ onAskNew, onAskAtlas }: { onAskNew: () => void; onA
               <ol aria-label="Conversation" className="flex flex-col gap-4">
                 {chat.messages.map((message) => (
                   <li key={message.id}>
-                    <Bubble message={message} onRetry={chat.canRetry(message.retryFor ?? message.id) ? () => chat.retry(message.retryFor ?? message.id) : undefined} />
+                    <Bubble
+                      message={message}
+                      onRetry={
+                        chat.canRetry(message.retryFor ?? message.id)
+                          ? () => chat.retry(message.retryFor ?? message.id)
+                          : undefined
+                      }
+                    />
                   </li>
                 ))}
                 {chat.thinking && (
                   <li className="flex items-start gap-2.5">
-                    <Image src={SOCRATES_IMAGE} alt="" width={32} height={32} className="bg-socrates-chip size-8 rounded-full object-cover object-top" />
+                    <Image
+                      src={SOCRATES_IMAGE}
+                      alt=""
+                      width={32}
+                      height={32}
+                      className="bg-socrates-chip size-8 rounded-full object-cover object-top"
+                    />
                     <div className="border-socrates-line bg-surface rounded-lg rounded-tl-[4px] border px-4 py-3">
                       <TypingDots label="Socrates is thinking" />
                     </div>
@@ -63,7 +77,10 @@ export function SolverChat({ onAskNew, onAskAtlas }: { onAskNew: () => void; onA
           </div>
           <div className="shrink-0 px-3 pt-1 pb-3 md:px-6 md:pb-4">
             {chat.offline && (
-              <p role="status" className="bg-socrates-ink text-on-brand mx-auto mb-2 w-fit rounded-full px-3.5 py-1.5 text-[12px] font-medium">
+              <p
+                role="status"
+                className="bg-socrates-ink text-on-brand mx-auto mb-2 w-fit rounded-full px-3.5 py-1.5 text-[12px] font-medium"
+              >
                 You&apos;re offline. Check your connection.
               </p>
             )}
@@ -109,13 +126,26 @@ function Bubble({ message, onRetry }: { message: ChatEntry; onRetry?: () => void
   }
   return (
     <div className="flex items-start gap-2.5">
-      <Image src={SOCRATES_IMAGE} alt="" width={32} height={32} className="bg-socrates-chip size-8 shrink-0 rounded-full object-cover object-top" />
+      <Image
+        src={SOCRATES_IMAGE}
+        alt=""
+        width={32}
+        height={32}
+        className="bg-socrates-chip size-8 shrink-0 rounded-full object-cover object-top"
+      />
       {message.error ? (
-        <div role="alert" className="border-socrates-line bg-surface flex flex-col items-start gap-2 rounded-lg rounded-tl-[4px] border px-4 py-3">
+        <div
+          role="alert"
+          className="border-socrates-line bg-surface flex flex-col items-start gap-2 rounded-lg rounded-tl-[4px] border px-4 py-3"
+        >
           <p className="text-socrates-text text-[13.5px] font-semibold">Couldn&apos;t reply</p>
           <p className="text-socrates-muted text-[12.5px]">Something went wrong on our side.</p>
           {onRetry && (
-            <button type="button" onClick={onRetry} className="text-brand flex items-center gap-1 text-[12.5px] font-semibold">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="text-brand flex items-center gap-1 text-[12.5px] font-semibold"
+            >
               <RotateCw aria-hidden className="size-3.5" /> Try again
             </button>
           )}
@@ -124,7 +154,12 @@ function Bubble({ message, onRetry }: { message: ChatEntry; onRetry?: () => void
         <div className="border-socrates-line bg-surface text-socrates-body max-w-[85%] min-w-0 rounded-lg rounded-tl-[4px] border px-4 py-3 text-[14px] leading-[21px]">
           {message.images.map((src) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={src} src={src.startsWith('http') || src.startsWith('data:') ? src : `data:image/png;base64,${src}`} alt="Diagram" className="mb-2 max-h-56 rounded-sm object-contain" />
+            <img
+              key={src}
+              src={src.startsWith('http') || src.startsWith('data:') ? src : `data:image/png;base64,${src}`}
+              alt="Diagram"
+              className="mb-2 max-h-56 rounded-sm object-contain"
+            />
           ))}
           <ChatText text={message.text} />
         </div>
@@ -142,18 +177,33 @@ function Planning({ cards }: { cards: ConceptCard[] }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <div role="status" aria-label="Socrates is planning" className="flex h-full flex-col items-center justify-center px-6 text-center">
-      <Image src={SOCRATES_IMAGE} alt="" width={72} height={72} className="bg-socrates-chip size-[72px] animate-pulse rounded-full object-cover object-top" />
+    <div
+      role="status"
+      aria-label="Socrates is planning"
+      className="flex h-full flex-col items-center justify-center px-6 text-center"
+    >
+      <Image
+        src={SOCRATES_IMAGE}
+        alt=""
+        width={72}
+        height={72}
+        className="bg-socrates-chip size-[72px] animate-pulse rounded-full object-cover object-top"
+      />
       <ol className="mt-5 flex flex-col gap-2">
         {PLANNING_STEPS.map((label, i) => (
-          <li key={label} className={cx('text-[14px]', i <= step ? 'text-socrates-ink font-semibold' : 'text-socrates-faint')}>
+          <li
+            key={label}
+            className={cx('text-[14px]', i <= step ? 'text-socrates-ink font-semibold' : 'text-socrates-faint')}
+          >
             {label}
             {i === step ? '…' : ''}
           </li>
         ))}
       </ol>
       {cards.length > 0 && <p className="text-socrates-muted mt-4 text-[12px]">{cards.length} concepts ready</p>}
-      <p className="bg-socrates-chip text-brand mt-6 rounded-full px-3 py-1 text-[11px] font-semibold">TIP · Answer in your own words. Socrates guides, you solve.</p>
+      <p className="bg-socrates-chip text-brand mt-6 rounded-full px-3 py-1 text-[11px] font-semibold">
+        TIP · Answer in your own words. Socrates guides, you solve.
+      </p>
     </div>
   );
 }
@@ -163,7 +213,15 @@ function sourceLine(sources: Sources | null) {
   return [sources.subject, sources.className, sources.chapter].filter(Boolean).join(' · ') || null;
 }
 
-function ProblemCard({ problem, sources, variant }: { problem: string; sources: Sources | null; variant: 'card' | 'bar' }) {
+function ProblemCard({
+  problem,
+  sources,
+  variant,
+}: {
+  problem: string;
+  sources: Sources | null;
+  variant: 'card' | 'bar';
+}) {
   const [open, setOpen] = useState(false);
   const line = sourceLine(sources);
   if (variant === 'bar') {
@@ -178,7 +236,11 @@ function ProblemCard({ problem, sources, variant }: { problem: string; sources: 
         <span className={cx('text-socrates-text min-w-0 flex-1 text-[13px] leading-5', !open && 'line-clamp-1')}>
           <ChatText text={problem} />
         </span>
-        {open ? <ChevronUp aria-hidden className="text-brand mt-0.5 size-4" /> : <ChevronDown aria-hidden className="text-brand mt-0.5 size-4" />}
+        {open ? (
+          <ChevronUp aria-hidden className="text-brand mt-0.5 size-4" />
+        ) : (
+          <ChevronDown aria-hidden className="text-brand mt-0.5 size-4" />
+        )}
       </button>
     );
   }
@@ -201,10 +263,22 @@ function ProblemCard({ problem, sources, variant }: { problem: string; sources: 
   );
 }
 
-function ConceptDeck({ chat, variant, onAskNew, onAskAtlas }: { chat: Chat; variant: 'strip' | 'panel'; onAskNew: () => void; onAskAtlas: () => void }) {
+function ConceptDeck({
+  chat,
+  variant,
+  onAskNew,
+  onAskAtlas,
+}: {
+  chat: Chat;
+  variant: 'strip' | 'panel';
+  onAskNew: () => void;
+  onAskAtlas?: () => void;
+}) {
   const { cards, cardsLoaded, cardsUnavailable, unlockedUpTo, openCard, setOpenCard, unlock } = chat;
   const next = cards.find((c) => c.cardNo > unlockedUpTo);
-  const placeholders = cardsLoaded ? cards : [1, 2, 3].map((n) => ({ cardNo: n, title: '', explanation: '', image: null }));
+  const placeholders = cardsLoaded
+    ? cards
+    : [1, 2, 3].map((n) => ({ cardNo: n, title: '', explanation: '', image: null }));
 
   if (cardsUnavailable) {
     return (
@@ -212,12 +286,22 @@ function ConceptDeck({ chat, variant, onAskNew, onAskAtlas }: { chat: Chat; vari
         <p className="text-[14px] font-semibold">Concept cards can&apos;t be generated</p>
         <p className="text-on-brand/80 mt-1 text-[12px]">The question might be too simple or invalid.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={onAskNew} className="bg-surface text-brand rounded-full px-3 py-1.5 text-[12px] font-semibold">
+          <button
+            type="button"
+            onClick={onAskNew}
+            className="bg-surface text-brand rounded-full px-3 py-1.5 text-[12px] font-semibold"
+          >
             Ask a new question
           </button>
-          <button type="button" onClick={onAskAtlas} className="border-on-brand/60 rounded-full border px-3 py-1.5 text-[12px] font-semibold">
-            Ask Atlas instead
-          </button>
+          {onAskAtlas && (
+            <button
+              type="button"
+              onClick={onAskAtlas}
+              className="border-on-brand/60 rounded-full border px-3 py-1.5 text-[12px] font-semibold"
+            >
+              Ask Atlas instead
+            </button>
+          )}
         </div>
       </section>
     );
@@ -228,7 +312,9 @@ function ConceptDeck({ chat, variant, onAskNew, onAskAtlas }: { chat: Chat; vari
   return (
     <section aria-label="Concept cards" className="from-brand-400 to-brand-450 rounded-[22px] bg-linear-to-b p-3 pb-7">
       <div className="flex items-center justify-between gap-2 px-1 pb-3">
-        <p className="text-on-brand text-[11.5px]">{cardsLoaded ? 'Tap the concept cards for help' : 'Breaking it into steps...'}</p>
+        <p className="text-on-brand text-[11.5px]">
+          {cardsLoaded ? 'Tap the concept cards for help' : 'Breaking it into steps...'}
+        </p>
         {cardsLoaded && (
           <button
             type="button"
@@ -252,16 +338,26 @@ function ConceptDeck({ chat, variant, onAskNew, onAskAtlas }: { chat: Chat; vari
                 aria-expanded={unlocked ? open : undefined}
                 aria-label={unlocked ? `Concept ${card.cardNo}: ${card.title}` : `Concept ${card.cardNo} (locked)`}
                 onClick={() => (unlocked ? setOpenCard(open ? null : card.cardNo) : unlock(card.cardNo))}
-                className={cx('bg-surface shadow-socrates-bubble w-full rounded-lg px-4 py-3.5 text-left', !unlocked && 'bg-socrates-soft')}
+                className={cx(
+                  'bg-surface shadow-socrates-bubble w-full rounded-lg px-4 py-3.5 text-left',
+                  !unlocked && 'bg-socrates-soft',
+                )}
               >
-                <span className={cx('flex items-center gap-2 text-[13px] font-semibold', unlocked ? 'text-brand' : 'text-socrates-faint')}>
+                <span
+                  className={cx(
+                    'flex items-center gap-2 text-[13px] font-semibold',
+                    unlocked ? 'text-brand' : 'text-socrates-faint',
+                  )}
+                >
                   Concept {card.cardNo}
                   {cardsLoaded && !unlocked && <Lock aria-hidden className="size-3" />}
                   {!cardsLoaded && <span className="bg-socrates-chip h-3.5 w-12 animate-pulse rounded-full" />}
                 </span>
                 {unlocked ? (
                   <>
-                    <span className="text-socrates-ink mt-2 block font-serif text-[15px] leading-5 font-semibold">{card.title}</span>
+                    <span className="text-socrates-ink mt-2 block font-serif text-[15px] leading-5 font-semibold">
+                      {card.title}
+                    </span>
                     {open && (
                       <span className="text-socrates-body mt-2 block text-[13px] leading-5">
                         <ChatText text={card.explanation} />
@@ -320,12 +416,22 @@ function ConceptStrip({ chat }: { chat: Chat }) {
             const unlocked = !!card && cardsLoaded && cardNo <= unlockedUpTo;
             const isOpen = index === openIndex;
             return (
-              <li key={cardNo} className={cx('relative flex min-w-0 flex-1 flex-col', index > 0 && '-ml-2')} style={{ zIndex: isOpen ? 20 : index + 1 }}>
+              <li
+                key={cardNo}
+                className={cx('relative flex min-w-0 flex-1 flex-col', index > 0 && '-ml-2')}
+                style={{ zIndex: isOpen ? 20 : index + 1 }}
+              >
                 <button
                   type="button"
                   disabled={!card || !cardsLoaded}
                   aria-expanded={unlocked ? isOpen : undefined}
-                  aria-label={!card || !cardsLoaded ? `Concept ${cardNo} (loading)` : unlocked ? `Concept ${cardNo}: ${card.title}` : `Concept ${cardNo} (locked)`}
+                  aria-label={
+                    !card || !cardsLoaded
+                      ? `Concept ${cardNo} (loading)`
+                      : unlocked
+                        ? `Concept ${cardNo}: ${card.title}`
+                        : `Concept ${cardNo} (locked)`
+                  }
                   onClick={() => card && (unlocked ? setOpenCard(isOpen ? null : cardNo) : unlock(cardNo))}
                   className={cx(
                     // Fills its column from its top margin down to the panel's bottom edge, so no card ever reaches past it.
@@ -337,7 +443,12 @@ function ConceptStrip({ chat }: { chat: Chat }) {
                 >
                   {cardsLoaded ? (
                     <>
-                      <span className={cx('flex items-center gap-1 truncate text-[12px] leading-4 font-semibold', isOpen ? 'text-brand' : 'text-socrates-faint')}>
+                      <span
+                        className={cx(
+                          'flex items-center gap-1 truncate text-[12px] leading-4 font-semibold',
+                          isOpen ? 'text-brand' : 'text-socrates-faint',
+                        )}
+                      >
                         Concept {cardNo}
                         {!unlocked && <Lock aria-hidden className="size-3 shrink-0" />}
                       </span>
@@ -380,7 +491,12 @@ function ConceptStrip({ chat }: { chat: Chat }) {
             </span>
             {open.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={open.image} alt="Diagram" loading="lazy" className="border-socrates-line bg-socrates-soft mt-3 block max-h-[200px] w-full rounded-xl border object-contain p-2" />
+              <img
+                src={open.image}
+                alt="Diagram"
+                loading="lazy"
+                className="border-socrates-line bg-socrates-soft mt-3 block max-h-[200px] w-full rounded-xl border object-contain p-2"
+              />
             )}
           </button>
         </div>

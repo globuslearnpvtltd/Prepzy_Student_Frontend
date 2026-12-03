@@ -19,8 +19,8 @@ import { toOverview, toRefundDetails, toRefundPreview, type Overview, type Refun
 
 type Envelope<T> = { success?: boolean; message?: string; error?: unknown; data?: T };
 
-/** Categories that can be bought. Reference books have no plans (the billing API answers 404 PURCHASE_NOT_AVAILABLE). */
-export type PlanCategory = Extract<ExamCategory, 'board' | 'competitive' | 'prepzy-advantage'>;
+/** Categories that can be bought: every category. */
+export type PlanCategory = ExamCategory;
 
 export const isPlanCategory = (category: ExamCategory | null | undefined): category is PlanCategory =>
   category === 'board' || category === 'competitive' || category === 'prepzy-advantage';
@@ -127,7 +127,7 @@ const toPurchaseStatus = (value: unknown): PurchaseStatus => {
 
 const toCategory = (value: unknown): ExamCategory | null => {
   const lower = text(value).toLowerCase();
-  return lower === 'board' || lower === 'competitive' || lower === 'prepzy-advantage' || lower === 'reference' ? lower : null;
+  return lower === 'board' || lower === 'competitive' || lower === 'prepzy-advantage' ? lower : null;
 };
 
 const toTier = (value: unknown): PlanTier | null => {

@@ -29,6 +29,8 @@ const section = (key: SectionKey) => (exam: string) => `/${exam}/${key}`;
 
 /** Every URL in the app is built here, so pages never hand-write paths. */
 export const routes = {
+  /** The student's home: the middleware sends it to the remembered exam's dashboard (login when signed out). */
+  home: () => '/',
   login: () => '/login',
   getStarted: () => '/get-started',
   verifyOtp: (flow: 'login' | 'signup') => `/verify-otp?flow=${flow}`,
@@ -114,14 +116,11 @@ export const routes = {
     return `/purchase${search ? `?${search}` : ''}`;
   },
 
-  referenceBooks: () => '/reference-books',
   /** Prepzy Advantage "My Books": the study library, `subjectId` preselects a subject. */
   /** Prepzy Advantage: the student's progress (Figma 14). */
   progress: (exam: string) => `/${exam}/progress`,
   /** Prepzy Advantage: every subject's card (phones reach it from the dashboard's "See all"). */
   subjects: (exam: string) => `/${exam}/subjects`,
-  /** Prepzy Advantage: Ask Socrates (Figma 13); with a doubt id, that doubt's conversation. */
-  askSocrates: (exam: string, doubtId?: number | null) => `/${exam}/ask-socrates${doubtId ? `?doubt=${doubtId}` : ''}`,
   myBooks: (exam: string, subjectId?: string | number) =>
     `/${exam}/my-books${subjectId ? `?subject=${subjectId}` : ''}`,
   /** A book's chapters (Figma 04); `chapterId` opens that chapter's learning journey. */

@@ -17,7 +17,7 @@ import {
   type ActivePlan,
 } from '@/features/auth';
 import { classLabel } from '@/features/plans';
-import { examFromCatalog, REFERENCE, type ExamConfig } from '@/shared/config/exams';
+import { examFromCatalog, type ExamConfig } from '@/shared/config/exams';
 import { useExamCatalog } from '@/shared/hooks/use-exam-catalog';
 import { routes } from '@/shared/config/routes';
 
@@ -66,6 +66,9 @@ export function goalSubtitle(plan: ActivePlan): string {
   return valid ? `${tier} · Valid till ${formatDate(plan.expiryDate!)}` : tier;
 }
 
+/** The pill's label on pages without an exam for a student who owns none yet. */
+const NO_EXAM_LABEL = 'Choose a goal';
+
 /**
  * Every goal of the student: each owned exam with its plans (one query per exam, shared with usePlans), the current
  * exam's selected class marked current. Also the label of the header pill ("{Exam} · Class 8"; competitive exams show
@@ -112,7 +115,7 @@ export function useGoals(current: ExamConfig | null) {
     return { exam, name, goals };
   });
 
-  const examName = owned.find((o) => o.exam.slug === current?.slug)?.name ?? current?.label ?? REFERENCE.label;
+  const examName = owned.find((o) => o.exam.slug === current?.slug)?.name ?? current?.label ?? NO_EXAM_LABEL;
   const plan = currentPlan as ActivePlan | null;
   // Board: "{Exam} · {Class}"; competitive: just the class ("Class 12"), the exam is clear from the page.
   const planLabel = plan ? classLabel(plan.className, plan.streamName) : '';
@@ -122,7 +125,7 @@ export function useGoals(current: ExamConfig | null) {
         ? planLabel || examName
         : `${examName} · ${planLabel}`
       : examName;
-  // Pages without an exam (reference books) manage plans of the student's first exam.
+  // Pages without an exam (/manage-plans, /purchase) manage plans of the student's first exam.
   const home = current ?? owned[0]?.exam ?? null;
   return { groups, label, home, hasGoals: owned.length > 0 };
 }

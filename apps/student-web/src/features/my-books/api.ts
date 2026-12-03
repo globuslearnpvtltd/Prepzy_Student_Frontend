@@ -124,6 +124,23 @@ export interface BookChapter {
   steps: Record<JourneyStep, StepStatus>;
 }
 
+/**
+ * The book's learning items: every chapter's Notes, Workbook and Practice test. `left` = the items not completed yet
+ * (in-progress ones included).
+ */
+export function bookItems(book: Pick<BookDetail, 'chapters'>) {
+  const statuses = book.chapters.flatMap((chapter) => JOURNEY_STEPS.map((step) => chapter.steps[step]));
+  const done = statuses.filter((status) => status === 'completed').length;
+  const inProgress = statuses.filter((status) => status === 'in_progress').length;
+  return {
+    total: statuses.length,
+    done,
+    inProgress,
+    left: statuses.length - done,
+    percent: statuses.length ? Math.round((done / statuses.length) * 100) : 0,
+  };
+}
+
 export interface BookDetail {
   courseId: number;
   title: string;

@@ -5,7 +5,9 @@ import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { resetHistory, simulateHistory } from '@/test/history';
 import { navigation } from '@/test/setup';
+import { toLibrary } from '@/features/my-books';
 import {
+  booksFromLibrary,
   buildSolvePayload,
   formatSubject,
   htmlToText,
@@ -27,7 +29,7 @@ import { matchesSearch } from './components/question-bank';
 import { bookTransform, wrapOffset } from './components/subject-picker';
 import { useSolver } from './store';
 import { testExam } from '@/test/exams';
-import { learnApiBase } from '@/shared/config/exams';
+import { examDesignFor, learnApiBase, type ExamConfig } from '@/shared/config/exams';
 
 const cbse = testExam('cbse');
 const neet = testExam('neet');
@@ -36,19 +38,50 @@ const plan = (classId = 12) =>
   http.get(`${API}/api/v4/student/plans/active`, () =>
     HttpResponse.json({
       success: true,
-      data: { plans: [{ plan_id: 1, class_id: classId, class_name: 'CLASS 12', stream_name: 'PCB', duration_months: 12, expiry_date: '2099-01-01', status: 'active' }] },
+      data: {
+        plans: [
+          {
+            plan_id: 1,
+            class_id: classId,
+            class_name: 'CLASS 12',
+            stream_name: 'PCB',
+            duration_months: 12,
+            expiry_date: '2099-01-01',
+            status: 'active',
+          },
+        ],
+      },
     }),
   );
 
 const textbooks = {
   subject_courses: [
-    { subject_id: 1, subject_name: 'PHYSICS', textbooks: [{ id: 11, class_name: 'CLASS 12', textbook_name: 'Physics Part 1', textbook_image: null }] },
-    { subject_id: 2, subject_name: 'SANSKRIT', textbooks: [{ id: 21, class_name: 'CLASS 12', textbook_name: 'Shemushi', textbook_image: null }] },
-    { subject_id: 3, subject_name: 'MATHEMATICS', textbooks: [{ id: 31, class_name: 'CLASS 12', textbook_name: 'Maths Part 1', textbook_image: null }] },
+    {
+      subject_id: 1,
+      subject_name: 'PHYSICS',
+      textbooks: [{ id: 11, class_name: 'CLASS 12', textbook_name: 'Physics Part 1', textbook_image: null }],
+    },
+    {
+      subject_id: 2,
+      subject_name: 'SANSKRIT',
+      textbooks: [{ id: 21, class_name: 'CLASS 12', textbook_name: 'Shemushi', textbook_image: null }],
+    },
+    {
+      subject_id: 3,
+      subject_name: 'MATHEMATICS',
+      textbooks: [{ id: 31, class_name: 'CLASS 12', textbook_name: 'Maths Part 1', textbook_image: null }],
+    },
   ],
 };
 
-const physicsBook = { bookId: 11, title: 'Physics Part 1', image: null, subjectId: 1, subjectName: 'PHYSICS', className: 'CLASS 12' };
+const physicsBook = {
+  bookId: 11,
+  title: 'Physics Part 1',
+  image: null,
+  subjectId: 1,
+  subjectName: 'PHYSICS',
+  className: 'CLASS 12',
+};
 
 beforeEach(() => {
   useSolver.setState({ subject: null, book: null, problem: null, chatId: null, className: null });
@@ -70,7 +103,15 @@ describe('doubt solver api', () => {
 
   it('normalises chapters, bank questions, concept cards and tutor replies', () => {
     expect(
-      toChapters({ data: { finalList: [{ category: 'module', id: 2, title: 'B', module_order: 2 }, { category: 'test', id: 9 }, { category: 'module', id: 1, title: 'A', module_order: 1 }] } }),
+      toChapters({
+        data: {
+          finalList: [
+            { category: 'module', id: 2, title: 'B', module_order: 2 },
+            { category: 'test', id: 9 },
+            { category: 'module', id: 1, title: 'A', module_order: 1 },
+          ],
+        },
+      }),
     ).toEqual([
       { id: 1, title: 'A', order: 1 },
       { id: 2, title: 'B', order: 2 },
@@ -79,20 +120,37 @@ describe('doubt solver api', () => {
       data: {
         questions: [
           { id: 1, type: 'short', question_text: '<p>Q</p>', question_level: 2, marks: '3' },
-          { id: 2, type: 'mcq', question_text: '<p>R</p>', difficulty_level: 'hard', set_name: 'Set A', year: 2024, options: [{ option_text: 'x' }] },
+          {
+            id: 2,
+            type: 'mcq',
+            question_text: '<p>R</p>',
+            difficulty_level: 'hard',
+            set_name: 'Set A',
+            year: 2024,
+            options: [{ option_text: 'x' }],
+          },
         ],
       },
     });
     expect(end).toMatchObject({ level: 'Medium', marks: 3, label: null });
     expect(pyq).toMatchObject({ level: 'Hard', label: 'Set A · 2024', options: ['x'] });
     // A difficulty stored as the word "null" shows no chip.
-    const [unknown] = toBankQuestions({ data: { questions: [{ id: 3, question_text: 'S', difficulty_level: 'Null', year: 2025 }] } });
+    const [unknown] = toBankQuestions({
+      data: { questions: [{ id: 3, question_text: 'S', difficulty_level: 'Null', year: 2025 }] },
+    });
     expect(unknown!.level).toBeNull();
     expect(
-      toConceptCards({ concept_cards: [{ card_no: 2, title: 'B' }, { card_no: 1, title: 'A', explanation: 'e' }, { card_no: 3 }], sources: { Book: 'NCERT' } }),
+      toConceptCards({
+        concept_cards: [{ card_no: 2, title: 'B' }, { card_no: 1, title: 'A', explanation: 'e' }, { card_no: 3 }],
+        sources: { Book: 'NCERT' },
+      }),
     ).toMatchObject({ cards: [{ cardNo: 1 }, { cardNo: 2 }], sources: { book: 'NCERT', chapter: null } });
     expect(toConceptCards({ sources: {} }).sources).toBeNull();
-    expect(toTutorReply({ text: 'Hi', chat_id: 4, is_first_query: true, current_card_no: 1 })).toMatchObject({ chatId: 4, isFirst: true, cardNo: 1 });
+    expect(toTutorReply({ text: 'Hi', chat_id: 4, is_first_query: true, current_card_no: 1 })).toMatchObject({
+      chatId: 4,
+      isFirst: true,
+      cardNo: 1,
+    });
     expect(() => toTutorReply({ text: '' })).toThrow(/couldn't reply/);
   });
 
@@ -102,26 +160,44 @@ describe('doubt solver api', () => {
     expect(parseStoredImages('a.png')).toEqual(['a.png']);
     expect(parseStoredImages('[bad')).toEqual([]);
     expect(
-      toSolverMessages({ conversations: [{ message_id: 1, is_student: 1, text: 'Q\n\nDiagrams:\nDiagram 1: d', image: '["u"]' }, { message_id: 2, is_student: 0, text: 'A' }] }),
+      toSolverMessages({
+        conversations: [
+          { message_id: 1, is_student: 1, text: 'Q\n\nDiagrams:\nDiagram 1: d', image: '["u"]' },
+          { message_id: 2, is_student: 0, text: 'A' },
+        ],
+      }),
     ).toEqual([
       { id: '1', fromStudent: true, text: 'Q', images: ['u'] },
       { id: '2', fromStudent: false, text: 'A', images: [] },
     ]);
-    expect(toDoubtHistory({ data: { chats: [{ chat_id: 5, title: 'T', subject_id: 1, subject_name: 'PHYSICS', first_message: 'F' }] } })).toEqual([
+    expect(
+      toDoubtHistory({
+        data: { chats: [{ chat_id: 5, title: 'T', subject_id: 1, subject_name: 'PHYSICS', first_message: 'F' }] },
+      }),
+    ).toEqual([
       { chatId: 5, title: 'T', lastMessageAt: null, subjectId: 1, subjectName: 'PHYSICS', firstMessage: 'F' },
     ]);
   });
 
   it('builds what Socrates is asked from a question', () => {
     expect(htmlToText('<p>Find $x^2$ &amp; y</p><p>Next</p>')).toBe('Find $x^2$ & y\nNext');
-    expect(buildSolvePayload({ html: '<p>Pick one</p>', options: ['<p>1</p>', '2'], image: 'd.png', imageDescription: 'A circle' })).toEqual({
+    expect(
+      buildSolvePayload({
+        html: '<p>Pick one</p>',
+        options: ['<p>1</p>', '2'],
+        image: 'd.png',
+        imageDescription: 'A circle',
+      }),
+    ).toEqual({
       problem: 'Pick one\n(A) 1\n(B) 2\n\nDiagrams:\nDiagram 1: A circle',
       display: 'Pick one\n(A) 1\n(B) 2',
       images: ['d.png'],
       imagesRead: true,
     });
     expect(buildSolvePayload({ html: 'Case', subQuestions: ['a', 'b'] }).display).toBe('Case\n(1) a\n(2) b');
-    expect(removeLatexTables('Before \\begin{tabular}{cc} a \\begin{tabular}{c} b \\end{tabular} \\end{tabular} after')).toBe('Before  after');
+    expect(
+      removeLatexTables('Before \\begin{tabular}{cc} a \\begin{tabular}{c} b \\end{tabular} \\end{tabular} after'),
+    ).toBe('Before  after');
   });
 
   it('decides the step from the URL and the stored selection', () => {
@@ -150,10 +226,13 @@ describe('doubt solver api', () => {
 
 describe('Ask Socrates flow', () => {
   it('picks a subject, then goes to the start options', async () => {
-    server.use(plan(), http.get(`${API}${learnApiBase(cbse)}/textbooks`, ({ request }) => {
-      expect(new URL(request.url).searchParams.get('class_id')).toBe('12');
-      return HttpResponse.json({ success: true, data: textbooks });
-    }));
+    server.use(
+      plan(),
+      http.get(`${API}${learnApiBase(cbse)}/textbooks`, ({ request }) => {
+        expect(new URL(request.url).searchParams.get('class_id')).toBe('12');
+        return HttpResponse.json({ success: true, data: textbooks });
+      }),
+    );
     renderWithProviders(<DoubtSolverScreen />, { exam: cbse });
     const next = screen.getByRole('button', { name: 'Next' });
     // The centre book is selected automatically once the list loads.
@@ -216,19 +295,33 @@ describe('Ask Socrates flow', () => {
       http.post(`${API}${doubts(cbse)}/chats/90/concept-cards`, () =>
         HttpResponse.json({
           success: true,
-          data: { concept_cards: [{ card_no: 1, title: 'Second law', explanation: '$F=ma$' }, { card_no: 2, title: 'Units' }], sources: { Chapter: 'Laws of Motion' } },
+          data: {
+            concept_cards: [
+              { card_no: 1, title: 'Second law', explanation: '$F=ma$' },
+              { card_no: 2, title: 'Units' },
+            ],
+            sources: { Chapter: 'Laws of Motion' },
+          },
         }),
       ),
       http.post(`${API}${doubts(cbse)}/chats/90/ask`, async ({ request }) => {
         asks += 1;
         // jsdom's File can't be read back from a request body: the picture-only turn is just counted.
-        if (asks > 2) return HttpResponse.json({ success: true, data: { chat_id: 90, text: 'Nice working.', current_card_no: 2 } });
+        if (asks > 2)
+          return HttpResponse.json({ success: true, data: { chat_id: 90, text: 'Nice working.', current_card_no: 2 } });
         const form = await request.formData();
         tutorText = form.get('text');
         expect(form.get('sub_name')).toBe('PHYSICS');
         return HttpResponse.json({
           success: true,
-          data: { chat_id: 90, text: 'What is the mass?', image: null, is_first_query: form.get('text') !== '2 kg', current_card_no: form.get('text') === '2 kg' ? 2 : 1, reached_final_solution: false },
+          data: {
+            chat_id: 90,
+            text: 'What is the mass?',
+            image: null,
+            is_first_query: form.get('text') !== '2 kg',
+            current_card_no: form.get('text') === '2 kg' ? 2 : 1,
+            reached_final_solution: false,
+          },
         });
       }),
     );
@@ -256,7 +349,9 @@ describe('Ask Socrates flow', () => {
     expect(within(decks[1]!).getByRole('button', { name: 'Concept 2 (locked)' })).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Type your answer' }), '2 kg{Enter}');
-    await waitFor(() => expect(within(decks[1]!).getByRole('button', { name: 'Concept 2: Units' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(decks[1]!).getByRole('button', { name: 'Concept 2: Units' })).toBeInTheDocument(),
+    );
     await userEvent.click(within(decks[1]!).getByRole('button', { name: 'Hint' }));
 
     // A photo or a handwritten step can go on its own (no text), shown whole in the bubble.
@@ -282,7 +377,14 @@ describe('Ask Socrates flow', () => {
     server.use(
       plan(),
       http.post(`${API}${doubts(cbse)}/extract-question`, () =>
-        HttpResponse.json({ success: true, data: { text: 'Solve $x^2=4$', diagrams: [{ description: 'A parabola', base64: 'AAA', image_url: null }], image_url: null } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            text: 'Solve $x^2=4$',
+            diagrams: [{ description: 'A parabola', base64: 'AAA', image_url: null }],
+            image_url: null,
+          },
+        }),
       ),
       http.post(`${API}${doubts(cbse)}/check`, async ({ request }) => {
         const body = (await request.json()) as { query: string; sub_name: string };
@@ -300,7 +402,10 @@ describe('Ask Socrates flow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(useSolver.getState().problem).not.toBeNull());
     expect(checked).toBe('Solve $x^2=4$\n\nDiagrams:\nDiagram 1: A parabola');
-    expect(useSolver.getState().problem).toMatchObject({ display: 'Solve $x^2=4$', images: ['data:image/png;base64,AAA'] });
+    expect(useSolver.getState().problem).toMatchObject({
+      display: 'Solve $x^2=4$',
+      images: ['data:image/png;base64,AAA'],
+    });
   });
 
   it('shows a retry card when Socrates fails, and retries', async () => {
@@ -308,11 +413,16 @@ describe('Ask Socrates flow', () => {
     server.use(
       plan(),
       http.post(`${API}${doubts(cbse)}/chats`, () => HttpResponse.json({ success: true, data: { chat_id: 5 } })),
-      http.post(`${API}${doubts(cbse)}/chats/5/concept-cards`, () => HttpResponse.json({ success: true, data: { concept_cards: [], sources: null } })),
+      http.post(`${API}${doubts(cbse)}/chats/5/concept-cards`, () =>
+        HttpResponse.json({ success: true, data: { concept_cards: [], sources: null } }),
+      ),
       http.post(`${API}${doubts(cbse)}/chats/5/ask`, () => {
         calls += 1;
         return calls === 1
-          ? HttpResponse.json({ success: false, code: 'TUTOR_UNAVAILABLE', message: 'down', data: null }, { status: 502 })
+          ? HttpResponse.json(
+              { success: false, code: 'TUTOR_UNAVAILABLE', message: 'down', data: null },
+              { status: 502 },
+            )
           : HttpResponse.json({ success: true, data: { chat_id: 5, text: 'Back now.' } });
       }),
     );
@@ -332,7 +442,10 @@ describe('Ask Socrates flow', () => {
     server.use(
       plan(),
       http.post(`${API}${doubts(cbse)}/chats`, () =>
-        HttpResponse.json({ success: false, code: 'FEATURE_LIMIT_REACHED', message: 'Limit reached', data: null }, { status: 429 }),
+        HttpResponse.json(
+          { success: false, code: 'FEATURE_LIMIT_REACHED', message: 'Limit reached', data: null },
+          { status: 429 },
+        ),
       ),
       http.post(`${API}${doubts(cbse)}/chats/:chatId/ask`, () => {
         asked = true;
@@ -350,12 +463,38 @@ describe('Ask Socrates flow', () => {
     server.use(
       plan(),
       http.get(`${API}${doubts(cbse)}/chats`, () =>
-        HttpResponse.json({ success: true, data: { chats: [{ chat_id: 33, title: 'Old doubt', subject_id: 3, subject_name: 'MATHEMATICS', first_message: 'Integrate x' }] } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            chats: [
+              {
+                chat_id: 33,
+                title: 'Old doubt',
+                subject_id: 3,
+                subject_name: 'MATHEMATICS',
+                first_message: 'Integrate x',
+              },
+            ],
+          },
+        }),
       ),
       http.get(`${API}${doubts(cbse)}/chats/33/messages`, () =>
-        HttpResponse.json({ success: true, data: { conversations: [{ message_id: 1, is_student: 1, text: 'Integrate x' }, { message_id: 2, is_student: 0, text: 'Recall the power rule.' }] } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            conversations: [
+              { message_id: 1, is_student: 1, text: 'Integrate x' },
+              { message_id: 2, is_student: 0, text: 'Recall the power rule.' },
+            ],
+          },
+        }),
       ),
-      http.post(`${API}${doubts(cbse)}/chats/33/concept-cards`, () => HttpResponse.json({ success: true, data: { concept_cards: [{ card_no: 1, title: 'Power rule' }], sources: null } })),
+      http.post(`${API}${doubts(cbse)}/chats/33/concept-cards`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { concept_cards: [{ card_no: 1, title: 'Power rule' }], sources: null },
+        }),
+      ),
     );
     useSolver.getState().chooseBook(physicsBook);
     navigation.searchParams = new URLSearchParams('step=ask');
@@ -373,12 +512,25 @@ describe('Ask Socrates flow', () => {
     server.use(
       plan(),
       http.get(`${API}/api/v4/learn/courses/11/outline`, () =>
-        HttpResponse.json({ success: true, data: { finalList: [{ category: 'module', id: 401, title: 'ELECTRIC CHARGES', module_order: 1 }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { finalList: [{ category: 'module', id: 401, title: 'ELECTRIC CHARGES', module_order: 1 }] },
+        }),
       ),
       http.get(`${API}/api/v4/learn/modules/401/ncert-questions`, () =>
-        HttpResponse.json({ success: true, data: { questions: [{ id: 1, question_text: '<p>State Coulomb law</p>', difficulty: 'easy' }, { id: 2, question_text: '<p>Define $\\epsilon_0$</p>' }] } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            questions: [
+              { id: 1, question_text: '<p>State Coulomb law</p>', difficulty: 'easy' },
+              { id: 2, question_text: '<p>Define $\\epsilon_0$</p>' },
+            ],
+          },
+        }),
       ),
-      http.get(`${API}/api/v4/learn/modules/401/pyqs`, () => HttpResponse.json({ success: true, data: { questions: [] } })),
+      http.get(`${API}/api/v4/learn/modules/401/pyqs`, () =>
+        HttpResponse.json({ success: true, data: { questions: [] } }),
+      ),
     );
     useSolver.getState().chooseBook(physicsBook);
     navigation.searchParams = new URLSearchParams('step=question-bank');
@@ -401,10 +553,27 @@ describe('Ask Socrates flow', () => {
     server.use(
       plan(20),
       http.get(`${API}/api/v4/learn/courses/71/outline`, () =>
-        HttpResponse.json({ success: true, data: { finalList: [{ category: 'module', id: 341, title: 'LAWS OF MOTION', module_order: 1 }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { finalList: [{ category: 'module', id: 341, title: 'LAWS OF MOTION', module_order: 1 }] },
+        }),
       ),
       http.get(`${API}${learnApiBase(neet)}/chapters/341/questions`, () =>
-        HttpResponse.json({ success: true, data: { questions: [{ id: 9, type: 'mcq', question_text: '<p>A block slides</p>', difficulty: 'hard', options: [{ option_text: '1' }] }], total: 1 } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            questions: [
+              {
+                id: 9,
+                type: 'mcq',
+                question_text: '<p>A block slides</p>',
+                difficulty: 'hard',
+                options: [{ option_text: '1' }],
+              },
+            ],
+            total: 1,
+          },
+        }),
       ),
     );
     useSolver.getState().chooseBook({ ...physicsBook, bookId: 71 });
@@ -415,5 +584,125 @@ describe('Ask Socrates flow', () => {
     const list = await screen.findByRole('list', { name: 'Questions' });
     expect(within(list).getByText('A block slides')).toBeInTheDocument();
     expect(within(list).getByText('Hard')).toBeInTheDocument();
+  });
+});
+
+describe('Ask Socrates on Prepzy Advantage (the CBSE solver)', () => {
+  const advantage: ExamConfig = {
+    ...examDesignFor({ name: 'Prepzy Advantage', examSlice: 'prepzy-advantage', category: 'prepzy-advantage' })!,
+    examId: 11,
+  };
+  const LIBRARY = {
+    class_name: 'CLASS 10',
+    subjects: [
+      {
+        subject_id: 3,
+        subject_name: 'MATHEMATICS',
+        books: [{ course_id: 203, title: 'R D Sharma Class 10', image: null }],
+      },
+      // Not a board "solvable" subject: Advantage keeps every subject of its books.
+      {
+        subject_id: 9,
+        subject_name: 'ZOOLOGY',
+        books: [{ course_id: 205, title: 'Trueman Zoology', image: 'https://cdn.test/z.png' }],
+      },
+    ],
+  };
+  const library = http.get(`${API}/api/v4/dashboard/prepzy-advantage/11/library`, () =>
+    HttpResponse.json({ success: true, data: LIBRARY }),
+  );
+  const rdSharma = {
+    bookId: 203,
+    title: 'Based on R D Sharma Class 10',
+    image: null,
+    subjectId: 3,
+    subjectName: 'Mathematics',
+    className: 'Class 10',
+  };
+
+  beforeEach(() => {
+    navigation.pathname = '/prepzy-advantage/doubt-solver';
+  });
+
+  it("lists the plan's books (My Books' library) as the subjects, every subject, titled Based on", () => {
+    expect(booksFromLibrary(toLibrary(LIBRARY))).toEqual([
+      rdSharma,
+      {
+        ...rdSharma,
+        bookId: 205,
+        title: 'Based on Trueman Zoology',
+        image: 'https://cdn.test/z.png',
+        subjectId: 9,
+        subjectName: 'Zoology',
+      },
+    ]);
+  });
+
+  it('picks a book from the library; a book without a cover shows the default book image', async () => {
+    server.use(plan(4), library);
+    renderWithProviders(<DoubtSolverScreen />, { exam: advantage });
+    const covers = await screen.findAllByRole('img', { name: 'Based on R D Sharma Class 10' });
+    expect(covers[0]).toHaveAttribute('src', '/illustrations/subjects/bookImage.webp');
+    expect(
+      await screen.findByRole('button', { name: 'Mathematics, Based on R D Sharma Class 10', pressed: true }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(useSolver.getState().subject).toEqual({ id: 3, title: 'MATHEMATICS' });
+    expect(navigation.push).toHaveBeenCalledWith('/prepzy-advantage/doubt-solver?step=start&from=subject');
+  });
+
+  it('question bank: end-of-chapter questions only (reference books have no PYQs)', async () => {
+    server.use(
+      plan(4),
+      http.get(`${API}/api/v4/learn/courses/203/outline`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { finalList: [{ category: 'module', id: 1586, title: 'REAL NUMBERS', module_order: 1 }] },
+        }),
+      ),
+      http.get(`${API}/api/v4/learn/modules/1586/ncert-questions`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { questions: [{ id: 1, question_text: '<p>Prove √2 is irrational</p>' }] },
+        }),
+      ),
+    );
+    useSolver.getState().chooseBook(rdSharma);
+    navigation.searchParams = new URLSearchParams('step=question-bank');
+    renderWithProviders(<DoubtSolverScreen />, { exam: advantage });
+    expect(
+      await screen.findByText('Pick one from the list. Its end-of-chapter questions will show up here.'),
+    ).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Real Numbers/ }));
+    expect(await screen.findByRole('list', { name: 'Questions' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['End of chapter']);
+  });
+
+  it("solves on the Advantage doubt routes, without 'Ask Atlas instead' (no Atlas here)", async () => {
+    let created: unknown = null;
+    server.use(
+      plan(4),
+      http.post(`${API}/api/v4/chat/prepzy-advantage/11/doubts/chats`, async ({ request }) => {
+        created = await request.json();
+        return HttpResponse.json({ success: true, data: { chat_id: 61 } });
+      }),
+      http.post(`${API}/api/v4/chat/prepzy-advantage/11/doubts/chats/61/concept-cards`, () =>
+        HttpResponse.json({ success: true, data: { concept_cards: [], sources: null } }),
+      ),
+      http.post(`${API}/api/v4/chat/prepzy-advantage/11/doubts/chats/61/ask`, () =>
+        HttpResponse.json({ success: true, data: { chat_id: 61, text: 'What do you know about primes?' } }),
+      ),
+    );
+    useSolver.setState({
+      subject: { id: 3, title: 'MATHEMATICS' },
+      problem: { problem: 'Q', display: 'Q', images: [] },
+    });
+    navigation.searchParams = new URLSearchParams('step=chat');
+    renderWithProviders(<DoubtSolverScreen />, { exam: advantage });
+    expect(await screen.findByText('What do you know about primes?')).toBeInTheDocument();
+    expect(created).toEqual({ subject_id: 3, class_id: 4 });
+    expect((await screen.findAllByText("Concept cards can't be generated")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Ask Atlas instead' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Ask a new question' }).length).toBeGreaterThan(0);
   });
 });

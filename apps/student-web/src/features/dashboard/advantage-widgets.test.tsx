@@ -114,6 +114,10 @@ describe('Animated subject art', () => {
     expect(animatedArtFor('Biology')).toBe('biology');
     expect(animatedArtFor('Zoology')).toBe('zoology');
     expect(animatedArtFor('Botany')).toBe('botany');
+    // Science uses Chemistry's art; Social Science keeps its own.
+    expect(animatedArtFor('SCIENCE')).toBe('chemistry');
+    expect(animatedArtFor('X - Science')).toBe('chemistry');
+    expect(animatedArtFor('Social Science')).toBe('social-science');
     expect(animatedArtFor('English')).toBeNull();
   });
 

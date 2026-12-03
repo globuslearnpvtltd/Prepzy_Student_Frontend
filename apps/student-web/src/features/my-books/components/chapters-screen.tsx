@@ -2,7 +2,7 @@
 
 import { Alert, cx, Skeleton } from '@prepzy/design-system';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { useIsPhone } from '@/shared/hooks/use-is-phone';
 import { userMessage } from '@/shared/lib/errors';
 import {
   basedOn,
+  bookItems,
   JOURNEY_STEPS,
   myBooksApi,
   type BookChapter,
@@ -20,8 +21,9 @@ import {
   type JourneyStep,
   type StepStatus,
 } from '../api';
+import { BookImage } from './book-image';
 import { ChaptersPhoneView } from './chapters-phone';
-import { ASSETS, MaskIcon, SubjectIcon } from './kit';
+import { ASSETS, MaskIcon, plural, SubjectIcon } from './kit';
 import { TopBar } from './top-bar';
 
 // Prepzy Advantage · a book's chapters (Figma 04.1 first-time user, 04.2 returning user).
@@ -128,9 +130,8 @@ function BookTopBar({ book }: { book: BookDetail }) {
 function BookHeader({ book }: { book: BookDetail }) {
   const total = book.chapters.length;
   const done = book.chapters.filter((chapter) => chapter.status === 'completed').length;
-  const inProgress = book.chapters.filter((chapter) => chapter.status === 'in_progress').length;
-  const toGo = total - done - inProgress;
-  const filled = total ? Math.round(((done + inProgress) / total) * 100) : 0;
+  // The bar and the line under it count the whole book's items (each chapter's Notes, Workbook, Practice test).
+  const items = bookItems(book);
   return (
     <section
       aria-label={basedOn(book.title)}
@@ -141,12 +142,7 @@ function BookHeader({ book }: { book: BookDetail }) {
       ))}
       <div className="relative flex min-w-0 flex-1 items-center gap-5 lg:gap-7">
         <span className="bg-spotlight-panel flex h-[86px] w-[122px] shrink-0 items-center justify-center overflow-hidden rounded-[20px] sm:h-[106px] sm:w-[151px]">
-          {book.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- book cover from the CMS (any host / size)
-            <img src={book.image} alt="" className="size-full object-cover" />
-          ) : (
-            <BookOpen aria-hidden size={32} className="text-brand-700" />
-          )}
+          <BookImage src={book.image} className="size-full object-cover" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <span className="bg-surface text-brand-700 flex h-[30px] w-fit items-center gap-2 rounded-[15px] pr-3 pl-1.5 text-[13px] font-semibold">
@@ -169,16 +165,16 @@ function BookHeader({ book }: { book: BookDetail }) {
         </p>
         <span
           role="progressbar"
-          aria-label="Chapters started or done"
-          aria-valuenow={filled}
+          aria-label="Book items completed"
+          aria-valuenow={items.percent}
           aria-valuemin={0}
           aria-valuemax={100}
           className="border-spotlight-track bg-spotlight-track block h-2.5 w-full overflow-hidden rounded-[6px] border"
         >
-          <span className="bg-accent-400 block h-full rounded-[6px]" style={{ width: `${filled}%` }} />
+          <span className="bg-accent-400 block h-full rounded-[6px]" style={{ width: `${items.percent}%` }} />
         </span>
         <p className="text-spotlight-muted m-0 text-[12px]">
-          {inProgress} in progress · {pad(toGo)} to go
+          {plural(items.inProgress, 'item')} in progress · {plural(items.left, 'item')} left
         </p>
       </div>
     </section>

@@ -264,7 +264,9 @@ describe('ContinueLearningRow (dashboard, Figma Web + Responsive M · 02.2 Varia
     );
     renderWithProviders(<ContinueLearningRow />, { exam: advantage });
     const section = await screen.findByRole('region', { name: 'Continue learning' });
-    const cards = within(section).getAllByRole('listitem');
+    // Phones: the swipe cards (the md+ featured layout is checked below).
+    const phone = section.querySelector<HTMLElement>('.md\\:hidden')!;
+    const cards = within(phone).getAllByRole('listitem');
     expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual([
       'Laws of Motion',
       'Real Numbers',
@@ -278,6 +280,49 @@ describe('ContinueLearningRow (dashboard, Figma Web + Responsive M · 02.2 Varia
       'href',
       '/prepzy-advantage/my-books/204?chapter=45',
     );
+  });
+
+  it.each([
+    ['one chapter: the wide card alone', 1, []],
+    ['two chapters: the latest big, the other as a row beside it', 2, ['Real Numbers']],
+    ['three or more: the latest big, the next two as rows', 4, ['Real Numbers', 'Polynomials']],
+  ])('md+ %s', async (_, count, rows) => {
+    const opened = [
+      chapter(45, 'Laws of Motion', 204, '2026-11-30T10:00:00Z'),
+      chapter(11, 'Real Numbers', 203, '2026-11-29T10:00:00Z'),
+      chapter(12, 'Polynomials', 203, '2026-11-28T10:00:00Z'),
+      chapter(13, 'Triangles', 203, '2026-11-27T10:00:00Z'),
+    ].slice(0, count);
+    server.use(
+      http.get(LIBRARY_URL, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...library,
+            subjects: [
+              { ...library.subjects[0], continue: opened.filter((c) => c.course_id === 203) },
+              { ...library.subjects[1], continue: opened.filter((c) => c.course_id === 204) },
+            ],
+          },
+        }),
+      ),
+    );
+    renderWithProviders(<ContinueLearningRow />, { exam: advantage });
+    const section = await screen.findByRole('region', { name: 'Continue learning' });
+    const wide = section.querySelector<HTMLElement>('.md\\:block')!;
+    // The latest is the big card with the full button and "Last opened".
+    expect(within(wide).getByText('Last opened')).toBeInTheDocument();
+    expect(within(wide).getByRole('link', { name: /^Continue Learning/ })).toHaveAttribute(
+      'href',
+      '/prepzy-advantage/my-books/204?chapter=45',
+    );
+    // The others are rows (newest first), each its subject's tag and an arrow link.
+    const listed = within(wide).queryAllByRole('listitem');
+    expect(listed.map((row) => within(row).getByRole('heading').textContent)).toEqual(rows);
+    for (const row of listed) {
+      expect(within(row).getByText(/^mathematics$/i)).toBeInTheDocument();
+      expect(within(row).getByRole('link', { name: /^Continue / })).toBeInTheDocument();
+    }
   });
 
   it('is hidden until a chapter was opened', async () => {

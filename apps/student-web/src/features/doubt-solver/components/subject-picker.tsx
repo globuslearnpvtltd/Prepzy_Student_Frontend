@@ -4,6 +4,7 @@ import { cx } from '@prepzy/design-system';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useActivePlan } from '@/features/auth';
+import { DEFAULT_BOOK_IMAGE } from '@/features/my-books';
 import { useExam } from '@/shared/hooks/use-exam';
 import { formatSubject, type SolverBook } from '../api';
 import { useBooks } from '../hooks';
@@ -41,17 +42,25 @@ function useCompact() {
 }
 
 export function BookCover({ book, className }: { book: Pick<SolverBook, 'title' | 'image'>; className?: string }) {
+  // Prepzy Advantage books without a cover show its default book image (as on My Books).
+  const placeholder = useExam().category === 'prepzy-advantage' ? DEFAULT_BOOK_IMAGE : BOOK_PLACEHOLDER;
   return (
     <span className={cx('relative block', className)}>
-      <span aria-hidden className="bg-socrates-cover absolute top-[5px] right-[-7px] bottom-[-5px] left-1 rounded-l-[3px] rounded-r-[7px]" />
-      <span aria-hidden className="bg-socrates-cover-soft absolute top-[3px] right-[-4px] bottom-[-3px] left-0.5 rounded-l-[3px] rounded-r-[6px]" />
+      <span
+        aria-hidden
+        className="bg-socrates-cover absolute top-[5px] right-[-7px] bottom-[-5px] left-1 rounded-l-[3px] rounded-r-[7px]"
+      />
+      <span
+        aria-hidden
+        className="bg-socrates-cover-soft absolute top-[3px] right-[-4px] bottom-[-3px] left-0.5 rounded-l-[3px] rounded-r-[6px]"
+      />
       <span className="bg-surface relative block size-full overflow-hidden rounded-[6px]">
         {/* eslint-disable-next-line @next/next/no-img-element -- textbook covers come from the backend's CDN */}
         <img
-          src={book.image ?? BOOK_PLACEHOLDER}
+          src={book.image ?? placeholder}
           alt={book.title}
           onError={(event) => {
-            event.currentTarget.src = BOOK_PLACEHOLDER;
+            if (!event.currentTarget.src.endsWith(placeholder)) event.currentTarget.src = placeholder;
           }}
           className="size-full object-cover"
         />
@@ -65,7 +74,15 @@ export function BookCover({ book, className }: { book: Pick<SolverBook, 'title' 
  * list loads); swiping or the arrows select the next one. "Question Bank" in the header (`questionBankRequest`
  * changes) opens the bank for the selected book, or asks to select one first when there are no books.
  */
-export function SubjectPicker({ onNext, onQuestionBank, questionBankRequest }: { onNext: () => void; onQuestionBank: () => void; questionBankRequest: number }) {
+export function SubjectPicker({
+  onNext,
+  onQuestionBank,
+  questionBankRequest,
+}: {
+  onNext: () => void;
+  onQuestionBank: () => void;
+  questionBankRequest: number;
+}) {
   const exam = useExam();
   const plan = useActivePlan(exam);
   const books = useBooks(exam);
@@ -109,7 +126,10 @@ export function SubjectPicker({ onNext, onQuestionBank, questionBankRequest }: {
     <div className="border-socrates-line bg-surface shadow-socrates-card flex w-full max-w-[505px] flex-col items-center rounded-[20px] border-[1.4px] px-5 pt-5 pb-5 md:rounded-[25px] md:px-7 md:pt-8 md:pb-[30px]">
       <h2
         role={needsPick ? 'alert' : undefined}
-        className={cx('font-serif text-[18px] leading-6 font-bold md:text-[22px] md:leading-7', needsPick ? 'text-socrates-error' : 'text-socrates-ink')}
+        className={cx(
+          'font-serif text-[18px] leading-6 font-bold md:text-[22px] md:leading-7',
+          needsPick ? 'text-socrates-error' : 'text-socrates-ink',
+        )}
       >
         {needsPick ? 'Please select a subject first' : 'Select your subject'}
       </h2>
@@ -168,7 +188,11 @@ export function SubjectPicker({ onNext, onQuestionBank, questionBankRequest }: {
                 }}
                 className={cx(
                   'absolute top-3 left-1/2 h-[130px] w-[92px] origin-center rounded-[6px] transition-all duration-300 ease-out md:top-3.5 md:h-[213px] md:w-[151px]',
-                  offset === 0 ? (selected ? 'shadow-socrates-pick' : 'shadow-socrates-book cursor-pointer') : 'shadow-sm',
+                  offset === 0
+                    ? selected
+                      ? 'shadow-socrates-pick'
+                      : 'shadow-socrates-book cursor-pointer'
+                    : 'shadow-sm',
                 )}
               >
                 <BookCover book={book} className="size-full" />
@@ -204,7 +228,11 @@ export function SubjectPicker({ onNext, onQuestionBank, questionBankRequest }: {
           return (
             <span
               key={i}
-              className={cx('rounded-full transition-all', on ? 'bg-brand size-2' : 'bg-socrates-dot size-[5px]', !ready && 'bg-socrates-chip animate-pulse')}
+              className={cx(
+                'rounded-full transition-all',
+                on ? 'bg-brand size-2' : 'bg-socrates-dot size-[5px]',
+                !ready && 'bg-socrates-chip animate-pulse',
+              )}
             />
           );
         })}
@@ -219,10 +247,17 @@ export function SubjectPicker({ onNext, onQuestionBank, questionBankRequest }: {
         ) : (
           activeBook && (
             <>
-              <p className={cx('text-[16px] leading-5 font-semibold transition-colors md:text-[20px] md:leading-6', selected ? 'text-socrates-gold' : 'text-socrates-body')}>
+              <p
+                className={cx(
+                  'text-[16px] leading-5 font-semibold transition-colors md:text-[20px] md:leading-6',
+                  selected ? 'text-socrates-gold' : 'text-socrates-body',
+                )}
+              >
                 {formatSubject(activeBook.subjectName)}
               </p>
-              <p className="text-socrates-muted mt-[3px] text-[13px] leading-[18px] md:mt-[5px] md:text-[16px] md:leading-5">{activeBook.title}</p>
+              <p className="text-socrates-muted mt-[3px] text-[13px] leading-[18px] md:mt-[5px] md:text-[16px] md:leading-5">
+                {activeBook.title}
+              </p>
               {activeBook.className && (
                 <p className="text-socrates-muted mt-0.5 text-[12px] leading-4 md:text-[14px] md:leading-[19px]">
                   {formatSubject(activeBook.className)}

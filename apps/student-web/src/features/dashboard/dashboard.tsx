@@ -70,7 +70,6 @@ export const DASHBOARD_WIDGETS: Record<ExamCategory, DashboardLayout> = {
       { className: 'flex w-full min-w-0 flex-col lg:w-[479px] lg:shrink-0', widgets: [ConceptSpotlight] },
     ],
   },
-  reference: { className: '', columns: [] },
 };
 
 export function Dashboard() {

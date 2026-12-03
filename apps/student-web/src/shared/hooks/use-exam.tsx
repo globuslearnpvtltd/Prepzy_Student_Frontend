@@ -14,7 +14,7 @@ export function useExam(): ExamConfig {
   return exam;
 }
 
-/** The current exam, or null on pages outside the /[exam] routes (reference books). */
+/** The current exam, or null on pages outside the /[exam] routes (/manage-plans, /purchase). */
 export function useOptionalExam(): ExamConfig | null {
   return useContext(ExamContext);
 }

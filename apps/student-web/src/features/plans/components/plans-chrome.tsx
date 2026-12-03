@@ -1,6 +1,6 @@
 'use client';
 
-import { examDesignFor, REFERENCE, type ExamConfig } from '@/shared/config/exams';
+import { examDesignFor, type ExamConfig } from '@/shared/config/exams';
 import { ExamProvider } from '@/shared/hooks/use-exam';
 import { AppHeader } from '@/shared/layout/app-header';
 import { PageSpinner } from '@/shared/layout/status-screens';
@@ -24,8 +24,8 @@ export function CheckoutChrome({ children }: { children: React.ReactNode }) {
   if (selection.isPending || (!selected && !selection.isError && account.isPending)) return <PageSpinner />;
 
   const frame = (
-    <div data-theme={exam?.theme ?? REFERENCE.theme} className="bg-surface flex min-h-dvh flex-col">
-      <AppHeader exam={exam} category={exam?.category ?? REFERENCE.category} />
+    <div data-theme={exam?.theme} className="bg-surface flex min-h-dvh flex-col">
+      <AppHeader exam={exam} category={exam?.category ?? null} />
       <main id="main" className="bg-surface flex flex-1 flex-col">
         {children}
       </main>

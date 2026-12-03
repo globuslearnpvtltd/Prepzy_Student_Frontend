@@ -7,7 +7,7 @@ import { ActivityTracker } from '@/features/activity/ui';
 import { AtlasHost } from '@/features/assistant/ui';
 import { rememberExam, usePurchasedExams } from '@/features/auth';
 import { ExamLanguageSync } from '@/features/language/ui';
-import { examFromCatalog, REFERENCE, type ExamConfig, type ExamDesign } from '@/shared/config/exams';
+import { examFromCatalog, type ExamConfig, type ExamDesign } from '@/shared/config/exams';
 import { competitiveChrome } from '@/shared/config/navigation';
 import { ExamProvider, useExam } from '@/shared/hooks/use-exam';
 import { useExamCatalog } from '@/shared/hooks/use-exam-catalog';
@@ -84,13 +84,13 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     // md+: icon rail that widens on hover (Figma 455:1911), the page after the 120px rail. Phones: the bottom tab bar
     // (Figma Web + Responsive 650:1035), the page above it. No Atlas (user decision 2026-12-01: it has its own Ask
     // Socrates page).
+    // Every Advantage page: the light grey page (neutral-50) under white cards, at every size (user 2026-12-03).
     return (
-      // Phones: the page is light grey under white cards (Figma Web + Responsive).
-      <div className="md:bg-surface min-h-dvh bg-neutral-50">
+      <div className="min-h-dvh bg-neutral-50">
         <AppHeader exam={exam} category={exam.category} />
         <AdvantageSidebar exam={exam} />
         <div className="mx-auto w-full max-w-[1440px] pb-[100px] md:pb-[60px]">
-          <main id="main" className="m-4 max-w-[1300px] md:m-5 md:ml-[140px]">
+          <main id="main" className="m-4 max-w-[1300px] md:m-5 md:ml-[140px] bg-red-500">
             {children}
           </main>
         </div>
@@ -130,7 +130,7 @@ export function AccountFrame({ children }: { children: React.ReactNode }) {
   if (!exam) {
     return (
       <div className="bg-canvas min-h-dvh">
-        <AppHeader exam={null} category={REFERENCE.category} />
+        <AppHeader exam={null} category={null} />
         <main id="main">{children}</main>
       </div>
     );
@@ -145,18 +145,6 @@ export function AccountFrame({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </ExamProvider>
-  );
-}
-
-/** Shell for pages outside any exam (reference books): header only, reference theme. */
-export function ReferenceFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <div data-theme={REFERENCE.theme} className="bg-canvas min-h-dvh">
-      <AppHeader exam={null} category={REFERENCE.category} />
-      <main id="main" className="mx-auto w-full max-w-[1220px] px-4 py-6 md:px-8 md:py-10">
-        {children}
-      </main>
-    </div>
   );
 }
 

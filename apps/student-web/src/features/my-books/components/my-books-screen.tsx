@@ -2,7 +2,6 @@
 
 import { Alert, cx, Skeleton } from '@prepzy/design-system';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePickedClass } from '@/features/exam-engine';
@@ -18,7 +17,8 @@ import {
   type LibraryBook,
   type LibrarySubject,
 } from '../api';
-import { ContinueCards, Cover, Tags } from './continue-swipe';
+import { BookImage } from './book-image';
+import { ContinueCards, ContinueFeatured } from './continue-swipe';
 import { ASSETS, masked, plural, SubjectIcon } from './kit';
 
 // Prepzy Advantage "My Books" (Figma 03.1–03.3): subject rail + the selected subject's "notebook page".
@@ -289,12 +289,7 @@ function NotebookPage({ subject, classLabel }: { subject: LibrarySubject | null;
   );
 }
 
-const ARROW = `${ASSETS}/arrow-right.svg`;
-
-/**
- * Figma 03.2 / 03.3 — the subject's recently opened chapters: one is a wide card; two or three are a featured card
- * (the latest) with the others as rows beside it. Each opens its book's chapters with that chapter expanded.
- */
+/** Figma 03.2 / 03.3 — the subject's recently opened chapters (the shared featured layout, see ContinueFeatured). */
 function ContinueLearning({
   chapters,
   subject,
@@ -304,92 +299,13 @@ function ContinueLearning({
   subject: string;
   classLabel: string;
 }) {
-  const exam = useExam();
-  const [latest, ...more] = chapters;
-  if (!latest) return null;
-  const href = (chapter: ContinueChapter) => routes.myBook(exam.slug, chapter.courseId, chapter.moduleId);
-  const button =
-    'bg-spotlight-tile border-spotlight-track text-brand-700 hover:bg-spotlight-track flex shrink-0 items-center justify-center border transition-colors';
+  if (!chapters.length) return null;
   return (
     <section aria-labelledby="continue-learning" className="relative flex w-full flex-col gap-3">
       <h2 id="continue-learning" className="m-0 text-[18px] leading-7 font-semibold text-neutral-900">
         Continue learning
       </h2>
-      {more.length === 0 ? (
-        <div className="border-spotlight-tile bg-surface flex w-full flex-wrap items-center gap-5 rounded-[22px] border p-3.5 sm:flex-nowrap">
-          <Cover src={latest.image} className="h-[100px] w-[81px] rounded-[16px]" />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-spotlight-caption m-0 text-[12px] leading-[18px]">Last opened</p>
-            <h3 className="m-0 truncate text-[22px] leading-[30px] font-semibold text-neutral-900">
-              {latest.chapterTitle}
-            </h3>
-            <Tags subject={subject} classLabel={classLabel} />
-          </div>
-          <Link
-            href={href(latest)}
-            className={cx(
-              button,
-              'h-12 w-full gap-2 rounded-[14px] px-4 text-[15px] leading-[22px] font-semibold sm:w-auto',
-            )}
-          >
-            Continue Learning
-            <span aria-hidden className="block size-[18px] bg-current" style={masked(ARROW)} />
-          </Link>
-        </div>
-      ) : (
-        <div className="flex w-full flex-col gap-4 lg:flex-row">
-          {/* Phones (Figma M · 03.3): cover beside the text, the button across the card; lg: the button under the text. */}
-          <div className="border-spotlight-tile bg-surface grid min-w-0 flex-1 grid-cols-[88px_1fr] gap-x-4 gap-y-3 rounded-[22px] border p-3.5 lg:h-[240px] lg:grid-cols-[150px_1fr] lg:grid-rows-[1fr_auto] lg:gap-x-5 lg:gap-y-0">
-            <Cover
-              src={latest.image}
-              className="h-[112px] w-[88px] rounded-[14px] lg:row-span-2 lg:h-full lg:w-[150px] lg:rounded-[16px]"
-            />
-            <div className="flex min-w-0 flex-col pt-1.5 pr-1">
-              <p className="text-spotlight-caption m-0 text-[12px] leading-[18px]">Last opened</p>
-              <span className="mt-2.5">
-                <Tags subject={subject} classLabel={classLabel} />
-              </span>
-              <h3 className="m-0 mt-2.5 line-clamp-2 text-[20px] leading-[28px] font-semibold text-neutral-900 lg:text-[22px] lg:leading-[30px]">
-                {latest.chapterTitle}
-              </h3>
-            </div>
-            <Link
-              href={href(latest)}
-              className={cx(
-                button,
-                'col-span-2 h-12 w-full gap-2 rounded-[14px] px-4 text-[15px] leading-[22px] font-semibold lg:col-span-1 lg:col-start-2 lg:mb-0.5',
-              )}
-            >
-              Continue Learning
-              <span aria-hidden className="block size-[18px] bg-current" style={masked(ARROW)} />
-            </Link>
-          </div>
-          <p className="text-spotlight-text m-0 text-[13px] font-medium lg:hidden">More books in progress</p>
-          <ul className="-mx-4 -mt-2 flex list-none gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:mt-0 lg:h-[240px] lg:w-[327px] lg:shrink-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
-            {more.map((chapter) => (
-              <li
-                key={chapter.moduleId}
-                className="border-spotlight-tile bg-surface flex min-h-0 w-[300px] shrink-0 items-center gap-3.5 rounded-[18px] border p-3 lg:w-auto lg:flex-1"
-              >
-                <Cover src={chapter.image} className="h-[88px] w-[66px] rounded-[12px]" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Tags subject={subject} classLabel={classLabel} />
-                  <h3 className="m-0 line-clamp-2 text-[15px] leading-[21px] font-semibold text-neutral-900">
-                    {chapter.chapterTitle}
-                  </h3>
-                </div>
-                <Link
-                  href={href(chapter)}
-                  aria-label={`Continue ${chapter.chapterTitle}`}
-                  className={cx(button, 'size-11 rounded-[12px]')}
-                >
-                  <span aria-hidden className="block size-[18px] bg-current" style={masked(ARROW)} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <ContinueFeatured cards={chapters.map((chapter) => ({ ...chapter, subject }))} classLabel={classLabel} />
     </section>
   );
 }
@@ -399,12 +315,7 @@ function BookCard({ book }: { book: LibraryBook }) {
   return (
     <li className="border-advantage-book-line bg-surface flex min-w-0 flex-col gap-2.5 rounded-[18px] border px-2.5 pt-2.5 pb-3 drop-shadow-[0_14px_12px_rgba(61,51,140,0.18)] md:gap-3 md:p-3">
       <div className="bg-spotlight-panel flex h-[113px] w-full items-center justify-center overflow-hidden rounded-[14px] md:h-[180px]">
-        {book.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- book cover from the CMS (any host / size)
-          <img src={book.image} alt="" className="size-full object-cover object-top" />
-        ) : (
-          <BookOpen aria-hidden size={32} className="text-brand-700" />
-        )}
+        <BookImage src={book.image} className="size-full object-cover object-top" />
       </div>
       <div className="flex w-full flex-col gap-0.5 md:gap-1">
         <h2 className="text-advantage-book-title m-0 line-clamp-3 text-[14.5px] leading-5 font-semibold md:line-clamp-2 md:text-[20px] md:leading-[26px]">

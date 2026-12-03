@@ -1,4 +1,4 @@
-import { examDesignFor, learnApiBase, type ExamRef } from '@/shared/config/exams';
+import { examDesignFor, isPageCategory, learnApiBase, type ExamRef } from '@/shared/config/exams';
 import { fetchExamCatalog } from '@/shared/hooks/use-exam-catalog';
 import { apiClient } from '@/shared/lib/api-client';
 import { assertOk, unwrapData } from '@/shared/lib/unwrap';
@@ -61,14 +61,14 @@ export const authApi = {
   },
 
   /**
-   * Exams a student can sign up for: the active exams of GET /api/v4/exams (reference books are not an exam).
+   * Exams a student can sign up for: the active exams of GET /api/v4/exams whose category the app knows.
    * Every board / competitive exam has pages (its category's design); one that can't (e.g. a slice that isn't
    * URL-safe) is listed as coming soon. Prepzy Advantage is bought from /purchase, not signed up for: it stays
    * coming soon here.
    */
   async examOptions(): Promise<ExamOption[]> {
     return (await fetchExamCatalog())
-      .filter((exam) => exam.category !== 'reference')
+      .filter((exam) => isPageCategory(exam.category))
       .map((exam) => ({
         examId: exam.examId,
         name: exam.name,

@@ -5,7 +5,11 @@
  * its URL is its exam_slice and its label is exam_name (examDesignFor). Adding an exam needs only DB rows.
  */
 
-export type ExamCategory = 'board' | 'competitive' | 'prepzy-advantage' | 'reference';
+/**
+ * Every exam category (exam_types.type_key). Prepzy Advantage (reference books with workbooks and tests) replaced the
+ * earlier `reference` placeholder category.
+ */
+export type ExamCategory = 'board' | 'competitive' | 'prepzy-advantage';
 
 /** Test types the unified exam engine supports. Labels and behaviour live in test-types.ts. */
 export type TestTypeKey = 'mock' | 'pyq' | 'chapter-pyq' | 'custom' | 'mid' | 'final' | 'quiz' | 'dpp' | 'practice';
@@ -93,8 +97,8 @@ export const DEFAULT_EXAM: RegistrySlug = 'cbse';
 /** The registry's exams only (legacy redirects and static params); every exam comes from the backend catalog. */
 export const examList: readonly ExamDesign[] = Object.values(EXAMS);
 
-/** Categories that have exam pages (reference books live outside /[exam]). */
-export type PageCategory = Exclude<ExamCategory, 'reference'>;
+/** Categories that have exam pages: all of them. An unknown category from the backend has none. */
+export type PageCategory = ExamCategory;
 export const isPageCategory = (category: string): category is PageCategory =>
   category === 'board' || category === 'competitive' || category === 'prepzy-advantage';
 
@@ -132,7 +136,7 @@ const URL_SAFE = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
  * The design of a backend exam: its registry entry (matched by exam_slice, same category), else its category's
- * defaults with slug = exam_slice and label = exam_name. Null for reference exams, a registry entry of another
+ * defaults with slug = exam_slice and label = exam_name. Null for an unknown category, a registry entry of another
  * category, or a slice that can't be a URL segment / would collide with a registry slug.
  */
 export function examDesignFor(entry: Pick<CatalogEntry, 'name' | 'examSlice' | 'category'>): ExamDesign | null {
@@ -189,15 +193,8 @@ export function examSlugOf(value: string | null | undefined): ExamSlug | null {
   return findExam(key)?.slug ?? (URL_SAFE.test(key) ? key : null);
 }
 
-/**
- * Reference books are a category without an exam: they live at /reference-books, outside the /[exam] routes,
- * and use the `reference` theme and navigation.
- */
-export const REFERENCE = { category: 'reference', theme: 'reference', label: 'Reference Books' } as const satisfies {
-  category: ExamCategory;
-  theme: string;
-  label: string;
-};
+/** URL segment of Prepzy Advantage (its exam_slice; it has no registry entry). */
+export const PREPZY_ADVANTAGE_SLUG = 'prepzy-advantage';
 
 export function isExamSlug(value: string | undefined | null): value is RegistrySlug {
   return !!value && Object.hasOwn(EXAMS, value);

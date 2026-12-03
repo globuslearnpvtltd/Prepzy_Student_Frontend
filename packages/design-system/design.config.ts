@@ -344,6 +344,10 @@ export const designConfig = defineDesignConfig({
       },
       // Prepzy Advantage dashboard: Concept spotlight card (Figma 01.2–01.6).
       spotlight: {
+        // Card border: 135deg gradient, lavender top-left → warm yellow along bottom-left / top-right → clear.
+        'line-from': '#E3E1F4',
+        'line-mid': '#FFEDD6',
+        'line-to': 'rgba(255, 255, 255, 0.05)',
         tile: '#F1F0F9', // header icon tile, option letter tile, option and Back button borders
         track: '#EAE9F7', // step progress: steps not reached
         panel: '#EEECFB', // illustration panel
@@ -712,7 +716,6 @@ export const designConfig = defineDesignConfig({
     board: {},
     competitive: {},
     prepzy_advantage: {},
-    reference: {},
   },
 
   components: {

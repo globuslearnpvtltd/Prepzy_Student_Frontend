@@ -137,8 +137,9 @@ describe('ConceptSpotlight', () => {
 
     expect(within(card).getByText('Step 3 of 3 · Quick check')).toBeInTheDocument();
     expect(within(card).getByText('Pick one answer to check yourself.')).toBeInTheDocument();
-    // Nothing after the last step.
-    expect(within(card).getByRole('button', { name: 'Next' })).toBeDisabled();
+    // Nothing after the last step: no Next there, Back stays.
+    expect(within(card).queryByRole('button', { name: 'Next' })).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Back' })).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole('button', { name: /50 N/ }));
     expect(within(card).getByText('Correct.').parentElement).toHaveClass('text-success-400');
@@ -161,8 +162,9 @@ describe('ConceptSpotlight', () => {
     renderWithProviders(<ConceptSpotlight />, { exam: advantage });
 
     const card = await screen.findByRole('region', { name: 'Concept spotlight' });
-    // Only the quick check: one step, no Back.
+    // Only the quick check: one step, so neither Back nor Next.
     expect(within(card).getByText('Step 1 of 1 · Quick check')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /^(Back|Next)$/ })).toBeNull();
     await userEvent.click(within(card).getByRole('button', { name: /24 N/ }));
     expect(within(card).getByText('Not quite.').parentElement).toHaveClass('text-spotlight-wrong');
     expect(within(card).getByText('Half is not how pairs work.')).toBeInTheDocument();
@@ -184,10 +186,13 @@ describe('ConceptSpotlight', () => {
       () => http.get(CARD_URL, () => HttpResponse.json({ message: 'Not found' }, { status: 404 })),
     ],
     ['the request fails', () => http.get(CARD_URL, () => HttpResponse.json({ message: 'boom' }, { status: 500 }))],
-  ])('renders nothing when %s', async (_, handler) => {
+  ])('shows "Concept card coming soon" when %s', async (_, handler) => {
     server.use(handler());
     const { container } = renderWithProviders(<ConceptSpotlight />, { exam: advantage });
     await waitFor(() => expect(container.querySelector('[aria-label="Loading concept spotlight"]')).toBeNull());
-    expect(screen.queryByRole('region', { name: 'Concept spotlight' })).toBeNull();
+    const card = screen.getByRole('region', { name: 'Concept card coming soon' });
+    expect(card).toHaveTextContent(/^Concept card coming soon$/);
+    expect(within(card).queryByRole('link')).toBeNull();
+    expect(within(card).queryByRole('button')).toBeNull();
   });
 });

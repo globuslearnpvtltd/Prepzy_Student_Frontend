@@ -6,7 +6,15 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
-import { basedOn, JOURNEY_STEPS, type BookChapter, type BookDetail, type JourneyStep, type StepStatus } from '../api';
+import {
+  basedOn,
+  bookItems,
+  JOURNEY_STEPS,
+  type BookChapter,
+  type BookDetail,
+  type JourneyStep,
+  type StepStatus,
+} from '../api';
 import { Cover } from './continue-swipe';
 import { ASSETS, MaskIcon, plural, SubjectIcon } from './kit';
 
@@ -42,8 +50,9 @@ export function ChaptersPhoneView({
   const exam = useExam();
   const total = book.chapters.length;
   const done = book.chapters.filter((chapter) => chapter.status === 'completed').length;
-  const inProgress = book.chapters.filter((chapter) => chapter.status === 'in_progress').length;
-  const percent = total ? Math.round((done / total) * 100) : 0;
+  // The bar and the line beside the chapter count are the whole book's items (each chapter's Notes, Workbook,
+  // Practice test).
+  const items = bookItems(book);
   // A new student (nothing started) gets "Start here" on the first chapter (Figma 04.1).
   const fresh = book.chapters.every((chapter) => chapter.status === 'not_started');
 
@@ -71,7 +80,9 @@ export function ChaptersPhoneView({
 
   const byLine = [book.subjectName, book.author].filter(Boolean).join(' · ');
   const progressText =
-    !done && !inProgress ? 'Not started yet' : `${inProgress} in progress · ${total - done - inProgress} to go`;
+    !items.done && !items.inProgress
+      ? 'Not started yet'
+      : `${plural(items.inProgress, 'item')} in progress · ${plural(items.left, 'item')} left`;
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -99,7 +110,7 @@ export function ChaptersPhoneView({
             </p>
           </div>
           <span aria-hidden className="bg-spotlight-track block h-1.5 w-[90px] shrink-0 overflow-hidden rounded-full">
-            <span className="bg-accent-400 block h-full rounded-full" style={{ width: `${percent}%` }} />
+            <span className="bg-accent-400 block h-full rounded-full" style={{ width: `${items.percent}%` }} />
           </span>
         </div>
       )}
@@ -133,13 +144,13 @@ export function ChaptersPhoneView({
           </div>
           <span
             role="progressbar"
-            aria-label="Chapters done"
-            aria-valuenow={percent}
+            aria-label="Book items completed"
+            aria-valuenow={items.percent}
             aria-valuemin={0}
             aria-valuemax={100}
             className="bg-spotlight-track block h-1.5 w-full overflow-hidden rounded-full"
           >
-            <span className="bg-accent-400 block h-full rounded-full" style={{ width: `${percent}%` }} />
+            <span className="bg-accent-400 block h-full rounded-full" style={{ width: `${items.percent}%` }} />
           </span>
         </div>
       </section>

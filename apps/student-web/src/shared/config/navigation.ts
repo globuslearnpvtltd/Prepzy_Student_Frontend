@@ -7,7 +7,6 @@ import {
   Gift,
   House,
   LayoutDashboard,
-  Library,
   Notebook,
   type LucideIcon,
 } from 'lucide-react';
@@ -70,9 +69,9 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
     { key: 'my-books', label: 'My Books', icon: BookOpen, href: (exam) => routes.myBooks(exam) },
     { key: 'progress', label: 'Progress', icon: ProgressIcon, href: (exam) => routes.progress(exam) },
     { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
-    { key: 'ask-socrates', label: 'Ask Socrates', icon: SocratesIcon, href: (exam) => routes.askSocrates(exam) },
+    // Ask Socrates is the CBSE doubt solver (full screen, its own header), as on CBSE.
+    { key: 'ask-socrates', label: 'Ask Socrates', icon: SocratesIcon, href: routes.doubtSolver },
   ],
-  reference: [{ key: 'reference-books', label: 'Reference Books', icon: Library, href: () => routes.referenceBooks() }],
 };
 
 export function navigationFor(exam: Pick<ExamConfig, 'category'>): readonly NavItem[] {
@@ -108,11 +107,11 @@ export const SECTIONS: Record<ExamCategory, Partial<Record<SectionKey, string>>>
   },
   'prepzy-advantage': {
     'my-books': 'My Books',
+    'doubt-solver': 'Ask Socrates',
     'refer-and-earn': 'Refer & Earn',
     profile: 'My Profile',
     plans: 'My Plans',
   },
-  reference: {},
 };
 
 /**

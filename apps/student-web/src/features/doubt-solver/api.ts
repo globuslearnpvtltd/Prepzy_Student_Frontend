@@ -1,3 +1,4 @@
+import { basedOn, myBooksApi, type Library } from '@/features/my-books';
 import { LEARN_API, learnApiBase, type ExamRef } from '@/shared/config/exams';
 import { apiClient } from '@/shared/lib/api-client';
 import { ApiError } from '@/shared/lib/errors';
@@ -166,6 +167,22 @@ export function toBooks(body: unknown, competitive: boolean): SolverBook[] {
     )
     .filter((book) => book.bookId > 0);
 }
+
+/**
+ * Prepzy Advantage: the books of the student's plan (My Books' library), every subject (no board filter). Titles read
+ * "Based on <book>", as everywhere on Advantage pages.
+ */
+export const booksFromLibrary = (library: Library): SolverBook[] =>
+  library.subjects.flatMap((subject) =>
+    subject.books.map((book) => ({
+      bookId: book.courseId,
+      title: basedOn(book.title),
+      image: book.image,
+      subjectId: Number(subject.id) || 0,
+      subjectName: subject.name,
+      className: library.className,
+    })),
+  );
 
 export function toChapters(body: unknown): Chapter[] {
   return toArray(asRaw(asRaw(body).data).finalList)
@@ -383,25 +400,31 @@ function tutorForm({ text, className, subject, images, imageUrls, attachedImageU
 }
 
 export const solverApi = {
-  /** Board: the textbooks of the student's class. Competitive: every textbook of the exam. */
+  /**
+   * Board: the textbooks of the student's class. Competitive: every textbook of the exam. Prepzy Advantage: the plan's
+   * books (My Books' library; `classId` null = every plan class).
+   */
   books: async (exam: ExamRef, classId: number | null) =>
-    toBooks(
-      asRaw(
-        assertOk(
-          await apiClient.get(`${learnApiBase(exam)}/textbooks`, {
-            params: exam.category === 'competitive' ? undefined : { class_id: classId },
-          }),
+    exam.category === 'prepzy-advantage'
+      ? booksFromLibrary(await myBooksApi.library(exam, classId))
+      : toBooks(
+          asRaw(
+            assertOk(
+              await apiClient.get(`${learnApiBase(exam)}/textbooks`, {
+                params: exam.category === 'competitive' ? undefined : { class_id: classId },
+              }),
+            ),
+          ).data,
+          exam.category === 'competitive',
         ),
-      ).data,
-      exam.category === 'competitive',
-    ),
 
   chapters: async (bookId: number) =>
     toChapters(assertOk(await apiClient.get(`${LEARN_API}/courses/${bookId}/outline`))),
 
   /**
-   * End of chapter: the NCERT questions (board); competitive chapters have none, so a daily sample of the
-   * chapter's questions. PYQs: the chapter's previous-year questions.
+   * End of chapter: the NCERT questions (board; Prepzy Advantage: the book chapter's end-of-chapter questions, the same
+   * endpoint); competitive chapters have none, so a daily sample of the chapter's questions. PYQs: the chapter's
+   * previous-year questions.
    */
   bankQuestions: async (exam: ExamRef, chapterId: number, tab: BankTab) => {
     const path =

@@ -1,19 +1,8 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
-import { AskSocratesScreen } from '@/features/advantage-socrates';
-import { resolveExam } from '@/shared/config/exam-resolver';
+import { redirect } from 'next/navigation';
+import { routes } from '@/shared/config/routes';
 
-export const metadata: Metadata = { title: 'Ask Socrates' };
-
-/** /[exam]/ask-socrates[?doubt=ID] — a Prepzy Advantage student's doubts, answered by Socrates (Figma 13). */
+/** Old Prepzy Advantage "Ask Socrates" page: Ask Socrates is now the doubt solver (as on CBSE), so old links open it. */
 export default async function AskSocratesPage({ params }: { params: Promise<{ exam: string }> }) {
-  const { exam: slug } = await params;
-  const exam = await resolveExam(slug);
-  if (!exam || exam.category !== 'prepzy-advantage') notFound();
-  return (
-    <Suspense fallback={null}>
-      <AskSocratesScreen />
-    </Suspense>
-  );
+  const { exam } = await params;
+  redirect(routes.doubtSolver(exam));
 }

@@ -50,7 +50,9 @@ const graph = (classId: number, rows = [{ subject: 'Biology', thisAttempt: 80, l
 
 const week = { Monday: 1, Tuesday: 2.5, Sunday: 0.5 };
 
-function boardHandlers(overrides: { courses?: unknown[]; exams?: unknown[]; subjects?: unknown; referral?: unknown } = {}) {
+function boardHandlers(
+  overrides: { courses?: unknown[]; exams?: unknown[]; subjects?: unknown; referral?: unknown } = {},
+) {
   return [
     plan(12),
     account(),
@@ -59,7 +61,11 @@ function boardHandlers(overrides: { courses?: unknown[]; exams?: unknown[]; subj
     http.get(`${API}/api/v4/billing/board/1/purchases`, () =>
       HttpResponse.json({
         success: true,
-        data: { purchases: [{ purchase_id: 7, plan_id: 1, duration_months: 12, status: 'active', display_name: 'Topper CBSE Academic' }] },
+        data: {
+          purchases: [
+            { purchase_id: 7, plan_id: 1, duration_months: 12, status: 'active', display_name: 'Topper CBSE Academic' },
+          ],
+        },
       }),
     ),
     http.get(`${API}/api/v4/dashboard/board/1/overview`, () =>
@@ -73,7 +79,14 @@ function boardHandlers(overrides: { courses?: unknown[]; exams?: unknown[]; subj
         success: true,
         data: {
           courses: overrides.courses ?? [
-            { course_id: 5, course_name: 'Electrostatics', class_name: 'CLASS 12', subject_name: 'PHYSICS', image: 'null', progress_percentage: 30 },
+            {
+              course_id: 5,
+              course_name: 'Electrostatics',
+              class_name: 'CLASS 12',
+              subject_name: 'PHYSICS',
+              image: 'null',
+              progress_percentage: 30,
+            },
           ],
         },
       }),
@@ -122,20 +135,27 @@ describe('board dashboard (CBSE)', () => {
     // No resume point yet, so the card opens the course (its first chapter).
     expect(within(learning).getByRole('link', { name: /Electrostatics/ })).toHaveAttribute('href', '/cbse/learn/5');
     expect(within(learning).getByText('Physics')).toBeInTheDocument();
-    expect(within(learning).getByRole('progressbar', { name: 'Electrostatics progress' })).toHaveAttribute('aria-valuenow', '30');
+    expect(within(learning).getByRole('progressbar', { name: 'Electrostatics progress' })).toHaveAttribute(
+      'aria-valuenow',
+      '30',
+    );
 
     const tests = await screen.findByRole('region', { name: 'Continue your Assessment' });
     // Mock and final papers resume in the exam player.
     expect(within(tests).getByRole('link', { name: /Resume Mock Exam/ })).toHaveAttribute('href', '/cbse/tests/mock/8');
-    expect(within(tests).getByRole('link', { name: /Resume Course Test/ })).toHaveAttribute('href', '/cbse/tests/final/9');
+    expect(within(tests).getByRole('link', { name: /Resume Course Test/ })).toHaveAttribute(
+      'href',
+      '/cbse/tests/final/9',
+    );
     expect(within(tests).getByRole('link', { name: 'View All Tests' })).toHaveAttribute('href', '/cbse/assessments');
 
     const subjects = await screen.findByRole('region', { name: 'My Subjects' });
     expect(within(subjects).getAllByText('2 Books')).toHaveLength(4);
-    expect(within(subjects).getByRole('button', { name: /Physics/ }).querySelector('img')).toHaveAttribute(
-      'src',
-      '/illustrations/subjects/board-physics.svg',
-    );
+    expect(
+      within(subjects)
+        .getByRole('button', { name: /Physics/ })
+        .querySelector('img'),
+    ).toHaveAttribute('src', '/illustrations/subjects/board-physics.svg');
 
     expect(await screen.findByText('1h 20m')).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Learning hours per day this week' })).toHaveTextContent('Tuesday2h 30m');
@@ -162,7 +182,9 @@ describe('board dashboard (CBSE)', () => {
     server.use(...boardHandlers());
     renderWithProviders(<Dashboard />, { exam: cbse });
     await userEvent.click(await screen.findByRole('button', { name: 'Show plan details' }));
-    expect(screen.getByText('Welcome back! Topper CBSE Academic is active, with high daily limits.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Welcome back! Topper CBSE Academic is active, with high daily limits.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Plan valid till 31 Mar 2099')).toBeInTheDocument();
   });
 
@@ -228,7 +250,10 @@ describe('board dashboard hero row', () => {
     expect(plans[0]).toHaveTextContent('Welcome back! Topper CBSE Academic is active, with high daily limits.');
     expect(plans[0]).toHaveTextContent('Plan valid till 31 Mar 2099');
     expect(plans[0]!.querySelector('img')).toHaveAttribute('src', '/illustrations/dashboard/welcome-waves-half.svg');
-    expect(within(row).getByRole('region', { name: 'Your study journey' })).toHaveClass('md:flex-[553_1_0%]', 'md:self-start');
+    expect(within(row).getByRole('region', { name: 'Your study journey' })).toHaveClass(
+      'md:flex-[553_1_0%]',
+      'md:self-start',
+    );
   });
 
   it('stacks the plan card and a full-width journey card', async () => {
@@ -259,7 +284,11 @@ describe('board dashboard hero row', () => {
     const expiry = new Date();
     expiry.setDate(expiry.getDate() + days);
     const iso = `${expiry.getFullYear()}-${String(expiry.getMonth() + 1).padStart(2, '0')}-${String(expiry.getDate()).padStart(2, '0')}`;
-    server.use(plan(12, { expiry_date: iso }), ...boardHandlers(), journey({ state: 'resume_diagnostic', width: 'half' }));
+    server.use(
+      plan(12, { expiry_date: iso }),
+      ...boardHandlers(),
+      journey({ state: 'resume_diagnostic', width: 'half' }),
+    );
     renderWithProviders(<Dashboard />, { exam: cbse });
     await screen.findAllByRole('link', { name: 'Resume Test' });
     const half = screen.getAllByRole('region', { name: 'Your plan' })[0]!;
@@ -269,7 +298,15 @@ describe('board dashboard hero row', () => {
   });
 });
 
-function neetHandlers(dpp: unknown = { dpp: { dpp_id: 9, dpp_name: 'DPP #14' }, question_count: 15, attempted_questions: 3, subjects: [{ subject_name: 'NEET-PHYSICS' }], attempt: null }) {
+function neetHandlers(
+  dpp: unknown = {
+    dpp: { dpp_id: 9, dpp_name: 'DPP #14' },
+    question_count: 15,
+    attempted_questions: 3,
+    subjects: [{ subject_name: 'NEET-PHYSICS' }],
+    attempt: null,
+  },
+) {
   return [
     plan(20),
     account({ gender: 'female' }),
@@ -278,12 +315,20 @@ function neetHandlers(dpp: unknown = { dpp: { dpp_id: 9, dpp_name: 'DPP #14' }, 
       HttpResponse.json({
         success: true,
         data: [
-          { subject_name: 'NEET-Botany', completed_chapters: 4, total_chapters: 10, progress_percentage: 40, course_ids: '[7]' },
+          {
+            subject_name: 'NEET-Botany',
+            completed_chapters: 4,
+            total_chapters: 10,
+            progress_percentage: 40,
+            course_ids: '[7]',
+          },
         ],
       }),
     ),
     http.get(`${API}/api/v4/assessments/competitive/2/dpp/live`, () => HttpResponse.json({ success: true, data: dpp })),
-    http.get(`${API}/api/v4/dashboard/competitive/2/weekly-activity`, () => HttpResponse.json({ success: true, data: week })),
+    http.get(`${API}/api/v4/dashboard/competitive/2/weekly-activity`, () =>
+      HttpResponse.json({ success: true, data: week }),
+    ),
   ];
 }
 
@@ -296,13 +341,24 @@ describe('board dashboard without a plan', () => {
         success: true,
         data: {
           free_courses: [
-            { course_id: 31, title: 'Physics Part 1', class_name: 'CLASS 12', subject_name: 'Physics', image: 'null', unique_lecture: 24, assessment_count: 6 },
+            {
+              course_id: 31,
+              title: 'Physics Part 1',
+              class_name: 'CLASS 12',
+              subject_name: 'Physics',
+              image: 'null',
+              unique_lecture: 24,
+              assessment_count: 6,
+            },
           ],
         },
       }),
     ),
     http.get(`${API}/api/v4/dashboard/board/1/pyq-subjects`, () =>
-      HttpResponse.json({ success: true, data: { pyq: [{ year: 2025, subject: 4, title: 'SOCIAL SCIENCE STUDIES', image: '', class: 'CLASS 12' }] } }),
+      HttpResponse.json({
+        success: true,
+        data: { pyq: [{ year: 2025, subject: 4, title: 'SOCIAL SCIENCE STUDIES', image: '', class: 'CLASS 12' }] },
+      }),
     ),
   ];
 
@@ -350,7 +406,10 @@ describe('competitive dashboard (NEET)', () => {
     expect(within(botany).getByRole('img', { name: 'Botany progress: 40%' })).toBeInTheDocument();
     expect(within(botany).getByText('4/10')).toBeInTheDocument();
     // The old card's background artwork, outlined on hover.
-    expect(within(botany).getByTestId('subject-art')).toHaveAttribute('data-art', '/illustrations/subjects/neet-botany.svg');
+    expect(within(botany).getByTestId('subject-art')).toHaveAttribute(
+      'data-art',
+      '/illustrations/subjects/neet-botany.svg',
+    );
 
     expect(await screen.findByText('Day 14')).toBeInTheDocument();
     expect(screen.getByText('3 / 15')).toBeInTheDocument();
@@ -369,10 +428,18 @@ describe('competitive dashboard (NEET)', () => {
 
   it('links to the result once today’s DPP is submitted', async () => {
     server.use(
-      ...neetHandlers({ dpp: { dpp_id: 9, dpp_name: 'DPP' }, question_count: 15, attempted_questions: 15, attempt: { status: 'submitted', attempt_id: 77 } }),
+      ...neetHandlers({
+        dpp: { dpp_id: 9, dpp_name: 'DPP' },
+        question_count: 15,
+        attempted_questions: 15,
+        attempt: { status: 'submitted', attempt_id: 77 },
+      }),
     );
     renderWithProviders(<Dashboard />, { exam: neet });
-    expect(await screen.findByRole('link', { name: 'View Results' })).toHaveAttribute('href', '/neet/tests/dpp/result/77');
+    expect(await screen.findByRole('link', { name: 'View Results' })).toHaveAttribute(
+      'href',
+      '/neet/tests/dpp/result/77',
+    );
     expect(screen.getByText('Attempted')).toBeInTheDocument();
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
   });
@@ -482,6 +549,10 @@ describe('dashboard logic', () => {
     expect(DASHBOARD_WIDGETS.board.columns[1]!.widgets.map((w) => w.name)).not.toContain('ProfileCard');
     expect(DASHBOARD_WIDGETS.competitive.columns).toHaveLength(2);
     expect(DASHBOARD_WIDGETS.reference.columns).toHaveLength(0);
+    expect(DASHBOARD_WIDGETS['prepzy-advantage'].columns.map((column) => column.widgets.map((w) => w.name))).toEqual([
+      ['AdvantageWelcome', 'ContinueLearningRow', 'AdvantageSubjects'],
+      ['ConceptSpotlight'],
+    ]);
   });
 
   it('accepts both activity shapes and formats hours', () => {
@@ -501,22 +572,37 @@ describe('dashboard logic', () => {
 
   it('works out the plan banner state', () => {
     const now = new Date('2026-11-04T10:00:00');
-    const base = { planId: 1, examId: 1, classId: 12, className: 'CLASS 12', streamName: '', status: 'active', relatedExams: [], year: null };
+    const base = {
+      planId: 1,
+      examId: 1,
+      classId: 12,
+      className: 'CLASS 12',
+      streamName: '',
+      status: 'active',
+      relatedExams: [],
+      year: null,
+    };
     expect(daysUntil('2026-11-10', now)).toBe(6);
     expect(daysUntil(null, now)).toBe(0);
     expect(planState({ durationMonths: 0 }, 5)).toBe('basic');
     expect(planState({ durationMonths: 12 }, -1)).toBe('ended');
     expect(planState({ durationMonths: 12 }, 0)).toBe('lastday');
     expect(planState({ durationMonths: 1 }, 10)).toBe('expiring');
-    expect(planCopy({ ...base, durationMonths: 1, expiryDate: '2026-11-10' }, 'Topper Board Y Monthly', now)).toMatchObject({
+    expect(
+      planCopy({ ...base, durationMonths: 1, expiryDate: '2026-11-10' }, 'Topper Board Y Monthly', now),
+    ).toMatchObject({
       state: 'expiring',
       pill: '6 days left',
     });
-    expect(planCopy({ ...base, durationMonths: 12, expiryDate: '2026-11-01' }, 'Topper Board Y Academic', now)).toMatchObject({
+    expect(
+      planCopy({ ...base, durationMonths: 12, expiryDate: '2026-11-01' }, 'Topper Board Y Academic', now),
+    ).toMatchObject({
       state: 'ended',
       pill: 'Academic year plan ended',
     });
-    expect(planCopy({ ...base, durationMonths: 1, expiryDate: '2026-11-04' }, 'Topper Board Y Monthly', now).pill).toBe('Topper Board Y Monthly · Last day');
+    expect(planCopy({ ...base, durationMonths: 1, expiryDate: '2026-11-04' }, 'Topper Board Y Monthly', now).pill).toBe(
+      'Topper Board Y Monthly · Last day',
+    );
   });
 
   it('counts down to midnight', () => {
@@ -526,7 +612,10 @@ describe('dashboard logic', () => {
   it('maps subjects to illustrations', () => {
     expect(boardSubjectArt('Mathematics').src).toContain('board-maths');
     expect(boardSubjectArt('Sanskrit').src).toContain('board-default');
-    expect(competitiveSubjectArt('Botany')).toMatchObject({ left: 8, hoverSrc: '/illustrations/subjects/neet-botany-hover.svg' });
+    expect(competitiveSubjectArt('Botany')).toMatchObject({
+      left: 8,
+      hoverSrc: '/illustrations/subjects/neet-botany-hover.svg',
+    });
     expect(competitiveSubjectArt('NEET-Physics').src).toContain('neet-physics');
     expect(competitiveSubjectArt('Maths')).toMatchObject({ src: '/illustrations/subjects/neet-default.svg', right: 0 });
   });

@@ -96,7 +96,9 @@ function NavRow({
       aria-current={active ? 'page' : undefined}
       className={cx(
         base,
-        active ? 'bg-brand text-on-brand' : 'bg-canvas text-foreground-muted hover:bg-brand-100 hover:text-foreground-muted',
+        active
+          ? 'bg-brand text-on-brand'
+          : 'bg-canvas text-foreground-muted hover:bg-brand-100 hover:text-foreground-muted',
       )}
     >
       {content}
@@ -120,7 +122,9 @@ function ActivePlanCard({ exam }: { exam: ExamConfig }) {
           </span>
           <span className="flex items-center justify-between gap-2">
             {plan.durationMonths !== 0 && plan.expiryDate ? (
-              <span className="text-foreground-muted text-[12px] leading-[18px]">Expires {formatDate(plan.expiryDate)}</span>
+              <span className="text-foreground-muted text-[12px] leading-[18px]">
+                Expires {formatDate(plan.expiryDate)}
+              </span>
             ) : (
               <span />
             )}
@@ -166,7 +170,10 @@ function AskIcon() {
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect width="24" height="18" rx="5.76" className="fill-surface" />
       <path d="M5.28 17.5h7l-6 6-1-6Z" className="fill-surface" />
-      <path d="M12 3.5c.66 4.84.66 4.84 5.5 5.5-4.84.66-4.84.66-5.5 5.5-.66-4.84-.66-4.84-5.5-5.5 4.84-.66 4.84-.66 5.5-5.5Z" className="fill-brand" />
+      <path
+        d="M12 3.5c.66 4.84.66 4.84 5.5 5.5-4.84.66-4.84.66-5.5 5.5-.66-4.84-.66-4.84-5.5-5.5 4.84-.66 4.84-.66 5.5-5.5Z"
+        className="fill-brand"
+      />
     </svg>
   );
 }
@@ -223,7 +230,10 @@ export function BoardBottomBar({ exam }: { exam: ExamConfig }) {
   };
 
   return (
-    <nav aria-label="Main" className="bg-surface shadow-bar-up fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav
+      aria-label="Main"
+      className="bg-surface shadow-bar-up fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
       <ul className="flex justify-around py-1.5">
         {items.slice(0, half).map(tab)}
         <li className="flex flex-col items-center">

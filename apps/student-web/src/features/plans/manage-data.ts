@@ -113,7 +113,7 @@ export const formatRupees = (amount: number | string, symbol = '₹') => {
   return Number.isFinite(n) ? `${symbol}${n.toLocaleString('en-IN')}` : `${symbol}${amount}`;
 };
 
-const CATEGORIES: readonly ExamCategory[] = ['board', 'competitive', 'reference'];
+const CATEGORIES: readonly ExamCategory[] = ['board', 'competitive', 'prepzy-advantage'];
 
 function examInfo(raw: Raw): PlanExamInfo {
   const examId = numOrNull(raw.exam_id);

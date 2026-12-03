@@ -22,13 +22,25 @@ const patrickHand = localFont({
 });
 
 /**
+ * Prepzy Advantage "Your subjects": the animated subject art's handwritten labels (Caveat Bold, self-hosted like My
+ * Books'). Not preloaded, so other exams' dashboards never download it.
+ */
+const caveat = localFont({
+  src: '../../../../fonts/advantage/caveat-700.woff2',
+  weight: '700',
+  display: 'swap',
+  preload: false,
+  variable: '--font-caveat-face',
+});
+
+/**
  * Dashboard pages. `--font-notebook` / `--font-hand` are re-declared where the font variables exist, so the
  * `font-notebook` / `font-hand` tokens resolve to them (`contents` keeps the page out of an extra box).
  */
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={`${dmSans.variable} ${patrickHand.variable} contents [--font-hand:var(--font-patrick-hand-face),'Patrick_Hand',cursive] [--font-notebook:var(--font-dm-sans-face),'DM_Sans',ui-sans-serif,sans-serif]`}
+      className={`${dmSans.variable} ${patrickHand.variable} ${caveat.variable} contents [--font-caveat:var(--font-caveat-face),'Caveat',cursive] [--font-hand:var(--font-patrick-hand-face),'Patrick_Hand',cursive] [--font-notebook:var(--font-dm-sans-face),'DM_Sans',ui-sans-serif,sans-serif]`}
     >
       {children}
     </div>

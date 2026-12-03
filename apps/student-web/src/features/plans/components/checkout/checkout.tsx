@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarDays, Check, GraduationCap, Target } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, GraduationCap, Library, Target } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { rememberedExam, rememberExam, useCurrentUser } from '@/features/auth';
@@ -40,6 +40,7 @@ import { ReviewStep, type CouponState } from './review-step';
 const CATEGORY_CARD: Partial<Record<ExamCategory, { description: string; icon: ReactNode }>> = {
   board: { description: 'Prepare for your board exams', icon: <BookOpen size={18} /> },
   competitive: { description: 'Prepare for your entrance exam', icon: <GraduationCap size={18} /> },
+  'prepzy-advantage': { description: 'Reference books, workbooks and tests', icon: <Library size={18} /> },
 };
 
 type AnyExamRef = { examId: number; category: ExamCategory | null };

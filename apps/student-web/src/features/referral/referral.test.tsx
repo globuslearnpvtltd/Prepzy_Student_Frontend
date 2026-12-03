@@ -224,6 +224,10 @@ describe('referral maths and normalisers', () => {
     const message = shareMessage(neet, 'L', 100);
     expect(message).toContain('NEET UG prep');
     expect(message).toContain('1 month free + ₹100');
+    const advantage = shareMessage({ category: 'prepzy-advantage', label: 'Prepzy Advantage' }, 'L', 100);
+    expect(advantage).toContain('using Prepzy Advantage');
+    expect(advantage).toContain('Socrates');
+    expect(advantage).not.toContain('NCERT');
   });
 });
 

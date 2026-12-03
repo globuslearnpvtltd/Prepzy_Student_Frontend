@@ -77,7 +77,12 @@ export const subjectLabel = (name: string) =>
 /** The previous app's search targets: a course, a topic inside a chapter's notes, or a chapter's lecture. */
 export function competitiveSuggestionHref(
   exam: string,
-  row: { result_type?: string; course_id?: number | string | null; module_id?: number | string | null; anchor_id?: string | null },
+  row: {
+    result_type?: string;
+    course_id?: number | string | null;
+    module_id?: number | string | null;
+    anchor_id?: string | null;
+  },
 ): string | null {
   if (!row.course_id) return null;
   if (row.result_type === 'course' || !row.module_id) return routes.learnCourse(exam, row.course_id);
@@ -90,7 +95,9 @@ export function competitiveSuggestionHref(
 
 export const shellApi = {
   async hasStudyPlan(classId: number): Promise<boolean> {
-    const body = assertOk(await apiClient.get<Envelope<{ has_plan?: boolean }>>(`/api/v4/study-plan/classes/${classId}/status`));
+    const body = assertOk(
+      await apiClient.get<Envelope<{ has_plan?: boolean }>>(`/api/v4/study-plan/classes/${classId}/status`),
+    );
     return !!body.data?.has_plan;
   },
 
@@ -147,11 +154,15 @@ export const shellApi = {
       assessments?: { assessment_id: number; title?: string | null; assessment_type?: string | null }[];
     };
     const body = assertOk(
-      await apiClient.post<Envelope<{ result?: Raw | null }>>(`/api/v4/search/${exam.category}/${exam.examId}/lectures`, {
-        query: query.trim().slice(0, SEARCH_MAX_QUERY_LENGTH),
-        ...(subjectName ? { subject_name: subjectName } : {}),
-        ...(classId ? { class_id: classId } : {}),
-      }, { timeout: LECTURE_SEARCH_TIMEOUT_MS }),
+      await apiClient.post<Envelope<{ result?: Raw | null }>>(
+        `/api/v4/search/${exam.category}/${exam.examId}/lectures`,
+        {
+          query: query.trim().slice(0, SEARCH_MAX_QUERY_LENGTH),
+          ...(subjectName ? { subject_name: subjectName } : {}),
+          ...(classId ? { class_id: classId } : {}),
+        },
+        { timeout: LECTURE_SEARCH_TIMEOUT_MS },
+      ),
     );
     const raw = body.data?.result;
     if (!raw) return null;
@@ -181,9 +192,7 @@ export const shellApi = {
       subjects?: { subject_name: string }[] | null;
       attempt?: { status?: string; attempt_id?: number | string } | null;
     };
-    const body = assertOk(
-      await apiClient.get<Envelope<Raw | null>>(`${assessmentsApiBase(exam)}/dpp/live`),
-    );
+    const body = assertOk(await apiClient.get<Envelope<Raw | null>>(`${assessmentsApiBase(exam)}/dpp/live`));
     const data = body.data;
     if (!data?.dpp) return null;
     const name = data.dpp.dpp_name ?? "Today's DPP";

@@ -5,7 +5,7 @@
  * its URL is its exam_slice and its label is exam_name (examDesignFor). Adding an exam needs only DB rows.
  */
 
-export type ExamCategory = 'board' | 'competitive' | 'reference';
+export type ExamCategory = 'board' | 'competitive' | 'prepzy-advantage';
 
 /** Test types the unified exam engine supports. Labels and behaviour live in test-types.ts. */
 export type TestTypeKey = 'mock' | 'pyq' | 'chapter-pyq' | 'custom' | 'mid' | 'final' | 'quiz' | 'dpp' | 'practice';
@@ -80,6 +80,16 @@ export const EXAMS = {
       bundleDetail: 'CBSE Class 11 and 12 (PCB)',
     },
   },
+  "prepzy-advantage": {
+    slug: 'prepzy-advantage',
+    examSlice: 'prepzy-advantage',
+    label: 'Prepzy Advantage',
+    tagline: 'Reference Books & Workbooks',
+    category: 'prepzy-advantage',
+    testTypes: [],
+    theme: 'prepzy_advantage',
+    onboarding: { kind: 'choose-class' },
+  },
 } as const satisfies Record<string, ExamDesign>;
 
 /** An exam's URL segment: a registry slug (e.g. 'neet') or, for an exam without an entry, its exam_slice. */
@@ -96,7 +106,7 @@ export const examList: readonly ExamDesign[] = Object.values(EXAMS);
 /** Categories that have exam pages (reference books live outside /[exam]). */
 export type PageCategory = Exclude<ExamCategory, 'reference'>;
 export const isPageCategory = (category: string): category is PageCategory =>
-  category === 'board' || category === 'competitive';
+  category === 'board' || category === 'competitive' || category === 'prepzy-advantage';
 
 /** How an exam of each category behaves when the registry has no entry for it. */
 export const CATEGORY_DEFAULTS: Record<PageCategory, Pick<ExamDesign, 'testTypes' | 'theme' | 'onboarding'>> = {
@@ -109,6 +119,14 @@ export const CATEGORY_DEFAULTS: Record<PageCategory, Pick<ExamDesign, 'testTypes
     testTypes: ['mock', 'pyq', 'dpp', 'chapter-pyq', 'custom', 'practice'],
     theme: 'competitive',
     onboarding: { kind: 'choose-target-year' },
+  },
+  // Prepzy Advantage: reference books with workbooks, practice tests and custom tests, sold per class. Sign-up doesn't
+  // offer it (auth/api.ts examOptions), so `onboarding` only matters if that changes. Test types are added with their
+  // exam-engine adapters (exam-engine/adapters), when the Practice test / Custom test pages are built.
+  'prepzy-advantage': {
+    testTypes: [],
+    theme: 'prepzy_advantage',
+    onboarding: { kind: 'choose-class' },
   },
 };
 
@@ -185,7 +203,7 @@ export function examSlugOf(value: string | null | undefined): ExamSlug | null {
  * Reference books are a category without an exam: they live at /reference-books, outside the /[exam] routes,
  * and use the `reference` theme and navigation.
  */
-export const REFERENCE = { category: 'reference', theme: 'reference', label: 'Reference Books' } as const satisfies {
+export const REFERENCE = { category: 'prepzy-advantage', theme: 'reference', label: 'Reference Books' } as const satisfies {
   category: ExamCategory;
   theme: string;
   label: string;

@@ -28,7 +28,14 @@ export function mainPages(exam: ExamDesign): { name: string; path: string }[] {
       { name: 'Refer & Earn', path: routes.referAndEarn(exam.slug) },
       ...account,
     ],
-    reference: [],
+    "prepzy-advantage": [
+      { name: 'Dashboard', path: routes.dashboard(exam.slug) },
+      { name: 'Learn', path: routes.learn(exam.slug) },
+      { name: 'Assessments', path: routes.assessments(exam.slug) },
+      { name: 'Notes', path: routes.notes(exam.slug) },
+      { name: 'Refer & Earn', path: routes.referAndEarn(exam.slug) },
+      ...account,
+    ],
   };
   return pages[exam.category];
 }

@@ -12,6 +12,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { FeatureKeys, RestrictableFeature } from '@/features/feature-access';
+import { ProgressIcon } from '@/shared/ui/progress-icon';
+import { SocratesIcon } from '@/shared/ui/socrates-icon';
 import type { ExamCategory, ExamConfig } from './exams';
 import { routes, type SectionKey } from './routes';
 
@@ -82,7 +84,16 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
     { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
     { key: 'custom-exam', label: 'Custom Exam', icon: FilePenLine, href: routes.customTest, feature: 'custom_exam' },
   ],
-  reference: [{ key: 'reference-books', label: 'Reference Books', icon: Library, href: () => routes.referenceBooks() }],
+  // Figma "Prepzy Advantage" sidebar: Dashboard, My Books, Custom Test, Progress, Refer & Earn, then Ask Socrates last
+  // (user decision 2026-12-02). Each item is added here once its page exists for this category, so no link opens a
+  // page that can't serve it.
+  'prepzy-advantage': [
+    { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, href: routes.dashboard },
+    { key: 'my-books', label: 'My Books', icon: BookOpen, href: (exam) => routes.myBooks(exam) },
+    { key: 'progress', label: 'Progress', icon: ProgressIcon, href: (exam) => routes.progress(exam) },
+    { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
+    { key: 'ask-socrates', label: 'Ask Socrates', icon: SocratesIcon, href: (exam) => routes.askSocrates(exam) },
+  ],
 };
 
 export function navigationFor(exam: Pick<ExamConfig, 'category'>): readonly NavItem[] {
@@ -116,7 +127,12 @@ export const SECTIONS: Record<ExamCategory, Partial<Record<SectionKey, string>>>
     profile: 'My Profile',
     plans: 'My Plans',
   },
-  reference: {},
+  'prepzy-advantage': {
+    'my-books': 'My Books',
+    'refer-and-earn': 'Refer & Earn',
+    profile: 'My Profile',
+    plans: 'My Plans',
+  },
 };
 
 /**
@@ -132,6 +148,7 @@ export const PORTED_SECTIONS = new Set([
   'doubt-solver',
   'learn',
   'mock-tests',
+  'my-books',
   'notes',
   'plans',
   'profile',

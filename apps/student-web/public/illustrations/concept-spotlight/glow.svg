@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="479" height="620" viewBox="0 0 479 620" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Spotlight glow" clip-path="url(#clip0_0_411)">
+<path id="Vector" d="M479 0H0V620H479V0Z" fill="url(#paint0_radial_0_411)"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_411" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(239.5 -62) scale(287.4 372)">
+<stop stop-color="#FFF5EB" stop-opacity="0.17"/>
+<stop offset="1" stop-color="#FFF5EB" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="clip0_0_411">
+<rect width="479" height="620" fill="white"/>
+</clipPath>
+</defs>
+</svg>

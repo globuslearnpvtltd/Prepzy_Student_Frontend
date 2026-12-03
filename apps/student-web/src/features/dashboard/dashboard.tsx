@@ -3,15 +3,13 @@
 import { cx } from '@prepzy/design-system';
 import type { ComponentType } from 'react';
 import type { ExamCategory } from '@/shared/config/exams';
+import { ConceptSpotlight } from '@/features/concept-spotlight';
+import { ContinueLearningRow } from '@/features/my-books';
+import { AdvantageSubjects, AdvantageWelcome } from './advantage-widgets';
 import { ContinueLearning, SubjectListing as MySubjects } from '@/features/learn/ui';
 import { SyllabusCards } from '@/features/syllabus/ui';
 import { useExam } from '@/shared/hooks/use-exam';
-import {
-  ContinueAssessment,
-  LinkParentCard,
-  ReferEarnTeaser,
-  SolverDiscovery,
-} from './board-widgets';
+import { ContinueAssessment, LinkParentCard, ReferEarnTeaser, SolverDiscovery } from './board-widgets';
 import { ChooseYourPlan, GetReadyExam } from './free-widgets';
 import { CompetitiveHeroRow } from './competitive-hero-row';
 import { DashboardHeroRow } from './hero-row';
@@ -35,7 +33,15 @@ export const DASHBOARD_WIDGETS: Record<ExamCategory, DashboardLayout> = {
         className: 'flex w-full min-w-0 flex-col gap-[30px] md:w-[70%] md:gap-10',
         // GetReadyExam and ChooseYourPlan render only for a student without an active plan;
         // MySubjects then shows "My Free Courses".
-        widgets: [DashboardHeroRow, ContinueLearning, ContinueAssessment, MySubjects, GetReadyExam, HowYouFare, ChooseYourPlan],
+        widgets: [
+          DashboardHeroRow,
+          ContinueLearning,
+          ContinueAssessment,
+          MySubjects,
+          GetReadyExam,
+          HowYouFare,
+          ChooseYourPlan,
+        ],
       },
       {
         className: 'flex w-full min-w-0 flex-col gap-5 md:w-[30%]',
@@ -54,7 +60,18 @@ export const DASHBOARD_WIDGETS: Record<ExamCategory, DashboardLayout> = {
       },
     ],
   },
-  reference: { className: '', columns: [] },
+  // Prepzy Advantage (Figma 01.1 first-time user, 02.x returning): welcome banner, Continue learning (only once a
+  // chapter was opened), Your subjects, and the 479px Concept spotlight column (under them on phones).
+  'prepzy-advantage': {
+    className: 'flex w-full flex-col gap-6 lg:flex-row lg:items-start',
+    columns: [
+      {
+        className: 'flex w-full min-w-0 flex-1 flex-col gap-5',
+        widgets: [AdvantageWelcome, ContinueLearningRow, AdvantageSubjects],
+      },
+      { className: 'flex w-full min-w-0 flex-col lg:w-[479px] lg:shrink-0', widgets: [ConceptSpotlight] },
+    ],
+  },
 };
 
 export function Dashboard() {

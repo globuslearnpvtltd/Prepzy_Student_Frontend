@@ -98,7 +98,17 @@ export function useGoals(current: ExamConfig | null) {
           current: isCurrentExam && plan.planId === active?.planId,
           disabled: plan.status !== 'active',
         }))
-      : [{ key: exam.slug, exam, plan: null, title: name, subtitle: 'No plan yet', current: isCurrentExam, disabled: false }];
+      : [
+          {
+            key: exam.slug,
+            exam,
+            plan: null,
+            title: name,
+            subtitle: 'No plan yet',
+            current: isCurrentExam,
+            disabled: false,
+          },
+        ];
     return { exam, name, goals };
   });
 
@@ -106,7 +116,12 @@ export function useGoals(current: ExamConfig | null) {
   const plan = currentPlan as ActivePlan | null;
   // Board: "{Exam} · {Class}"; competitive: just the class ("Class 12"), the exam is clear from the page.
   const planLabel = plan ? classLabel(plan.className, plan.streamName) : '';
-  const label = current && plan ? (current.category === 'competitive' ? planLabel || examName : `${examName} · ${planLabel}`) : examName;
+  const label =
+    current && plan
+      ? current.category === 'competitive'
+        ? planLabel || examName
+        : `${examName} · ${planLabel}`
+      : examName;
   // Pages without an exam (reference books) manage plans of the student's first exam.
   const home = current ?? owned[0]?.exam ?? null;
   return { groups, label, home, hasGoals: owned.length > 0 };
@@ -130,7 +145,7 @@ export function ExamIcon({ exam, current = false }: { exam: ExamConfig; current?
     <span
       className={cx(
         'text-brand flex size-10 shrink-0 items-center justify-center rounded-[10px] border',
-        current ? 'border-brand-150 bg-surface' : 'border-transparent bg-brand-75',
+        current ? 'border-brand-150 bg-surface' : 'bg-brand-75 border-transparent',
       )}
     >
       <Icon aria-hidden className="size-5" />
@@ -149,7 +164,10 @@ function GoalRowBody({ goal }: { goal: Goal }) {
         <span className="text-foreground-muted truncate text-[12px] leading-[18px]">{goal.subtitle}</span>
       </span>
       {goal.current ? (
-        <span aria-hidden className="bg-brand text-on-brand flex size-5 shrink-0 items-center justify-center rounded-full">
+        <span
+          aria-hidden
+          className="bg-brand text-on-brand flex size-5 shrink-0 items-center justify-center rounded-full"
+        >
           <Check className="size-3" strokeWidth={3} />
         </span>
       ) : (
@@ -181,7 +199,12 @@ const groupHeading = 'text-foreground-muted block px-3 pt-3 pb-1.5 text-[11px] f
 const goalName = (goal: Goal, examName: string) =>
   `${examName} ${goal.title}, ${goal.subtitle}${goal.current ? ', current goal' : ''}`;
 
-function Pill({ label, open, compact = false, ...props }: { label: string; open: boolean; compact?: boolean } & React.ComponentProps<'button'>) {
+function Pill({
+  label,
+  open,
+  compact = false,
+  ...props
+}: { label: string; open: boolean; compact?: boolean } & React.ComponentProps<'button'>) {
   return (
     <button
       type="button"
@@ -292,7 +315,11 @@ export function GoalSheet({ exam }: { exam: ExamConfig | null }) {
           <DialogTitle className="text-ink text-[17px] leading-6 font-semibold">My goals</DialogTitle>
           <div className="flex items-center gap-3">
             {home && (
-              <Link href={routes.managePlans()} onClick={close} className="text-brand px-1 py-2.5 text-[14px] font-semibold">
+              <Link
+                href={routes.managePlans()}
+                onClick={close}
+                className="text-brand px-1 py-2.5 text-[14px] font-semibold"
+              >
                 Manage plans
               </Link>
             )}

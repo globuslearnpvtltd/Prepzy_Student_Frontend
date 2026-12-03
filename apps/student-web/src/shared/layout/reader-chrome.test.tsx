@@ -12,12 +12,17 @@ import { ReaderChrome } from './reader-chrome';
 const examDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', '(student)', '[exam]');
 
 const shellApis = [
-  http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: { account_id: 1, first_name: 'Asha' } })),
+  http.get(`${API}/api/v4/student/account`, () =>
+    HttpResponse.json({ success: true, data: { account_id: 1, first_name: 'Asha' } }),
+  ),
   http.get(`${API}/api/v4/student/exams/purchased`, () =>
     HttpResponse.json({ success: true, data: { exams: [{ exam_id: 1, exam_slice: 'cbse', exam_name: 'CBSE' }] } }),
   ),
   http.get(`${API}/api/v4/student/plans/active`, () =>
-    HttpResponse.json({ success: true, data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'X', duration_months: 12, status: 'active' }] } }),
+    HttpResponse.json({
+      success: true,
+      data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'X', duration_months: 12, status: 'active' }] },
+    }),
   ),
 ];
 

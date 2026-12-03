@@ -74,7 +74,10 @@ describe('ActivityIntervals (tracker logic)', () => {
     expect(t.beacons.map(t.span)).toEqual([[0, ACTIVITY_TIMING.tickMs]]);
     t.advance(10_000);
     t.tracker.close(true);
-    expect(t.span(t.beacons[1]!)).toEqual([ACTIVITY_TIMING.tickMs + 2 * 60 * MIN, ACTIVITY_TIMING.tickMs + 2 * 60 * MIN + 10_000]);
+    expect(t.span(t.beacons[1]!)).toEqual([
+      ACTIVITY_TIMING.tickMs + 2 * 60 * MIN,
+      ACTIVITY_TIMING.tickMs + 2 * 60 * MIN + 10_000,
+    ]);
   });
 
   it('switching class reports the old class first; no class means nothing is recorded', () => {
@@ -94,6 +97,24 @@ describe('ActivityIntervals (tracker logic)', () => {
       [MIN, MIN + 40_000],
       [MIN + 40_000, MIN + 60_000],
     ]);
+  });
+
+  it("switching exam on the same class (CBSE → Prepzy Advantage) reports the old exam's interval first, each with its exam_id", () => {
+    const t = setup();
+    t.tracker.setClass(4, 1);
+    t.advance(MIN);
+    t.tracker.setClass(4, 11);
+    t.advance(30_000);
+    t.tracker.close(true);
+    expect(t.beacons.map((b) => [b.class_id, b.exam_id])).toEqual([
+      [4, 1],
+      [4, 11],
+    ]);
+    // No exam known: exam_id is left out (the backend stores it as "not given").
+    t.tracker.setClass(4);
+    t.advance(MIN);
+    t.tracker.close(true);
+    expect(t.beacons.at(-1)).not.toHaveProperty('exam_id');
   });
 
   it('reports on navigation only after 30 s, and never intervals under 3 s', async () => {
@@ -142,7 +163,9 @@ describe('<ActivityTracker />', () => {
   afterEach(() => vi.useRealTimers());
 
   it('posts the visible time of the class on screen and refreshes the learning-hours chart', async () => {
-    vi.doMock('@/features/exam-engine', () => ({ useTestContext: () => ({ context: { classId: 12 }, isPending: false }) }));
+    vi.doMock('@/features/exam-engine', () => ({
+      useTestContext: () => ({ context: { classId: 12 }, isPending: false }),
+    }));
     vi.doMock('next/navigation', () => ({ usePathname: () => '/cbse/dashboard' }));
     const { ActivityTracker } = await import('./ui');
     const bodies: ActivityInterval[] = [];
@@ -150,14 +173,14 @@ describe('<ActivityTracker />', () => {
       http.post('*/api/v4/dashboard/activity/track', async ({ request }) => {
         bodies.push((await request.json()) as ActivityInterval);
         return HttpResponse.json({ success: true, message: 'ok', data: { skipped: false, total_minutes: 2 } });
-      })
+      }),
     );
     const client = new QueryClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     const view = render(
       <QueryClientProvider client={client}>
         <ActivityTracker />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await act(async () => {
@@ -166,14 +189,19 @@ describe('<ActivityTracker />', () => {
     await vi.waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ class_id: 12, source: 'web' });
     await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
-    const predicate = (invalidate.mock.calls[0]![0] as unknown as { predicate: (q: { queryKey: unknown[] }) => boolean }).predicate;
+    const predicate = (
+      invalidate.mock.calls[0]![0] as unknown as { predicate: (q: { queryKey: unknown[] }) => boolean }
+    ).predicate;
     expect(predicate({ queryKey: ['dashboard', 'cbse', 'board-overview', 12] })).toBe(true);
     expect(predicate({ queryKey: ['dashboard', 'cbse', 'scores', 12] })).toBe(false);
 
     const keepalive = vi.spyOn(globalThis, 'fetch');
     vi.advanceTimersByTime(10_000);
     view.unmount();
-    expect(keepalive).toHaveBeenCalledWith(expect.stringContaining('/api/v4/dashboard/activity/track'), expect.objectContaining({ keepalive: true }));
+    expect(keepalive).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v4/dashboard/activity/track'),
+      expect.objectContaining({ keepalive: true }),
+    );
     keepalive.mockRestore();
     vi.doUnmock('@/features/exam-engine');
     vi.doUnmock('next/navigation');

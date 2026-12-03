@@ -7,7 +7,9 @@ const marketing = vi.hoisted(() => ({ url: undefined as string | undefined }));
 vi.mock('@/shared/config/env', async (importOriginal) => {
   const actual = await importOriginal<{ env: Record<string, unknown> }>();
   return {
-    env: new Proxy(actual.env, { get: (target, key) => (key === 'marketingUrl' ? marketing.url : target[key as string]) }),
+    env: new Proxy(actual.env, {
+      get: (target, key) => (key === 'marketingUrl' ? marketing.url : target[key as string]),
+    }),
   };
 });
 
@@ -29,6 +31,7 @@ describe('navbar logo', () => {
 
   it('stays on the dashboard without one', () => {
     renderWithProviders(<AppHeader exam={cbse} category="board" navigation={false} />, { exam: cbse });
-    for (const link of screen.getAllByRole('link', { name: 'Prepzy home' })) expect(link).toHaveAttribute('href', '/cbse/dashboard');
+    for (const link of screen.getAllByRole('link', { name: 'Prepzy home' }))
+      expect(link).toHaveAttribute('href', '/cbse/dashboard');
   });
 });

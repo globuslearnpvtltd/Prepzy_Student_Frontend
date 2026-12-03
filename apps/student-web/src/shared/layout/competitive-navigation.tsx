@@ -18,7 +18,10 @@ import { shellApi, shellKeys } from './shell-api';
  * Where "Daily Practice" goes, like the previous app: today's live paper (its result once submitted),
  * else the latest month's first paper, else the Daily Practice page.
  */
-export async function resolveDailyPractice(exam: ExamConfig, fetchLive = () => shellApi.liveDpp(exam)): Promise<string> {
+export async function resolveDailyPractice(
+  exam: ExamConfig,
+  fetchLive = () => shellApi.liveDpp(exam),
+): Promise<string> {
   try {
     const live = await fetchLive();
     if (live?.attempt?.status === 'submitted') return routes.testResult(exam.slug, 'dpp', live.attempt.attemptId);
@@ -138,7 +141,13 @@ export function CompetitiveSidebar({ exam, rail = true }: { exam: ExamConfig; ra
             {body}
           </button>
         ) : (
-          <Link href={href} onClick={close} aria-label={nav.label} aria-current={active ? 'page' : undefined} className={className}>
+          <Link
+            href={href}
+            onClick={close}
+            aria-label={nav.label}
+            aria-current={active ? 'page' : undefined}
+            className={className}
+          >
             {body}
           </Link>
         )}
@@ -148,7 +157,7 @@ export function CompetitiveSidebar({ exam, rail = true }: { exam: ExamConfig; ra
 
   return (
     <>
-      {open && <div className="bg-neutral-950/40 fixed inset-0 z-[90] md:hidden" onClick={close} aria-hidden="true" />}
+      {open && <div className="fixed inset-0 z-[90] bg-neutral-950/40 md:hidden" onClick={close} aria-hidden="true" />}
       {rail && <div className="bg-surface hidden w-[76px] shrink-0 md:block" aria-hidden="true" />}
       <aside
         data-open={open}

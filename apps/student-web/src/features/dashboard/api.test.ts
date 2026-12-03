@@ -5,7 +5,8 @@ import { dashboardApi, formatHours, toActivity, weeklyAverage } from './api';
 const BOARD = { category: 'board', examId: 1 } as const;
 const COMPETITIVE = { category: 'competitive', examId: 2 } as const;
 
-const get = (path: string, body: unknown) => http.get(`${API}${path}`, () => HttpResponse.json(body as Record<string, unknown>));
+const get = (path: string, body: unknown) =>
+  http.get(`${API}${path}`, () => HttpResponse.json(body as Record<string, unknown>));
 
 describe('dashboard normalisers: missing and odd fields', () => {
   it('reads activity from arrays and maps, defaulting bad hours to 0', () => {
@@ -26,7 +27,12 @@ describe('dashboard normalisers: missing and odd fields', () => {
     server.use(
       get('/api/v4/dashboard/board/1/pyq-subjects', {
         success: true,
-        data: { pyq: [{ year: '2024', subject: 7, title: 'Science', image: 'null', class: 'Class 10' }, { title: '  ', subject: null }] },
+        data: {
+          pyq: [
+            { year: '2024', subject: 7, title: 'Science', image: 'null', class: 'Class 10' },
+            { title: '  ', subject: null },
+          ],
+        },
       }),
     );
     expect(await dashboardApi.pyqTeasers(BOARD)).toEqual([
@@ -62,11 +68,21 @@ describe('dashboard normalisers: missing and odd fields', () => {
 
   it('subjects and courses fill defaults for missing fields', async () => {
     server.use(
-      get('/api/v4/dashboard/board/1/classes/12/subjects', { success: true, data: { subjects: [{ subject_id: 3, subject_name: 'Physics' }] } }),
-      get('/api/v4/dashboard/board/1/classes/12/continue-courses', { success: true, data: { courses: [{ course_id: 9 }] } }),
+      get('/api/v4/dashboard/board/1/classes/12/subjects', {
+        success: true,
+        data: { subjects: [{ subject_id: 3, subject_name: 'Physics' }] },
+      }),
+      get('/api/v4/dashboard/board/1/classes/12/continue-courses', {
+        success: true,
+        data: { courses: [{ course_id: 9 }] },
+      }),
     );
-    expect(await dashboardApi.boardSubjects(BOARD, 12)).toEqual([{ id: '3', name: 'Physics', courseCount: 0, chapterCount: 0 }]);
-    expect(await dashboardApi.continueCourses(BOARD, 12)).toEqual([{ courseId: '9', name: '', className: '', subjectName: '', image: null, percent: 0 }]);
+    expect(await dashboardApi.boardSubjects(BOARD, 12)).toEqual([
+      { id: '3', name: 'Physics', courseCount: 0, chapterCount: 0 },
+    ]);
+    expect(await dashboardApi.continueCourses(BOARD, 12)).toEqual([
+      { courseId: '9', name: '', className: '', subjectName: '', image: null, percent: 0 },
+    ]);
   });
 
   it('continue tests: array or { exams } body, unknown exam types and missing set numbers', async () => {
@@ -90,7 +106,13 @@ describe('dashboard normalisers: missing and odd fields', () => {
       get('/api/v4/dashboard/competitive/2/subject-progress', {
         success: true,
         data: [
-          { subject_name: 'NEET-PHYSICS', completed_chapters: 2, total_chapters: 10, progress_percentage: 20, course_ids: '[214, 215]' },
+          {
+            subject_name: 'NEET-PHYSICS',
+            completed_chapters: 2,
+            total_chapters: 10,
+            progress_percentage: 20,
+            course_ids: '[214, 215]',
+          },
           { subject_name: 'NEET Chemistry', course_ids: '[broken' },
           { subject_name: 'Biology', course_ids: [null] },
           { subject_name: 'Botany', course_ids: 7 },

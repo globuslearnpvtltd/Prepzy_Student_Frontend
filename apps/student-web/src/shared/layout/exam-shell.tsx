@@ -12,6 +12,7 @@ import { competitiveChrome } from '@/shared/config/navigation';
 import { ExamProvider, useExam } from '@/shared/hooks/use-exam';
 import { useExamCatalog } from '@/shared/hooks/use-exam-catalog';
 import { userMessage } from '@/shared/lib/errors';
+import { AdvantageBottomBar, AdvantageSidebar } from './advantage-navigation';
 import { AppHeader } from './app-header';
 import { BoardBottomBar, BoardSidebar } from './board-navigation';
 import { CompetitiveSidebar } from './competitive-navigation';
@@ -38,7 +39,9 @@ export function ExamFrame({ design: config, children }: { design: ExamDesign; ch
   else if (catalog.isError) {
     content = <StatusScreen title="We couldn't load your exams" description={userMessage(catalog.error)} />;
   } else if (!fromBackend) {
-    content = <StatusScreen title={`${config.label} isn't available right now`} description="Please try again later." />;
+    content = (
+      <StatusScreen title={`${config.label} isn't available right now`} description="Please try again later." />
+    );
   } else content = <AccessGate exam={exam}>{children}</AccessGate>;
 
   return (
@@ -74,6 +77,24 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
         <Suspense fallback={null}>
           <AtlasHost />
         </Suspense>
+      </div>
+    );
+  }
+  if (exam.category === 'prepzy-advantage') {
+    // md+: icon rail that widens on hover (Figma 455:1911), the page after the 120px rail. Phones: the bottom tab bar
+    // (Figma Web + Responsive 650:1035), the page above it. No Atlas (user decision 2026-12-01: it has its own Ask
+    // Socrates page).
+    return (
+      // Phones: the page is light grey under white cards (Figma Web + Responsive).
+      <div className="md:bg-surface min-h-dvh bg-neutral-50">
+        <AppHeader exam={exam} category={exam.category} />
+        <AdvantageSidebar exam={exam} />
+        <div className="mx-auto w-full max-w-[1440px] pb-[100px] md:pb-[60px]">
+          <main id="main" className="m-4 max-w-[1300px] md:m-5 md:ml-[140px]">
+            {children}
+          </main>
+        </div>
+        <AdvantageBottomBar exam={exam} />
       </div>
     );
   }

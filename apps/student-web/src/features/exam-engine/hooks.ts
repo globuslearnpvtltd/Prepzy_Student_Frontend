@@ -29,6 +29,15 @@ export function useTestContext(): { context: TestContext | null; isPending: bool
   };
 }
 
+/**
+ * The class picked in the class switcher (null without a plan) and whether the student's plan is still loading. Wait
+ * for it before fetching class-scoped data, so the first request is for the right class.
+ */
+export function usePickedClass(): { classId: number | null; classPending: boolean } {
+  const { context, isPending } = useTestContext();
+  return { classId: context?.classId ?? null, classPending: isPending };
+}
+
 export function useAdapter(testType: TestTypeKey): TestAdapter | null {
   return getTestAdapter(useExam(), testType);
 }

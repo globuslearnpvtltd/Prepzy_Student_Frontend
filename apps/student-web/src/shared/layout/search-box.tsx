@@ -41,7 +41,15 @@ export const searchErrorText = (error: unknown) =>
  *   search for its title and subject, as before.
  * - the arrow button runs the lecture search (POST .../lectures) and shows the results panel (see SearchResults).
  */
-export function SearchBox({ exam, onNavigate, className }: { exam: ExamConfig; onNavigate?: () => void; className?: string }) {
+export function SearchBox({
+  exam,
+  onNavigate,
+  className,
+}: {
+  exam: ExamConfig;
+  onNavigate?: () => void;
+  className?: string;
+}) {
   const router = useRouter();
   const plan = useActivePlan(exam);
   const classId = plan.data?.classId ?? null;

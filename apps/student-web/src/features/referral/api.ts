@@ -350,7 +350,9 @@ export function shareMessage(exam: Pick<ExamConfig, 'category' | 'label'>, share
   const pitch =
     exam.category === 'competitive'
       ? `Hey! I've been using Prepzy for ${exam.label} prep and it's basically a 24x7 tutor. Mock tests and PYQ practice for every chapter, and its AI tutor solves any doubt step by step, even from a photo of your question.`
-      : `Hey! I've been using Prepzy for ${exam.label} and it's basically a 24x7 tutor. Video lessons for every chapter, and its AI tutor Atlas solves any doubt step by step, even from a photo of your question, all straight from the NCERT book.`;
+      : exam.category === 'prepzy-advantage'
+        ? `Hey! I've been using ${exam.label} and it's basically a 24x7 tutor. Notes, a workbook and a practice test for every chapter of my books, and its AI tutor Socrates solves any doubt step by step.`
+        : `Hey! I've been using Prepzy for ${exam.label} and it's basically a 24x7 tutor. Video lessons for every chapter, and its AI tutor Atlas solves any doubt step by step, even from a photo of your question, all straight from the NCERT book.`;
   return `${pitch}\n\nJoin with my link and you get 1 month free + ${credit} credit to start:\n${shareLink}`;
 }
 

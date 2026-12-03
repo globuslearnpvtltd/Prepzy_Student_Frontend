@@ -135,7 +135,9 @@ export const dashboardApi = {
 
   async competitiveActivity(exam: ExamRef, classId: number): Promise<DayActivity[]> {
     const body = assertOk(
-      await apiClient.get<Envelope<unknown>>(`${dashboardApiBase(exam)}/weekly-activity`, { params: { class_id: classId } }),
+      await apiClient.get<Envelope<unknown>>(`${dashboardApiBase(exam)}/weekly-activity`, {
+        params: { class_id: classId },
+      }),
     );
     return toActivity(body.data);
   },
@@ -169,6 +171,27 @@ export const dashboardApi = {
     }));
   },
 
+  /**
+   * Prepzy Advantage: subjects of the class picked in the class switcher ("N Books · N Chapters"); every plan class's
+   * when `classId` is null. Empty without a plan.
+   */
+  async advantageSubjects(exam: ExamRef, classId: number | null = null): Promise<SubjectOverview[]> {
+    type Raw = { subject_id: number | string; subject_name?: string; book_count?: unknown; chapter_count?: unknown };
+    const body = assertOk(
+      await apiClient.get<Envelope<{ subjects?: Raw[] }>>(`${dashboardApiBase(exam)}/subjects`, {
+        params: { class_id: classId },
+      }),
+    );
+    return (body.data?.subjects ?? [])
+      .map((s) => ({
+        id: String(s.subject_id),
+        name: (s.subject_name ?? '').trim(),
+        courseCount: toNumber(s.book_count),
+        chapterCount: toNumber(s.chapter_count),
+      }))
+      .filter((s) => s.name);
+  },
+
   async continueCourses(exam: ExamRef, classId: number): Promise<ContinueCourse[]> {
     type Raw = {
       course_id: number | string;
@@ -179,7 +202,9 @@ export const dashboardApi = {
       progress_percentage?: unknown;
     };
     const body = assertOk(
-      await apiClient.get<Envelope<{ courses?: Raw[] }>>(`${dashboardApiBase(exam)}/classes/${classId}/continue-courses`),
+      await apiClient.get<Envelope<{ courses?: Raw[] }>>(
+        `${dashboardApiBase(exam)}/classes/${classId}/continue-courses`,
+      ),
     );
     return (body.data?.courses ?? []).map((c) => ({
       courseId: String(c.course_id),
@@ -201,7 +226,9 @@ export const dashboardApi = {
       class_name?: string;
     };
     const body = assertOk(
-      await apiClient.get<Envelope<{ exams?: Raw[] } | Raw[]>>(`${dashboardApiBase(exam)}/classes/${classId}/continue-exams`),
+      await apiClient.get<Envelope<{ exams?: Raw[] } | Raw[]>>(
+        `${dashboardApiBase(exam)}/classes/${classId}/continue-exams`,
+      ),
     );
     const data = body.data;
     const rows = Array.isArray(data) ? data : (data?.exams ?? []);
@@ -249,9 +276,8 @@ export const dashboardApi = {
 
   /** Null when there's no referral summary (the teaser card is hidden, as before). */
   async referralSummary(): Promise<ReferralSummary | null> {
-    const body = await apiClient.get<Envelope<{ balance?: unknown; friendCount?: unknown; tier?: string }>>(
-      '/api/v4/referral/me',
-    );
+    const body =
+      await apiClient.get<Envelope<{ balance?: unknown; friendCount?: unknown; tier?: string }>>('/api/v4/referral/me');
     if (!body?.success || !body.data || Array.isArray(body.data)) return null;
     return {
       balance: toNumber(body.data.balance),

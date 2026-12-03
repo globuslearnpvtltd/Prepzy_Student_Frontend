@@ -19,11 +19,26 @@ import { useMobileNav } from './mobile-nav-store';
 import { SearchBox } from './search-box';
 
 /** The navbar logo opens the marketing website (env `marketingUrl`); without one it stays on the student's dashboard. */
-function Logo({ exam, compact = false, className }: { exam: ExamConfig | null; compact?: boolean; className?: string }) {
+function Logo({
+  exam,
+  compact = false,
+  className,
+}: {
+  exam: ExamConfig | null;
+  compact?: boolean;
+  className?: string;
+}) {
   const image = compact ? (
     <Image src="/brand/logo-mark.png" alt="Prepzy" width={40} height={40} priority className="size-10" />
   ) : (
-    <Image src="/brand/logo.png" alt="Prepzy" width={104} height={38} priority className={cx('w-auto', className ?? 'h-[38px]')} />
+    <Image
+      src="/brand/logo.png"
+      alt="Prepzy"
+      width={104}
+      height={38}
+      priority
+      className={cx('w-auto', className ?? 'h-[38px]')}
+    />
   );
   const linkClass = 'shrink-0 transition-transform duration-300 hover:scale-105';
   if (env.marketingUrl) {
@@ -34,7 +49,11 @@ function Logo({ exam, compact = false, className }: { exam: ExamConfig | null; c
     );
   }
   return (
-    <Link href={exam ? routes.dashboard(exam.slug) : routes.referenceBooks()} aria-label="Prepzy home" className={linkClass}>
+    <Link
+      href={exam ? routes.dashboard(exam.slug) : routes.referenceBooks()}
+      aria-label="Prepzy home"
+      className={linkClass}
+    >
       {image}
     </Link>
   );
@@ -58,7 +77,9 @@ function DashboardLink({ exam }: { exam: ExamConfig | null }) {
       aria-current={active ? 'page' : undefined}
       className={cx(
         'flex h-10 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[14px] font-semibold whitespace-nowrap transition-colors',
-        active ? 'border-brand-150 bg-brand-75 text-brand' : 'border-line bg-surface text-foreground-muted hover:bg-canvas hover:text-brand',
+        active
+          ? 'border-brand-150 bg-brand-75 text-brand'
+          : 'border-line bg-surface text-foreground-muted hover:bg-canvas hover:text-brand',
       )}
     >
       <LayoutDashboard aria-hidden className="size-4 shrink-0" />
@@ -78,19 +99,23 @@ function BoardDrawerNavigation({ exam, onNavigate }: { exam: ExamConfig; onNavig
         const locked = isNavLocked(item, access);
         const body = (
           <>
-            <item.icon aria-hidden className="size-5 shrink-0 text-account-body" />
+            <item.icon aria-hidden className="text-account-body size-5 shrink-0" />
             <span>{item.label}</span>
             {locked ? (
-              <Lock aria-label="Locked" className="ml-auto size-4 shrink-0 text-neutral-550" />
+              <Lock aria-label="Locked" className="text-neutral-550 ml-auto size-4 shrink-0" />
             ) : (
-              <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-neutral-550" />
+              <ChevronRight aria-hidden className="text-neutral-550 ml-auto size-4 shrink-0" />
             )}
           </>
         );
         const className =
           'flex w-full items-center gap-3 rounded-[12px] px-3 py-3 text-[15px] font-medium text-account-ink hover:bg-account-soft';
         return locked ? (
-          <span key={item.key} aria-disabled="true" className={cx(className, 'cursor-not-allowed opacity-60 hover:bg-transparent')}>
+          <span
+            key={item.key}
+            aria-disabled="true"
+            className={cx(className, 'cursor-not-allowed opacity-60 hover:bg-transparent')}
+          >
             {body}
           </span>
         ) : (
@@ -107,15 +132,24 @@ function BoardDrawerNavigation({ exam, onNavigate }: { exam: ExamConfig; onNavig
 function BoardDrawer({ exam, onClose }: { exam: ExamConfig; onClose: () => void }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[100] md:hidden">
-      <div className="bg-neutral-950/40 absolute inset-0 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-neutral-950/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <div className="bg-surface absolute top-0 right-0 flex h-dvh w-[85%] flex-col overflow-y-auto px-3 pt-5 pb-4 shadow-lg">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-foreground text-[24px] font-semibold">MENU</span>
-          <button type="button" onClick={onClose} aria-label="Close menu" className="border-line rounded-full border-2 p-2">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="border-line rounded-full border-2 p-2"
+          >
             <X aria-hidden className="size-3" />
           </button>
         </div>
-        <AccountMenuBody exam={exam} onNavigate={onClose} extra={<BoardDrawerNavigation exam={exam} onNavigate={onClose} />} />
+        <AccountMenuBody
+          exam={exam}
+          onNavigate={onClose}
+          extra={<BoardDrawerNavigation exam={exam} onNavigate={onClose} />}
+        />
       </div>
     </div>
   );
@@ -125,8 +159,8 @@ function BoardDrawer({ exam, onClose }: { exam: ExamConfig; onClose: () => void 
 function AccountPanel({ exam, onClose }: { exam: ExamConfig | null; onClose: () => void }) {
   return (
     <div role="dialog" aria-label="Account" className="md:hidden">
-      <div className="bg-neutral-950/40 fixed inset-0 z-[98] backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-      <div className="bg-surface absolute top-[70px] right-3 z-[99] max-h-[80vh] w-[300px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-[20px] border border-account-line p-3 shadow-[0px_16px_44px_0px_rgba(26,23,51,0.12)]">
+      <div className="fixed inset-0 z-[98] bg-neutral-950/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="bg-surface border-account-line absolute top-[70px] right-3 z-[99] max-h-[80vh] w-[300px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-[20px] border p-3 shadow-[0px_16px_44px_0px_rgba(26,23,51,0.12)]">
         <AccountMenuBody exam={exam} onNavigate={onClose} />
       </div>
     </div>
@@ -183,7 +217,12 @@ export function AppHeader({
 
         <div className="flex h-[70px] items-center gap-3 px-4 md:hidden">
           {category === 'competitive' && navigation && (
-            <button type="button" onClick={toggleNav} aria-label="Open navigation" className="-ml-1 shrink-0 p-1 text-neutral-800">
+            <button
+              type="button"
+              onClick={toggleNav}
+              aria-label="Open navigation"
+              className="-ml-1 shrink-0 p-1 text-neutral-800"
+            >
               <Menu aria-hidden className="size-6" />
             </button>
           )}
@@ -198,7 +237,12 @@ export function AppHeader({
                 onClick={() => toggle('search')}
                 aria-label="Open search"
                 aria-expanded={panel === 'search'}
-                className="flex size-9 items-center justify-center"
+                className={cx(
+                  'flex size-9 items-center justify-center',
+                  // Prepzy Advantage phones (Figma Web + Responsive 01.1): a round outlined button.
+                  category === 'prepzy-advantage' &&
+                    'border-spotlight-tile size-10 rounded-full border-2 [&>svg]:size-5',
+                )}
               >
                 <Search aria-hidden className="size-6 text-neutral-800" />
               </button>
@@ -210,7 +254,11 @@ export function AppHeader({
               aria-expanded={panel === 'menu'}
               className="flex size-9 items-center justify-center"
             >
-              {panel === 'menu' ? <X aria-hidden className="size-7" /> : <Avatar student={user.data} size="sm" dot={dot} />}
+              {panel === 'menu' ? (
+                <X aria-hidden className="size-7" />
+              ) : (
+                <Avatar student={user.data} size="sm" dot={dot} />
+              )}
             </button>
           </div>
         </div>
@@ -220,7 +268,8 @@ export function AppHeader({
             <SearchBox exam={exam} onNavigate={close} />
           </div>
         )}
-        {panel === 'menu' && (drawerMenu ? <BoardDrawer exam={exam} onClose={close} /> : <AccountPanel exam={exam} onClose={close} />)}
+        {panel === 'menu' &&
+          (drawerMenu ? <BoardDrawer exam={exam} onClose={close} /> : <AccountPanel exam={exam} onClose={close} />)}
       </header>
       <HeaderSpacer />
       <MediumDialogHost />

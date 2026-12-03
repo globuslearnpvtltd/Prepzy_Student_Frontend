@@ -20,6 +20,7 @@ export const SECTION_KEYS = [
   'doubt-solver',
   'profile',
   'plans',
+  'my-books',
 ] as const;
 
 export type SectionKey = (typeof SECTION_KEYS)[number];
@@ -83,11 +84,14 @@ export const routes = {
   mockSets: (exam: string, subjectId: string | number) => `/${exam}/mock-sets/${subjectId}`,
   pyqSets: (exam: string, subjectId: string | number) => `/${exam}/pyq-sets/${subjectId}`,
   /** Syllabus / PYQ trend PDF of a subject of the student's class; without a subject, the subject list. */
-  syllabus: (exam: string, subjectId?: string | number) => `/${exam}/syllabus${subjectId ? `?subject_id=${subjectId}` : ''}`,
-  pyqTrends: (exam: string, subjectId?: string | number) => `/${exam}/pyq-trends${subjectId ? `?subject_id=${subjectId}` : ''}`,
+  syllabus: (exam: string, subjectId?: string | number) =>
+    `/${exam}/syllabus${subjectId ? `?subject_id=${subjectId}` : ''}`,
+  pyqTrends: (exam: string, subjectId?: string | number) =>
+    `/${exam}/pyq-trends${subjectId ? `?subject_id=${subjectId}` : ''}`,
   doubtSolver: section('doubt-solver'),
   /** Ask Socrates: one step of the solver (start options, ask, question bank, the solving chat). */
-  doubtSolverStep: (exam: string, step: 'start' | 'ask' | 'question-bank' | 'chat') => `/${exam}/doubt-solver?step=${step}`,
+  doubtSolverStep: (exam: string, step: 'start' | 'ask' | 'question-bank' | 'chat') =>
+    `/${exam}/doubt-solver?step=${step}`,
   /** Dashboard with the Atlas chat open (previous app's `?atlas=1`). */
   atlas: (exam: string) => `/${exam}/dashboard?atlas=1`,
   /** My Account. `?edit=1` is the edit view, so the browser's back button returns to the account view. */
@@ -111,6 +115,45 @@ export const routes = {
   },
 
   referenceBooks: () => '/reference-books',
+  /** Prepzy Advantage "My Books": the study library, `subjectId` preselects a subject. */
+  /** Prepzy Advantage: the student's progress (Figma 14). */
+  progress: (exam: string) => `/${exam}/progress`,
+  /** Prepzy Advantage: every subject's card (phones reach it from the dashboard's "See all"). */
+  subjects: (exam: string) => `/${exam}/subjects`,
+  /** Prepzy Advantage: Ask Socrates (Figma 13); with a doubt id, that doubt's conversation. */
+  askSocrates: (exam: string, doubtId?: number | null) => `/${exam}/ask-socrates${doubtId ? `?doubt=${doubtId}` : ''}`,
+  myBooks: (exam: string, subjectId?: string | number) =>
+    `/${exam}/my-books${subjectId ? `?subject=${subjectId}` : ''}`,
+  /** A book's chapters (Figma 04); `chapterId` opens that chapter's learning journey. */
+  myBook: (exam: string, courseId: string | number, chapterId?: string | number) =>
+    `/${exam}/my-books/${courseId}${chapterId ? `?chapter=${chapterId}` : ''}`,
+  /** A chapter's notes (Figma 05). */
+  chapterNotes: (exam: string, courseId: string | number, chapterId: string | number) =>
+    `/${exam}/my-books/${courseId}/${chapterId}/notes`,
+  /** A chapter's workbook (Figma 06–08); `attemptId` opens that attempt's result, `review` its solutions. */
+  chapterWorkbook: (
+    exam: string,
+    courseId: string | number,
+    chapterId: string | number,
+    attemptId?: string | number,
+    review?: boolean,
+  ) =>
+    `/${exam}/my-books/${courseId}/${chapterId}/workbook${attemptId ? `?attempt=${attemptId}${review ? '&review=1' : ''}` : ''}`,
+  /** "Your Workbook attempts": pick an attempt to see its solutions. */
+  chapterWorkbookAttempts: (exam: string, courseId: string | number, chapterId: string | number) =>
+    `/${exam}/my-books/${courseId}/${chapterId}/workbook?view=attempts`,
+  /** "Your Practice test attempts": pick an attempt to see its solutions. */
+  chapterPracticeAttempts: (exam: string, courseId: string | number, chapterId: string | number) =>
+    `/${exam}/my-books/${courseId}/${chapterId}/practice?view=attempts`,
+  /** A chapter's practice test (Figma 09); `attemptId` opens that attempt's result, `review` its solutions. */
+  chapterPractice: (
+    exam: string,
+    courseId: string | number,
+    chapterId: string | number,
+    attemptId?: string | number,
+    review?: boolean,
+  ) =>
+    `/${exam}/my-books/${courseId}/${chapterId}/practice${attemptId ? `?attempt=${attemptId}${review ? '&review=1' : ''}` : ''}`,
 } as const;
 
 export function isSectionKey(value: string): value is SectionKey {

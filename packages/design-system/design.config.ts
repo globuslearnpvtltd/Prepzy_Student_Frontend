@@ -299,6 +299,62 @@ export const designConfig = defineDesignConfig({
         line: '#DBDBF0', // weekly progress: card border
         tile: '#EAE9F7', // weekly progress: day tile border
       },
+      // Prepzy Advantage dashboard: welcome banner and "Your subjects" cards (Figma 01.1).
+      advantage: {
+        ring: '#4D4772', // welcome banner: binder rings
+        'card-line': '#ECEAF4', // subject card border
+        meta: '#6E7085', // subject card: "N Books · N Chapters"
+        'panel-from': '#F6F5FE', // subject without its own art: panel gradient top
+        'panel-to': '#ECE9FC', // … and bottom
+        // My Books (Figma 03.1)
+        'library-line': '#FFF2E0', // "Your study library" card border
+        'library-rule': '#FFEDD6', // … its ruled lines and margin line
+        'book-line': '#FFFBF5', // book card border
+        'book-title': '#363636', // book title
+        tag: '#F5F5F5', // continue learning: class tag; chapters: "Not started" tag and number
+        hint: '#BDB8E5', // chapters: handwritten "Explore Chapters"
+        'step-idle': '#CFCFCF', // chapters: dashed border of a step not reached
+        'chapter-shade': '#2E2670', // notes: chapter card's bottom shade (used at 85%)
+        // Workbook written answer box (Figma 16.1 / 16.2)
+        wave: '#8981D0', // voice answer: waveform bars
+        'alert-soft': '#FFF5F5', // "Microphone access is blocked" banner
+        divider: '#F4F3F8', // answer box: line above the bottom bar
+        // Progress (Figma 14.2)
+        'chip-warm': '#FFF3E2', // subject accuracy chip, streak nudge
+        // Phone bottom bar (Figma Web + Responsive 650:1035)
+        'nav-line': '#EFEEF5', // bar top border
+        'tab-idle': '#8C8CA1', // tab icon and label not selected
+        'socrates-tile-from': '#FFF8ED', // Socrates tab tile gradient top
+        'socrates-tile-to': '#FFE1AE', // … and bottom
+        'socrates-tile-line': '#F6DDB0', // … border
+      },
+      // Prepzy Advantage · Ask Socrates (Figma 13.1–13.10).
+      ask: {
+        line: '#DDDBF0', // question box and chapter chip border
+        placeholder: '#9A9CAA', // input placeholder, chip ×, time under a message, list day headings
+        'send-off': '#E4E1F6', // send button with nothing to send
+        'tile-green': '#E6F6EE', // starter card: "Solve a numerical" icon tile
+        'tile-orange': '#FFEBD0', // starter card: "Snap a question" icon tile
+        thumb: '#F2EFE7', // photo thumbnail backdrop
+        'error-line': '#F5C2C2', // "Couldn't add this photo" card and its Try again button
+        'error-text': '#B43333', // … its title and Try again
+        red: '#D14343', // PDF badge, recording dot, Stop
+        veil: 'rgba(255, 255, 255, 0.55)', // uploading photo veil
+        scrim: 'rgba(30, 30, 30, 0.4)', // behind the "Your doubts" drawer
+      },
+      // Prepzy Advantage dashboard: Concept spotlight card (Figma 01.2–01.6).
+      spotlight: {
+        tile: '#F1F0F9', // header icon tile, option letter tile, option and Back button borders
+        track: '#EAE9F7', // step progress: steps not reached
+        panel: '#EEECFB', // illustration panel
+        caption: '#A8A8A8', // "Step 1 of 3 · Try it"
+        body: '#4A4A4A', // prompt / question
+        muted: '#858585', // explanation, options, examples
+        text: '#606060', // "Remember in one line" sentence
+        'correct-soft': '#EEFCF3', // chosen correct option
+        wrong: '#FF0000', // chosen wrong option, its feedback
+        'wrong-soft': '#FFEBEB', // chosen wrong option
+      },
       // Dashboard welcome / plan card, half form (previous app's WelcomeCard + WelcomeCardArt tones).
       welcome: {
         pink: '#FFEBEB', // last-day card
@@ -504,6 +560,8 @@ export const designConfig = defineDesignConfig({
       // Dashboard journey card (previous app's font-dmSans / font-patrickHand; loaded by the dashboard layout, which re-declares them).
       notebook: "var(--font-dm-sans-face), 'DM Sans', ui-sans-serif, system-ui, sans-serif",
       hand: "var(--font-patrick-hand-face), 'Patrick Hand', cursive",
+      // Prepzy Advantage My Books: handwritten "your … notebook" (loaded by app/(student)/[exam]/(app)/my-books/layout.tsx).
+      caveat: "var(--font-caveat-face), 'Caveat', cursive",
     },
     // [font-size, line-height]
     fontSizes: {
@@ -653,6 +711,7 @@ export const designConfig = defineDesignConfig({
   themes: {
     board: {},
     competitive: {},
+    prepzy_advantage: {},
     reference: {},
   },
 

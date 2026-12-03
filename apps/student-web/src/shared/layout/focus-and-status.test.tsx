@@ -14,12 +14,17 @@ const neet = testExam('neet');
 const cbse = testExam('cbse');
 
 const shellApis = [
-  http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: { account_id: 1, first_name: 'Asha' } })),
+  http.get(`${API}/api/v4/student/account`, () =>
+    HttpResponse.json({ success: true, data: { account_id: 1, first_name: 'Asha' } }),
+  ),
   http.get(`${API}/api/v4/student/exams/purchased`, () =>
     HttpResponse.json({ success: true, data: { exams: [{ exam_id: 2, exam_slice: 'neet-ug', exam_name: 'NEET' }] } }),
   ),
   http.get(`${API}/api/v4/student/plans/active`, () =>
-    HttpResponse.json({ success: true, data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'X', duration_months: 12, status: 'active' }] } }),
+    HttpResponse.json({
+      success: true,
+      data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'X', duration_months: 12, status: 'active' }] },
+    }),
   ),
 ];
 
@@ -69,7 +74,8 @@ describe('status screens', () => {
 });
 
 describe('LimitDialog inside an exam', () => {
-  const limited = (body: Record<string, unknown>) => http.get(`${API}/api/limited`, () => HttpResponse.json(body, { status: 429 }));
+  const limited = (body: Record<string, unknown>) =>
+    http.get(`${API}/api/limited`, () => HttpResponse.json(body, { status: 429 }));
 
   it('links to the exam plans and closes when followed', async () => {
     server.use(limited({ message: 'Daily doubt limit reached.' }));

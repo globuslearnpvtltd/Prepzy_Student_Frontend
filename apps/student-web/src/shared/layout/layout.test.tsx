@@ -29,15 +29,33 @@ const purchased = (...exams: [string, string][]) =>
 const account = http.get(`${API}/api/v4/student/account`, () =>
   HttpResponse.json({
     success: true,
-    data: { account_id: 1, first_name: 'Asha', last_name: 'Rao', phone: '+919876543210', language: { id: 1, name: 'english' } },
+    data: {
+      account_id: 1,
+      first_name: 'Asha',
+      last_name: 'Rao',
+      phone: '+919876543210',
+      language: { id: 1, name: 'english' },
+    },
   }),
 );
 const languages = http.get(`${API}/api/v4/languages`, () =>
-  HttpResponse.json({ success: true, data: [{ id: 1, name: 'english' }, { id: 2, name: 'hindi' }] }),
+  HttpResponse.json({
+    success: true,
+    data: [
+      { id: 1, name: 'english' },
+      { id: 2, name: 'hindi' },
+    ],
+  }),
 );
 // The mediums CBSE (exam 1) offers: both.
 const examLanguages = http.get(`${API}/api/v4/languages/board/1`, () =>
-  HttpResponse.json({ success: true, data: [{ id: 1, name: 'english' }, { id: 2, name: 'hindi' }] }),
+  HttpResponse.json({
+    success: true,
+    data: [
+      { id: 1, name: 'english' },
+      { id: 2, name: 'hindi' },
+    ],
+  }),
 );
 
 type RawPlan = Record<string, unknown>;
@@ -56,10 +74,15 @@ const plans = (...rows: RawPlan[]) =>
 /** Plans per exam (the purchased() helper numbers exams 1, 2 … in order). */
 const plansByExam = (rows: Record<number, RawPlan[]>) =>
   http.get(`${API}/api/v4/student/plans/active`, ({ request }) =>
-    HttpResponse.json({ success: true, data: { plans: rows[Number(new URL(request.url).searchParams.get('exam_id'))] ?? [] } }),
+    HttpResponse.json({
+      success: true,
+      data: { plans: rows[Number(new URL(request.url).searchParams.get('exam_id'))] ?? [] },
+    }),
   );
 const studyPlan = (hasPlan: boolean) =>
-  http.get(`${API}/api/v4/study-plan/classes/:classId/status`, () => HttpResponse.json({ success: true, data: { has_plan: hasPlan } }));
+  http.get(`${API}/api/v4/study-plan/classes/:classId/status`, () =>
+    HttpResponse.json({ success: true, data: { has_plan: hasPlan } }),
+  );
 
 function renderShell(slug: 'cbse' | 'neet') {
   return renderWithProviders(
@@ -82,7 +105,10 @@ describe('ExamFrame access check', () => {
   it("opens a DB-only exam (no registry entry) with its category's design and the backend's exam id", async () => {
     server.use(
       http.get(`${API}/api/v4/exams`, () =>
-        HttpResponse.json({ success: true, data: [{ exam_id: 9, exam_name: 'JEE Main', exam_slice: 'jee-main', category: 'competitive' }] }),
+        HttpResponse.json({
+          success: true,
+          data: [{ exam_id: 9, exam_name: 'JEE Main', exam_slice: 'jee-main', category: 'competitive' }],
+        }),
       ),
       purchased(['jee-main', 'JEE Main']),
     );
@@ -133,7 +159,10 @@ describe('ExamFrame access check', () => {
     const dialog = await screen.findByRole('dialog', { name: 'No plan purchased for CBSE' });
     expect(within(dialog).getByText(/You don.t have an active plan for CBSE yet/)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Upgrade Now' })).toHaveAttribute('href', '/purchase?exam=cbse');
-    expect(within(dialog).getByRole('link', { name: 'Go to my NEET UG dashboard' })).toHaveAttribute('href', '/neet/dashboard');
+    expect(within(dialog).getByRole('link', { name: 'Go to my NEET UG dashboard' })).toHaveAttribute(
+      'href',
+      '/neet/dashboard',
+    );
     expect(screen.queryByText('Dashboard content')).not.toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
     // It can't be dismissed: the exam's pages need a plan.
@@ -167,7 +196,10 @@ describe('board shell', () => {
     const [sidebar, bottomBar] = screen.getAllByRole('navigation', { name: 'Main' });
     expect(within(sidebar!).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
     expect(await within(sidebar!).findByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/cbse/learn');
-    expect(within(sidebar!).getByRole('link', { name: 'Refer & Earn' })).toHaveAttribute('href', '/cbse/refer-and-earn');
+    expect(within(sidebar!).getByRole('link', { name: 'Refer & Earn' })).toHaveAttribute(
+      'href',
+      '/cbse/refer-and-earn',
+    );
     // No study plan yet: Study Plan is locked and not a link.
     expect(within(sidebar!).queryByRole('link', { name: /Study Plan/ })).not.toBeInTheDocument();
     expect(within(sidebar!).getByText('Study Plan').closest('[aria-disabled]')).not.toBeNull();
@@ -192,7 +224,11 @@ describe('board shell', () => {
     expect(screen.getByText('Expires 1 May 2027')).toBeInTheDocument();
 
     // Mobile bottom bar: four sections and the raised Ask button.
-    expect(within(bottomBar!).getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Learn', 'Assessments', 'Notes']);
+    expect(
+      within(bottomBar!)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Dashboard', 'Learn', 'Assessments', 'Notes']);
     // The raised Ask button opens the Atlas / Socrates sheet.
     await userEvent.click(within(bottomBar!).getByRole('button', { name: 'Ask a question' }));
     expect(await screen.findByRole('dialog', { name: 'Have a Question/Problem?' })).toBeInTheDocument();
@@ -213,16 +249,36 @@ describe('board shell', () => {
     renderShell('cbse');
     await screen.findByText('Page');
     const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' });
-    expect(await within(sidebar!).findByRole('link', { name: 'Study Plan' })).toHaveAttribute('href', '/cbse/study-plan');
+    expect(await within(sidebar!).findByRole('link', { name: 'Study Plan' })).toHaveAttribute(
+      'href',
+      '/cbse/study-plan',
+    );
   });
 
   const goalPlans = plansByExam({
     1: [
       boardPlan(),
-      boardPlan({ plan_id: 2, class_id: 11, class_name: 'CLASS 11', stream_name: '', duration_months: 0, expiry_date: null }),
+      boardPlan({
+        plan_id: 2,
+        class_id: 11,
+        class_name: 'CLASS 11',
+        stream_name: '',
+        duration_months: 0,
+        expiry_date: null,
+      }),
       boardPlan({ plan_id: 3, class_id: 10, class_name: 'CLASS 10', stream_name: '', status: 'expired' }),
     ],
-    2: [boardPlan({ plan_id: 7, exam_id: 2, class_id: 20, class_name: 'CLASS 12', stream_name: '', duration_months: 0, expiry_date: null })],
+    2: [
+      boardPlan({
+        plan_id: 7,
+        exam_id: 2,
+        class_id: 20,
+        class_name: 'CLASS 12',
+        stream_name: '',
+        duration_months: 0,
+        expiry_date: null,
+      }),
+    ],
   });
 
   it('lists every goal grouped by exam in the goals menu, the current one checked, and switches class', async () => {
@@ -233,7 +289,11 @@ describe('board shell', () => {
     const menu = await screen.findByRole('menu', { name: /My goals/ });
 
     const cbse = within(menu).getByRole('group', { name: 'CBSE' });
-    expect(within(cbse).getAllByRole('menuitem').map((i) => i.getAttribute('aria-label'))).toEqual([
+    expect(
+      within(cbse)
+        .getAllByRole('menuitem')
+        .map((i) => i.getAttribute('aria-label')),
+    ).toEqual([
       'CBSE Class 12 PCB, Topper plan · Valid till 1 May 2027, current goal',
       'CBSE Class 11, Basic plan',
       'CBSE Class 10, Topper plan · Valid till 1 May 2027 · expired',
@@ -245,7 +305,10 @@ describe('board shell', () => {
     expect(within(neet).getByRole('menuitem', { name: 'NEET-UG Class 12, Basic plan' })).toBeInTheDocument();
 
     expect(within(menu).getByRole('menuitem', { name: 'Manage plans' })).toHaveAttribute('href', '/manage-plans');
-    expect(within(menu).getByRole('menuitem', { name: 'Add another goal' })).toHaveAttribute('href', '/purchase?exam=cbse');
+    expect(within(menu).getByRole('menuitem', { name: 'Add another goal' })).toHaveAttribute(
+      'href',
+      '/purchase?exam=cbse',
+    );
 
     await userEvent.click(within(cbse).getByRole('menuitem', { name: /Class 11/ }));
     expect(localStorage.getItem('selectedPlanId')).toBe('2');
@@ -272,16 +335,25 @@ describe('board shell', () => {
 
     await userEvent.click(mobilePill);
     let sheet = await screen.findByRole('dialog', { name: 'My goals' });
-    expect(within(sheet).getAllByRole('heading').map((h) => h.textContent)).toEqual(['My goals', 'CBSE', 'NEET-UG']);
+    expect(
+      within(sheet)
+        .getAllByRole('heading')
+        .map((h) => h.textContent),
+    ).toEqual(['My goals', 'CBSE', 'NEET-UG']);
     expect(within(sheet).getByRole('button', { name: /Class 12 PCB/ })).toHaveAttribute('aria-current', 'true');
     expect(within(sheet).getByRole('button', { name: /Class 10/ })).toBeDisabled();
     expect(within(sheet).getByRole('link', { name: 'Manage plans' })).toHaveAttribute('href', '/manage-plans');
-    expect(within(sheet).getByRole('link', { name: 'Add another goal' })).toHaveAttribute('href', '/purchase?exam=cbse');
+    expect(within(sheet).getByRole('link', { name: 'Add another goal' })).toHaveAttribute(
+      'href',
+      '/purchase?exam=cbse',
+    );
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'My goals' })).not.toBeInTheDocument());
 
     await userEvent.click(mobilePill);
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'My goals' })).getByRole('button', { name: 'Close' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'My goals' })).getByRole('button', { name: 'Close' }),
+    );
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'My goals' })).not.toBeInTheDocument());
 
     await userEvent.click(mobilePill);
@@ -299,7 +371,10 @@ describe('board shell', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Open account menu (new: Medium)' }));
     expect(localStorage.getItem('prepzy:account-menu-seen')).toBe('1');
     const drawer = screen.getByRole('dialog', { name: 'Menu' });
-    expect(await within(drawer).findByRole('link', { name: 'My profile: Asha Rao' })).toHaveAttribute('href', '/cbse/profile');
+    expect(await within(drawer).findByRole('link', { name: 'My profile: Asha Rao' })).toHaveAttribute(
+      'href',
+      '/cbse/profile',
+    );
     expect(within(drawer).getByText('+91 98765 43210')).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: /Manage Plans/ })).toHaveAttribute('href', '/manage-plans');
     // Study Plan and Refer & Earn aren't in the bottom bar, so the drawer keeps them (locks as in the sidebar).
@@ -317,10 +392,15 @@ describe('board shell', () => {
     // Medium: the drawer closes and the change-medium sheet opens.
     server.use(languages, examLanguages);
     await userEvent.click(screen.getByRole('button', { name: 'Open account menu' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Medium: English' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Medium: English' }),
+    );
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
     const sheet = screen.getByRole('dialog', { name: 'Change course medium' });
-    expect(await within(sheet).findByRole('radio', { name: 'English (current medium)' })).toHaveAttribute('aria-checked', 'true');
+    expect(await within(sheet).findByRole('radio', { name: 'English (current medium)' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     await userEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog', { name: 'Change course medium' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open account menu' })).toBeInTheDocument();
@@ -415,7 +495,17 @@ describe('competitive shell', () => {
       http.get(`${API}/api/v4/billing/competitive/2/purchases`, () =>
         HttpResponse.json({
           success: true,
-          data: { purchases: [{ purchase_id: 9, plan_id: 5, duration_months: 12, status: 'active', display_name: 'Topper NEET-UG 2027 + CBSE' }] },
+          data: {
+            purchases: [
+              {
+                purchase_id: 9,
+                plan_id: 5,
+                duration_months: 12,
+                status: 'active',
+                display_name: 'Topper NEET-UG 2027 + CBSE',
+              },
+            ],
+          },
         }),
       ),
       http.post(`${API}/api/v4/auth/logout`, () => {
@@ -441,7 +531,10 @@ describe('competitive shell', () => {
     const [pill] = await screen.findAllByRole('button', { name: 'My goals: NEET' });
     await userEvent.click(pill!);
     const goals = await screen.findByRole('menu', { name: /My goals/ });
-    expect(within(goals).getByRole('menuitem', { name: /^NEET-UG NEET, Topper plan/ })).toHaveAttribute('aria-current', 'true');
+    expect(within(goals).getByRole('menuitem', { name: /^NEET-UG NEET, Topper plan/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     expect(within(goals).getByRole('group', { name: 'CBSE' })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
 
@@ -450,7 +543,10 @@ describe('competitive shell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Account menu (new: Medium)' }));
     const menu = await screen.findByRole('menu', { name: /Account menu/ });
     expect(screen.queryByTestId('account-menu-dot')).not.toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: 'My profile: Asha Rao' })).toHaveAttribute('href', '/neet/profile');
+    expect(within(menu).getByRole('menuitem', { name: 'My profile: Asha Rao' })).toHaveAttribute(
+      'href',
+      '/neet/profile',
+    );
     expect(within(menu).getByText('+91 98765 43210')).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Medium: English' })).toHaveAttribute('aria-haspopup', 'dialog');
     expect(within(menu).getByText('New')).toBeInTheDocument();
@@ -467,7 +563,10 @@ describe('competitive shell', () => {
       account,
       neetPlan,
       http.get(`${API}/api/v4/assessments/competitive/2/dpp/live`, () =>
-        HttpResponse.json({ success: true, data: { dpp: { dpp_id: 31, dpp_name: 'DPP #3' }, question_count: 10, attempt: null } }),
+        HttpResponse.json({
+          success: true,
+          data: { dpp: { dpp_id: 31, dpp_name: 'DPP #3' }, question_count: 10, attempt: null },
+        }),
       ),
     );
     const { container } = renderShell('neet');
@@ -485,7 +584,10 @@ describe('competitive shell', () => {
     renderShell('neet');
     await userEvent.click(await screen.findByRole('button', { name: 'Open account menu' }));
     const panel = screen.getByRole('dialog', { name: 'Account' });
-    expect(await within(panel).findByRole('link', { name: 'My profile: Asha Rao' })).toHaveAttribute('href', '/neet/profile');
+    expect(await within(panel).findByRole('link', { name: 'My profile: Asha Rao' })).toHaveAttribute(
+      'href',
+      '/neet/profile',
+    );
     expect(within(panel).getByRole('link', { name: /Manage Plans/ })).toHaveAttribute('href', '/manage-plans');
     expect(within(panel).queryByRole('navigation', { name: 'More' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open account menu' }));
@@ -550,7 +652,11 @@ describe('AccountFrame (/manage-plans)', () => {
   it('uses the remembered exam the student owns: its header and pill, no sidebar', async () => {
     document.cookie = 'prepzy_exam=neet; path=/';
     navigation.pathname = '/manage-plans';
-    server.use(purchased(['cbse', 'CBSE'], ['neet-ug', 'NEET-UG']), account, plansByExam({ 2: [boardPlan({ plan_id: 7, class_name: 'CLASS 12', stream_name: '' })] }));
+    server.use(
+      purchased(['cbse', 'CBSE'], ['neet-ug', 'NEET-UG']),
+      account,
+      plansByExam({ 2: [boardPlan({ plan_id: 7, class_name: 'CLASS 12', stream_name: '' })] }),
+    );
     const { container } = renderWithProviders(
       <AccountFrame>
         <p>Plans page</p>
@@ -603,10 +709,16 @@ describe('daily practice resolution', () => {
 
   it("falls back to the latest month's first paper, then to the Daily Practice page", async () => {
     server.use(
-      http.get(`${API}/api/v4/assessments/competitive/2/dpp/months`, () => HttpResponse.json({ success: true, data: [{ first_dpp_id: 12 }] })),
+      http.get(`${API}/api/v4/assessments/competitive/2/dpp/months`, () =>
+        HttpResponse.json({ success: true, data: [{ first_dpp_id: 12 }] }),
+      ),
     );
     expect(await resolveDailyPractice(neet, live(null))).toBe('/neet/tests/dpp/12');
-    server.use(http.get(`${API}/api/v4/assessments/competitive/2/dpp/months`, () => HttpResponse.json({ success: true, data: [] })));
+    server.use(
+      http.get(`${API}/api/v4/assessments/competitive/2/dpp/months`, () =>
+        HttpResponse.json({ success: true, data: [] }),
+      ),
+    );
     expect(await resolveDailyPractice(neet, live(null))).toBe('/neet/daily-practice');
     expect(await resolveDailyPractice(neet, () => Promise.reject(new Error('offline')))).toBe('/neet/daily-practice');
   });
@@ -629,7 +741,12 @@ describe('shell API', () => {
           success: true,
           data: {
             suggestions: [
-              { result_name: 'Cell cycle', result_type: 'topic', module_name: 'Cell Division', subject_name: 'NEET-BOTANY' },
+              {
+                result_name: 'Cell cycle',
+                result_type: 'topic',
+                module_name: 'Cell Division',
+                subject_name: 'NEET-BOTANY',
+              },
               {
                 result_name: 'Cell cycle',
                 result_type: 'topic',
@@ -639,8 +756,22 @@ describe('shell API', () => {
                 module_id: 9,
                 anchor_id: 'cell cycle',
               },
-              { result_name: 'Cell Division', result_type: 'module', module_name: null, subject_name: 'NEET-BOTANY', course_id: 3, module_id: 9 },
-              { result_name: 'Botany', result_type: 'course', module_name: null, subject_name: 'NEET-BOTANY', course_id: 3, module_id: null },
+              {
+                result_name: 'Cell Division',
+                result_type: 'module',
+                module_name: null,
+                subject_name: 'NEET-BOTANY',
+                course_id: 3,
+                module_id: 9,
+              },
+              {
+                result_name: 'Botany',
+                result_type: 'course',
+                module_name: null,
+                subject_name: 'NEET-BOTANY',
+                course_id: 3,
+                module_id: null,
+              },
             ],
           },
         });
@@ -704,7 +835,9 @@ describe('reference frame and placeholders', () => {
   });
 
   it('explains that a section is being moved', () => {
-    renderWithProviders(<SectionPlaceholder title="Notes" action={{ label: 'Open available tests', href: '/neet/tests' }} />);
+    renderWithProviders(
+      <SectionPlaceholder title="Notes" action={{ label: 'Open available tests', href: '/neet/tests' }} />,
+    );
     expect(screen.getByRole('heading', { name: 'Notes' })).toBeInTheDocument();
     expect(screen.getByText('This section is being moved to the new app.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open available tests' })).toHaveAttribute('href', '/neet/tests');
@@ -714,11 +847,15 @@ describe('reference frame and placeholders', () => {
 describe('LimitDialog', () => {
   it('opens with the backend message whenever a request hits a plan limit', async () => {
     server.use(
-      http.get(`${API}/api/limited`, () => HttpResponse.json({ message: 'Daily doubt limit reached.' }, { status: 429 })),
+      http.get(`${API}/api/limited`, () =>
+        HttpResponse.json({ message: 'Daily doubt limit reached.' }, { status: 429 }),
+      ),
     );
     renderWithProviders(<LimitDialog />);
     await act(() => apiClient.get('/api/limited').catch(() => undefined));
-    expect(await screen.findByRole('dialog', { name: 'Limit reached' })).toHaveTextContent('Daily doubt limit reached.');
+    expect(await screen.findByRole('dialog', { name: 'Limit reached' })).toHaveTextContent(
+      'Daily doubt limit reached.',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Got it' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -732,7 +869,10 @@ describe('ExamFrame exam id from the backend', () => {
   it('uses the exam_id from /api/v4/exams, not a hard-coded one', async () => {
     server.use(
       http.get(`${API}/api/v4/exams`, () =>
-        HttpResponse.json({ success: true, data: [{ exam_id: 41, exam_name: 'CBSE', exam_slice: 'cbse', category: 'board' }] }),
+        HttpResponse.json({
+          success: true,
+          data: [{ exam_id: 41, exam_name: 'CBSE', exam_slice: 'cbse', category: 'board' }],
+        }),
       ),
       http.get(`${API}/api/v4/student/exams/purchased`, () =>
         HttpResponse.json({ success: true, data: { exams: [{ exam_id: 41, exam_slice: 'cbse', exam_name: 'CBSE' }] } }),
@@ -754,5 +894,47 @@ describe('ExamFrame exam id from the backend', () => {
       </ExamFrame>,
     );
     expect(await screen.findByText("CBSE isn't available right now")).toBeInTheDocument();
+  });
+});
+
+describe('Prepzy Advantage shell', () => {
+  it('has the icon rail (md+) and the phone tab bar, and no Atlas', async () => {
+    navigation.pathname = '/prepzy-advantage/dashboard';
+    server.use(account, plans());
+    const advantage = {
+      ...examDesignFor({ name: 'Prepzy Advantage', examSlice: 'prepzy-advantage', category: 'prepzy-advantage' })!,
+      examId: 11,
+    };
+    renderWithProviders(
+      <AppChrome>
+        <p>Page</p>
+      </AppChrome>,
+      { exam: advantage },
+    );
+    await screen.findByText('Page');
+    const [rail, tabs, ...others] = screen.getAllByRole('navigation', { name: 'Main' });
+    expect(others).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Ask Atlas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask a question' })).not.toBeInTheDocument();
+    // No drawer button: phones have the tab bar.
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument();
+
+    // The icon rail (Figma 455:1911): every page by name, the current one marked; names show when it widens on hover.
+    expect(
+      within(rail!)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-label')),
+    ).toEqual(['Dashboard', 'My Books', 'Progress', 'Refer & Earn', 'Ask Socrates']);
+    expect(within(rail!).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+
+    // Phones (Figma Web + Responsive 650:1035): Home · Books · Socrates · Progress, the current one marked.
+    const links = within(tabs!).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Home', '/prepzy-advantage/dashboard'],
+      ['Books', '/prepzy-advantage/my-books'],
+      ['Socrates', '/prepzy-advantage/ask-socrates'],
+      ['Progress', '/prepzy-advantage/progress'],
+    ]);
+    expect(links[0]).toHaveAttribute('aria-current', 'page');
   });
 });

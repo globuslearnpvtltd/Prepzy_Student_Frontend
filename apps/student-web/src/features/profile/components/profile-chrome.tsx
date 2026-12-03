@@ -1,5 +1,6 @@
 'use client';
 
+import { cx } from '@prepzy/design-system';
 import { useExam } from '@/shared/hooks/use-exam';
 import { AppHeader } from '@/shared/layout/app-header';
 import { CompetitiveSidebar } from '@/shared/layout/competitive-navigation';
@@ -14,7 +15,11 @@ export function ProfileChrome({ children }: { children: React.ReactNode }) {
     <div className="bg-surface min-h-dvh">
       <AppHeader exam={exam} category={exam.category} />
       {exam.category === 'competitive' && <CompetitiveSidebar exam={exam} rail={false} />}
-      <main id="main" className="bg-surface w-full min-w-0">
+      {/* Prepzy Advantage: the same centred 1440px page width as its other pages (other exams stay full width). */}
+      <main
+        id="main"
+        className={cx('bg-surface w-full min-w-0', exam.category === 'prepzy-advantage' && 'mx-auto max-w-[1440px]')}
+      >
         {children}
       </main>
     </div>

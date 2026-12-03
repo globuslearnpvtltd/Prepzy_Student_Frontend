@@ -11,14 +11,7 @@ import {
   hasTestType,
   REFERENCE,
 } from './exams';
-import {
-  isActivePath,
-  isNavLocked,
-  NAVIGATION,
-  navigationFor,
-  SECTIONS,
-  sectionTitle,
-} from './navigation';
+import { isActivePath, isNavLocked, NAVIGATION, navigationFor, SECTIONS, sectionTitle } from './navigation';
 import { isPublicPath, isSectionKey, routes, SECTION_KEYS } from './routes';
 
 describe('exam registry', () => {
@@ -63,14 +56,30 @@ describe('exams from the backend catalog (DB rows only)', () => {
 
   it('keeps the registry polish and gives other exams their category defaults', () => {
     expect(examDesignFor(CATALOG[1]!)).toBe(getExam('neet'));
-    expect(examDesignFor(CATALOG[2]!)).toEqual({ slug: 'icse', examSlice: 'icse', label: 'ICSE', category: 'board', ...CATEGORY_DEFAULTS.board });
-    expect(examDesignFor(CATALOG[3]!)).toMatchObject({ slug: 'jee-main', label: 'JEE Main', theme: 'competitive', onboarding: { kind: 'choose-target-year' } });
+    expect(examDesignFor(CATALOG[2]!)).toEqual({
+      slug: 'icse',
+      examSlice: 'icse',
+      label: 'ICSE',
+      category: 'board',
+      ...CATEGORY_DEFAULTS.board,
+    });
+    expect(examDesignFor(CATALOG[3]!)).toMatchObject({
+      slug: 'jee-main',
+      label: 'JEE Main',
+      theme: 'competitive',
+      onboarding: { kind: 'choose-target-year' },
+    });
     expect(CATALOG.slice(4).map(examDesignFor)).toEqual([null, null, null, null]);
     expect(availableTestTypes(examDesignFor(CATALOG[3]!)!)).toEqual(CATEGORY_DEFAULTS.competitive.testTypes);
   });
 
   it('lists and finds catalog exams by slug, slice, name or id', () => {
-    expect(catalogExams(CATALOG).map((e) => `${e.slug}:${e.examId}`)).toEqual(['cbse:1', 'neet:2', 'icse:8', 'jee-main:9']);
+    expect(catalogExams(CATALOG).map((e) => `${e.slug}:${e.examId}`)).toEqual([
+      'cbse:1',
+      'neet:2',
+      'icse:8',
+      'jee-main:9',
+    ]);
     expect(examFromCatalog(CATALOG, 'neet')?.examId).toBe(2);
     expect(examFromCatalog(CATALOG, 'NEET-UG')?.slug).toBe('neet');
     expect(examFromCatalog(CATALOG, 'jee-main')?.examId).toBe(9);
@@ -79,6 +88,30 @@ describe('exams from the backend catalog (DB rows only)', () => {
     expect(examFromCatalog(CATALOG, 'olympiad 2027')).toBeNull();
     expect(examFromCatalog(CATALOG, '')).toBeNull();
     expect(examFromCatalog(undefined, 'cbse')).toBeNull();
+  });
+
+  it('gives a Prepzy Advantage exam pages: its slice as the URL, its own theme and navigation', () => {
+    const advantage = {
+      examId: 11,
+      name: 'Prepzy Advantage',
+      examSlice: 'prepzy-advantage',
+      category: 'prepzy-advantage' as const,
+    };
+    expect(examDesignFor(advantage)).toEqual({
+      slug: 'prepzy-advantage',
+      examSlice: 'prepzy-advantage',
+      label: 'Prepzy Advantage',
+      category: 'prepzy-advantage',
+      ...CATEGORY_DEFAULTS['prepzy-advantage'],
+    });
+    expect(examFromCatalog([advantage], 'prepzy-advantage')?.examId).toBe(11);
+    expect(navigationFor(advantage).map((item) => item.href('prepzy-advantage'))).toEqual([
+      '/prepzy-advantage/dashboard',
+      '/prepzy-advantage/my-books',
+      '/prepzy-advantage/progress',
+      '/prepzy-advantage/refer-and-earn',
+      '/prepzy-advantage/ask-socrates',
+    ]);
   });
 
   it('turns any exam value into a URL segment without the catalog', () => {
@@ -181,7 +214,9 @@ describe('routes', () => {
 
   it('builds the common checkout URL, with no exam in the path', () => {
     expect(routes.plansPurchase('cbse')).toBe('/purchase?exam=cbse');
-    expect(routes.plansPurchase('neet', { CLASSID: 20, stream_id: 2 })).toBe('/purchase?exam=neet&CLASSID=20&stream_id=2');
+    expect(routes.plansPurchase('neet', { CLASSID: 20, stream_id: 2 })).toBe(
+      '/purchase?exam=neet&CLASSID=20&stream_id=2',
+    );
     expect(routes.plansPurchase('icse-board')).toBe('/purchase?exam=icse-board');
     expect(routes.plansPurchase()).toBe('/purchase');
     expect(routes.plansPurchase(null, { CLASSID: 12 })).toBe('/purchase?CLASSID=12');

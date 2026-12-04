@@ -315,7 +315,7 @@ export function ResultCard({
 
 /** LRN-07: a written answer's marks from the AI and its feedback ("Marked by AI · 2 / 3 marks"). */
 function WrittenMark({ question }: { question: ReviewQuestion }) {
-  if (question.mode === 'ai' || !question.feedbackHtml) return null;
+  if (!question.feedbackHtml) return null;
   return (
     <section
       aria-label="AI marking"
@@ -532,7 +532,8 @@ export function ReviewView({
               {modes && question.mode && (
                 <ModeNote>
                   Solved in {MODE_LABEL[question.mode]} mode
-                  {question.mode === 'ai'
+                  {/* Only attempts from before Solve with AI answers were scored. */}
+                  {question.verdict === 'solved_with_ai'
                     ? ', not scored'
                     : question.kind === 'written'
                       ? question.feedbackHtml

@@ -50,8 +50,11 @@ export function ChaptersPhoneView({
   const exam = useExam();
   const total = book.chapters.length;
   const done = book.chapters.filter((chapter) => chapter.status === 'completed').length;
-  // The bar and the line beside the chapter count are the whole book's items (each chapter's Notes, Workbook,
-  // Practice test).
+  // The line beside the chapter count counts chapters; "to go" = every chapter not completed yet (in-progress ones
+  // included).
+  const inProgress = book.chapters.filter((chapter) => chapter.status === 'in_progress').length;
+  const toGo = total - done;
+  // The bar counts the whole book's items (each chapter's Notes, Workbook, Practice test).
   const items = bookItems(book);
   // A new student (nothing started) gets "Start here" on the first chapter (Figma 04.1).
   const fresh = book.chapters.every((chapter) => chapter.status === 'not_started');
@@ -80,9 +83,7 @@ export function ChaptersPhoneView({
 
   const byLine = [book.subjectName, book.author].filter(Boolean).join(' · ');
   const progressText =
-    !items.done && !items.inProgress
-      ? 'Not started yet'
-      : `${plural(items.inProgress, 'item')} in progress · ${plural(items.left, 'item')} left`;
+    !items.done && !items.inProgress ? 'Not started yet' : `${pad(inProgress)} in progress · ${pad(toGo)} to go`;
 
   return (
     <div className="flex w-full flex-col gap-4">

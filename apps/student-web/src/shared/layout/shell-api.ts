@@ -34,15 +34,17 @@ export interface SearchSuggestion {
   /** The backend's subject name, sent with a lecture search started from this suggestion. */
   subjectName: string | null;
   /**
-   * Where the suggestion opens (competitive: the course, the topic in its notes, or the chapter). null: picking it
-   * runs the lecture search for its title (board, as before).
+   * Where the suggestion opens (competitive: the course, the topic in its notes, or the chapter; Prepzy Advantage: the
+   * book, the chapter's journey or the topic's chapter notes). null: picking it runs the lecture search for its title
+   * (board, as before).
    */
   href: string | null;
 }
 
 /** The lecture POST /api/v4/search/:category/:examId/lectures found (ids checked against the exam by the backend). */
 export interface LectureSearchResult {
-  lectureId: number;
+  /** null: a Prepzy Advantage chapter matched by its own name (no topic of it matched). */
+  lectureId: number | null;
   lectureName: string | null;
   courseId: number;
   moduleId: number;
@@ -93,6 +95,26 @@ export function competitiveSuggestionHref(
   return routes.learnModule(exam, row.course_id, row.module_id, 'video-lectures');
 }
 
+/**
+ * Prepzy Advantage's targets (My Books): a book, a chapter's learning journey, or a topic's chapter notes. Book names
+ * read "Based on <title>" like everywhere on Advantage pages (my-books basedOn; repeated here because the shell
+ * can't import the my-books feature, which imports the shell).
+ */
+export function advantageSuggestionHref(
+  exam: string,
+  row: { result_type?: string; course_id?: number | string | null; module_id?: number | string | null },
+): string | null {
+  if (!row.course_id) return null;
+  if (row.result_type === 'course' || !row.module_id) return routes.myBook(exam, row.course_id);
+  if (row.result_type === 'topic') return routes.chapterNotes(exam, row.course_id, row.module_id);
+  return routes.myBook(exam, row.course_id, row.module_id);
+}
+
+const basedOnBook = (title: string) => {
+  const name = title.trim();
+  return !name || /^based on\b/i.test(name) ? name : `Based on ${name}`;
+};
+
 export const shellApi = {
   async hasStudyPlan(classId: number): Promise<boolean> {
     const body = assertOk(
@@ -103,7 +125,8 @@ export const shellApi = {
 
   /**
    * Top-bar suggestions: GET /api/v4/search/:category/:examId/suggestions. The backend decides what is searched per
-   * category (board: topics of the class; competitive: notes topics, chapters and courses of the exam).
+   * category (board: topics of the class; competitive: notes topics, chapters and courses of the exam; Prepzy
+   * Advantage: topics, chapters and books of the student's library).
    */
   async searchSuggestions(exam: ExamConfig, query: string, classId: number | null): Promise<SearchSuggestion[]> {
     type Row = {
@@ -121,16 +144,21 @@ export const shellApi = {
         { params: { q: query.slice(0, SEARCH_MAX_QUERY_LENGTH), class_id: classId ?? undefined } },
       ),
     );
-    // Board results open nothing (as before); competitive ones link to the course, notes topic or chapter.
-    const linked = exam.category === 'competitive';
+    // Board results open nothing (as before); competitive ones link to the course, notes topic or chapter, Prepzy
+    // Advantage ones to My Books.
+    const advantage = exam.category === 'prepzy-advantage';
     return (body.data?.suggestions ?? []).map((row, index) => ({
       key: `${index}-${row.result_name}`,
       kind: kindOf(row.result_type),
-      title: row.result_name,
+      title: advantage && row.result_type === 'course' ? basedOnBook(row.result_name) : row.result_name,
       context: row.module_name ? `in ${row.module_name.toLowerCase()}` : null,
       subject: subjectLabel(row.subject_name ?? ''),
       subjectName: row.subject_name ?? null,
-      href: linked ? competitiveSuggestionHref(exam.slug, row) : null,
+      href: advantage
+        ? advantageSuggestionHref(exam.slug, row)
+        : exam.category === 'competitive'
+          ? competitiveSuggestionHref(exam.slug, row)
+          : null,
     }));
   },
 
@@ -144,7 +172,7 @@ export const shellApi = {
     { subjectName, classId }: { subjectName?: string | null; classId?: number | null } = {},
   ): Promise<LectureSearchResult | null> {
     type Raw = {
-      lecture_id: number;
+      lecture_id: number | null;
       lecture_name?: string | null;
       course_id: number;
       module_id: number;
@@ -167,7 +195,7 @@ export const shellApi = {
     const raw = body.data?.result;
     if (!raw) return null;
     return {
-      lectureId: raw.lecture_id,
+      lectureId: raw.lecture_id ?? null,
       lectureName: raw.lecture_name ?? null,
       courseId: raw.course_id,
       moduleId: raw.module_id,

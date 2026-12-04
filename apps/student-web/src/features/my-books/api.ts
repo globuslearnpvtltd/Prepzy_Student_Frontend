@@ -23,14 +23,17 @@ export interface LibraryBook {
   topicCount: number;
 }
 
-/** A chapter the student worked on recently ("Continue learning"), newest first. */
+/**
+ * "Continue learning" is book-wise: one per book the student has used — the chapter they used last in it (notes,
+ * workbook or practice test), newest first.
+ */
 export interface ContinueChapter {
   moduleId: number;
   chapterTitle: string;
   courseId: number;
   bookTitle: string;
   image: string | null;
-  /** When the student last opened it (ISO), or null. */
+  /** When the student last used the chapter (ISO), or null. */
   openedAt: string | null;
 }
 

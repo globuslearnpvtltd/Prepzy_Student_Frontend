@@ -76,17 +76,17 @@ export const authApi = {
   /**
    * Exams a student can sign up for: the active exams of GET /api/v4/exams whose category the app knows.
    * Every board / competitive exam has pages (its category's design); one that can't (e.g. a slice that isn't
-   * URL-safe) is listed as coming soon. Prepzy Advantage is bought from /purchase, not signed up for: it stays
-   * coming soon here.
+   * URL-safe) is listed as coming soon. Prepzy Advantage is bought from /purchase, not signed up for: it isn't
+   * listed here at all (not even as coming soon).
    */
   async examOptions(): Promise<ExamOption[]> {
     return (await fetchExamCatalog())
-      .filter((exam) => isPageCategory(exam.category))
+      .filter((exam) => isPageCategory(exam.category) && exam.category !== 'prepzy-advantage')
       .map((exam) => ({
         examId: exam.examId,
         name: exam.name,
         examSlice: exam.examSlice,
-        comingSoon: exam.category === 'prepzy-advantage' || !examDesignFor(exam),
+        comingSoon: !examDesignFor(exam),
       }));
   },
 

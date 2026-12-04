@@ -1,7 +1,7 @@
 'use client';
 
 import { cx } from '@prepzy/design-system';
-import { BookOpen, ChevronRight, FileText, Play, X } from 'lucide-react';
+import { BookOpen, ChevronRight, ClipboardList, FileText, NotebookPen, Play, X } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ExamCategory, ExamConfig } from '@/shared/config/exams';
@@ -9,7 +9,14 @@ import { routes } from '@/shared/config/routes';
 import type { LectureSearchResult } from './shell-api';
 
 /** PostHog's `result_type` of a clicked search result (the previous app's values). */
-export type SearchResultType = 'video_lesson' | 'study_notes' | 'practice_question' | 'assessment';
+export type SearchResultType =
+  | 'video_lesson'
+  | 'study_notes'
+  | 'practice_question'
+  | 'assessment'
+  // Prepzy Advantage (My Books)
+  | 'workbook'
+  | 'practice_test';
 
 export interface SearchResultLink {
   type: SearchResultType;
@@ -22,17 +29,25 @@ export interface SearchResultLink {
  * How the results panel looks per exam category (as before):
  * - lecture: "Recommended video" (the lecture) and "Practice & assess" (its quizzes / tests)
  * - chapter: the chapter's name, then its Video Lesson, Study Notes and Practice Questions steps
+ * - book: Prepzy Advantage — the book chapter (and topic) found, then its Notes, Workbook and Practice test (My Books)
  */
-export const RESULT_LAYOUT: Record<ExamCategory, 'lecture' | 'chapter'> = {
+export const RESULT_LAYOUT: Record<ExamCategory, 'lecture' | 'chapter' | 'book'> = {
   board: 'lecture',
   competitive: 'chapter',
-  'prepzy-advantage': 'lecture',
+  'prepzy-advantage': 'book',
   'crash-course': 'lecture',
 };
 
 /** Every link the panel shows for a result, in order, with its page in the new app. */
 export function resultLinks(exam: ExamConfig, result: LectureSearchResult): SearchResultLink[] {
   const { courseId, moduleId, lectureId } = result;
+  if (RESULT_LAYOUT[exam.category] === 'book') {
+    return [
+      { type: 'study_notes', position: 1, href: routes.chapterNotes(exam.slug, courseId, moduleId) },
+      { type: 'workbook', position: 2, href: routes.chapterWorkbook(exam.slug, courseId, moduleId) },
+      { type: 'practice_test', position: 3, href: routes.chapterPractice(exam.slug, courseId, moduleId) },
+    ];
+  }
   const links: SearchResultLink[] =
     RESULT_LAYOUT[exam.category] === 'chapter'
       ? [
@@ -48,7 +63,7 @@ export function resultLinks(exam: ExamConfig, result: LectureSearchResult): Sear
             href: routes.learnModule(exam.slug, courseId, moduleId, 'practice-questions'),
           },
         ]
-      : [{ type: 'video_lesson', position: 1, href: routes.lecture(exam.slug, courseId, moduleId, lectureId) }];
+      : [{ type: 'video_lesson', position: 1, href: routes.lecture(exam.slug, courseId, moduleId, lectureId ?? 0) }];
   // Lecture quizzes open in the quiz player, which only exams with quizzes have.
   if (exam.testTypes.includes('quiz')) {
     const before = links.length;
@@ -205,6 +220,48 @@ export function SearchResults({
   }
 
   const links = resultLinks(exam, result);
+  if (RESULT_LAYOUT[exam.category] === 'book') {
+    const [notes, workbook, practice] = links;
+    return (
+      <section id={id} aria-label="Search results" className={frame}>
+        <div className="absolute top-2 right-2 z-10">
+          <DismissButton onDismiss={onDismiss} />
+        </div>
+        <div className="bg-canvas border-line flex flex-col border-b px-3 py-2 pr-10">
+          <span className="text-foreground-subtle text-[10px] font-semibold tracking-wide uppercase">Chapter</span>
+          <span className="text-brand line-clamp-1 text-[14px] leading-tight font-bold">{result.moduleName}</span>
+          {result.lectureName && (
+            <span className="text-foreground-subtle line-clamp-1 text-[12px] font-medium">
+              Topic: {result.lectureName}
+            </span>
+          )}
+        </div>
+        <div className="divide-line flex flex-col divide-y">
+          <Row
+            link={notes!}
+            onOpen={onOpen}
+            icon={<BookOpen className="size-[18px]" />}
+            title="Notes"
+            subtitle="Read the chapter notes"
+          />
+          <Row
+            link={workbook!}
+            onOpen={onOpen}
+            icon={<NotebookPen className="size-[18px]" />}
+            title="Workbook"
+            subtitle="Solve the chapter's examples"
+          />
+          <Row
+            link={practice!}
+            onOpen={onOpen}
+            icon={<ClipboardList className="size-[18px]" />}
+            title="Practice test"
+            subtitle="Test yourself on the chapter"
+          />
+        </div>
+      </section>
+    );
+  }
   const [video, ...rest] = links;
   const chapterLayout = RESULT_LAYOUT[exam.category] === 'chapter';
   const steps = chapterLayout ? rest.slice(0, 2) : [];

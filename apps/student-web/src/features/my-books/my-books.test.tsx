@@ -119,11 +119,12 @@ describe('MyBooksScreen', () => {
     expect(within(page).getByText('1 chapter')).toBeInTheDocument();
   });
 
-  const chapter = (moduleId: number, title: string) => ({
+  // "Continue learning" is book-wise: one entry per book (its last used chapter), titled with the book.
+  const chapter = (moduleId: number, title: string, bookTitle = 'Concepts of Physics, Vol. 1', courseId = 204) => ({
     module_id: moduleId,
     chapter_title: title,
-    course_id: 204,
-    book_title: 'Concepts of Physics, Vol. 1',
+    course_id: courseId,
+    book_title: bookTitle,
     image: 'https://cdn.test/hcv.webp',
     opened_at: '2026-11-26T10:00:00Z',
   });
@@ -152,7 +153,7 @@ describe('MyBooksScreen', () => {
       .find((h) => h.id === 'books-continue-phone')!
       .closest('section')!;
 
-  it('03.2: one recently opened chapter is a single wide card', async () => {
+  it('03.2: one recently used book is a single wide card, titled with the book', async () => {
     navigation.searchParams = new URLSearchParams('subject=5');
     server.use(
       http.get(LIBRARY_URL, () =>
@@ -164,7 +165,8 @@ describe('MyBooksScreen', () => {
     // md+ layout (the phone swipe cards are checked below).
     const section = (await desktopContinue()).closest('section')!;
     expect(within(section).getByText('Last opened')).toBeInTheDocument();
-    expect(within(section).getByRole('heading', { name: 'Unit and measurements' })).toBeInTheDocument();
+    expect(within(section).getByRole('heading', { name: 'Based on Concepts of Physics, Vol. 1' })).toBeInTheDocument();
+    expect(within(section).queryByText('Unit and measurements')).toBeNull();
     expect(within(section).getByText('Physics')).toBeInTheDocument();
     expect(within(section).getByText('Class 10')).toBeInTheDocument();
     expect(within(section).getByRole('link', { name: /Continue Learning/ })).toHaveAttribute(
@@ -178,7 +180,7 @@ describe('MyBooksScreen', () => {
     expect(within(phoneContinue()).getAllByRole('listitem')).toHaveLength(1);
   });
 
-  it('03.3: several chapters are a featured card (the latest) and rows for the others', async () => {
+  it('03.3: several books are a featured card (the latest) and rows for the others', async () => {
     navigation.searchParams = new URLSearchParams('subject=5');
     server.use(
       http.get(LIBRARY_URL, () =>
@@ -186,8 +188,8 @@ describe('MyBooksScreen', () => {
           success: true,
           data: withContinue([
             chapter(41, 'Unit and measurements'),
-            chapter(42, 'Electrostatics'),
-            chapter(43, 'Motion in a Straight Line'),
+            chapter(42, 'Electrostatics', 'Concepts of Physics, Vol. 2', 205),
+            chapter(43, 'Motion in a Straight Line', 'DC Pandey Mechanics', 206),
           ]),
         }),
       ),
@@ -197,22 +199,23 @@ describe('MyBooksScreen', () => {
     // md+ layout (the phone swipe cards are checked below).
     const section = (await desktopContinue()).closest('section')!;
     expect(within(section).getAllByText('Last opened')).toHaveLength(1);
-    expect(within(section).getByRole('heading', { name: 'Unit and measurements' })).toBeInTheDocument();
+    expect(within(section).getByRole('heading', { name: 'Based on Concepts of Physics, Vol. 1' })).toBeInTheDocument();
     const rows = within(section).getAllByRole('listitem');
     expect(rows.map((row) => within(row).getByRole('heading').textContent)).toEqual([
-      'Electrostatics',
-      'Motion in a Straight Line',
+      'Based on Concepts of Physics, Vol. 2',
+      'Based on DC Pandey Mechanics',
     ]);
-    expect(within(rows[0]!).getByRole('link', { name: 'Continue Electrostatics' })).toHaveAttribute(
+    // Still opens the book at its last used chapter.
+    expect(within(rows[0]!).getByRole('link', { name: 'Continue Based on Concepts of Physics, Vol. 2' })).toHaveAttribute(
       'href',
-      '/prepzy-advantage/my-books/204?chapter=42',
+      '/prepzy-advantage/my-books/205?chapter=42',
     );
-    // Phones (Figma M · 03.2): every chapter as an equal swipe card, "Last opened" on the first.
+    // Phones (Figma M · 03.2): every book as an equal swipe card, "Last opened" on the first.
     const cards = within(phoneContinue()).getAllByRole('listitem');
     expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual([
-      'Unit and measurements',
-      'Electrostatics',
-      'Motion in a Straight Line',
+      'Based on Concepts of Physics, Vol. 1',
+      'Based on Concepts of Physics, Vol. 2',
+      'Based on DC Pandey Mechanics',
     ]);
     expect(within(cards[0]!).getByText('Last opened')).toBeInTheDocument();
   });
@@ -238,16 +241,17 @@ describe('basedOn', () => {
 });
 
 describe('ContinueLearningRow (dashboard, Figma Web + Responsive M · 02.2 Variant B)', () => {
-  const chapter = (module_id: number, chapter_title: string, course_id: number, opened_at: string) => ({
+  // One entry per book (its last used chapter); the card shows the book.
+  const chapter = (module_id: number, book_title: string, course_id: number, opened_at: string) => ({
     module_id,
-    chapter_title,
+    chapter_title: `Chapter ${module_id}`,
     course_id,
-    book_title: 'Book',
+    book_title,
     image: null,
     opened_at,
   });
 
-  it('shows the recently opened chapters of every subject, newest first, each opening its chapter', async () => {
+  it('shows the recently used books of every subject, newest first, each opening its last used chapter', async () => {
     server.use(
       http.get(LIBRARY_URL, () =>
         HttpResponse.json({
@@ -255,8 +259,8 @@ describe('ContinueLearningRow (dashboard, Figma Web + Responsive M · 02.2 Varia
           data: {
             ...library,
             subjects: [
-              { ...library.subjects[0], continue: [chapter(11, 'Real Numbers', 203, '2026-11-28T10:00:00Z')] },
-              { ...library.subjects[1], continue: [chapter(45, 'Laws of Motion', 204, '2026-11-30T10:00:00Z')] },
+              { ...library.subjects[0], continue: [chapter(11, 'R D Sharma', 203, '2026-11-28T10:00:00Z')] },
+              { ...library.subjects[1], continue: [chapter(45, 'HC Verma 11', 204, '2026-11-30T10:00:00Z')] },
             ],
           },
         }),
@@ -268,8 +272,8 @@ describe('ContinueLearningRow (dashboard, Figma Web + Responsive M · 02.2 Varia
     const phone = section.querySelector<HTMLElement>('.md\\:hidden')!;
     const cards = within(phone).getAllByRole('listitem');
     expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual([
-      'Laws of Motion',
-      'Real Numbers',
+      'Based on HC Verma 11',
+      'Based on R D Sharma',
     ]);
     // "Last opened" is the newest one; tags name its subject and the class.
     expect(within(cards[0]!).getByText('Last opened')).toBeInTheDocument();
@@ -283,15 +287,15 @@ describe('ContinueLearningRow (dashboard, Figma Web + Responsive M · 02.2 Varia
   });
 
   it.each([
-    ['one chapter: the wide card alone', 1, []],
-    ['two chapters: the latest big, the other as a row beside it', 2, ['Real Numbers']],
-    ['three or more: the latest big, the next two as rows', 4, ['Real Numbers', 'Polynomials']],
+    ['one book: the wide card alone', 1, []],
+    ['two books: the latest big, the other as a row beside it', 2, ['Based on R D Sharma']],
+    ['three or more: the latest big, the next two as rows', 4, ['Based on R D Sharma', 'Based on RS Aggarwal']],
   ])('md+ %s', async (_, count, rows) => {
     const opened = [
-      chapter(45, 'Laws of Motion', 204, '2026-11-30T10:00:00Z'),
-      chapter(11, 'Real Numbers', 203, '2026-11-29T10:00:00Z'),
-      chapter(12, 'Polynomials', 203, '2026-11-28T10:00:00Z'),
-      chapter(13, 'Triangles', 203, '2026-11-27T10:00:00Z'),
+      chapter(45, 'HC Verma 11', 204, '2026-11-30T10:00:00Z'),
+      chapter(11, 'R D Sharma', 203, '2026-11-29T10:00:00Z'),
+      chapter(12, 'RS Aggarwal', 209, '2026-11-28T10:00:00Z'),
+      chapter(13, 'NCERT Exemplar', 210, '2026-11-27T10:00:00Z'),
     ].slice(0, count);
     server.use(
       http.get(LIBRARY_URL, () =>
@@ -300,7 +304,7 @@ describe('ContinueLearningRow (dashboard, Figma Web + Responsive M · 02.2 Varia
           data: {
             ...library,
             subjects: [
-              { ...library.subjects[0], continue: opened.filter((c) => c.course_id === 203) },
+              { ...library.subjects[0], continue: opened.filter((c) => c.course_id !== 204) },
               { ...library.subjects[1], continue: opened.filter((c) => c.course_id === 204) },
             ],
           },

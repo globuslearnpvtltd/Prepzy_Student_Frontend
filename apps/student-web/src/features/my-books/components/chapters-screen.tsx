@@ -23,7 +23,7 @@ import {
 } from '../api';
 import { BookImage } from './book-image';
 import { ChaptersPhoneView } from './chapters-phone';
-import { ASSETS, MaskIcon, plural, SubjectIcon } from './kit';
+import { ASSETS, MaskIcon, SubjectIcon } from './kit';
 import { TopBar } from './top-bar';
 
 // Prepzy Advantage · a book's chapters (Figma 04.1 first-time user, 04.2 returning user).
@@ -127,10 +127,16 @@ function BookTopBar({ book }: { book: BookDetail }) {
   );
 }
 
+/** 1 → "01", 10 → "10". */
+const twoDigits = (n: number) => String(n).padStart(2, '0');
+
 function BookHeader({ book }: { book: BookDetail }) {
   const total = book.chapters.length;
   const done = book.chapters.filter((chapter) => chapter.status === 'completed').length;
-  // The bar and the line under it count the whole book's items (each chapter's Notes, Workbook, Practice test).
+  // The line under the bar counts chapters; "to go" = every chapter not completed yet (in-progress ones included).
+  const inProgress = book.chapters.filter((chapter) => chapter.status === 'in_progress').length;
+  const toGo = total - done;
+  // The bar counts the whole book's items (each chapter's Notes, Workbook, Practice test).
   const items = bookItems(book);
   return (
     <section
@@ -174,7 +180,7 @@ function BookHeader({ book }: { book: BookDetail }) {
           <span className="bg-accent-400 block h-full rounded-[6px]" style={{ width: `${items.percent}%` }} />
         </span>
         <p className="text-spotlight-muted m-0 text-[12px]">
-          {plural(items.inProgress, 'item')} in progress · {plural(items.left, 'item')} left
+          {twoDigits(inProgress)} in progress · {twoDigits(toGo)} to go
         </p>
       </div>
     </section>

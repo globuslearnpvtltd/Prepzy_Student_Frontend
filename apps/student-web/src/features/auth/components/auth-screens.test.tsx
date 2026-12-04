@@ -58,9 +58,9 @@ describe('ExamPicker', () => {
     const olympiad = screen.getByRole('radio', { name: /Olympiad/ });
     expect(olympiad).toBeDisabled();
     expect(olympiad).toHaveTextContent('Coming soon');
-    const advantage = screen.getByRole('radio', { name: /Prepzy Advantage/ });
-    expect(advantage).toBeDisabled();
-    expect(advantage).toHaveTextContent('Coming soon');
+    // Prepzy Advantage is bought from /purchase: not offered at sign-up at all.
+    expect(screen.queryByRole('radio', { name: /Prepzy Advantage/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Prepzy Advantage/)).not.toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /Reference Books/ })).not.toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
     // Nothing chosen yet.
@@ -282,7 +282,7 @@ describe('Onboarding step screens', () => {
     useOnboardingStore.getState().startOtp('+919876543210', 'signup');
     server.use(http.get(`${API}/api/v4/exams`, () => HttpResponse.json(EXAM_LIST)));
     renderWithProviders(<ExamPicker />);
-    expect(await screen.findByText('CBSE, NEET-UG and JEE Main are live. Olympiad and Prepzy Advantage are on the way.')).toBeInTheDocument();
+    expect(await screen.findByText('CBSE, NEET-UG and JEE Main are live. Olympiad is on the way.')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /CBSE/ })).toHaveTextContent('Class 6 to 12');
     expect(screen.getAllByText('Step 3')).toHaveLength(2);
   });

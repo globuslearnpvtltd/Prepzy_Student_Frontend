@@ -205,6 +205,76 @@ describe('ProgressScreen', () => {
     expect(screen.queryByRole('region', { name: 'Subjects' })).toBeNull();
   });
 
+  describe('on phones (Figma M · 14.1 / M · 14.2)', () => {
+    const realMatchMedia = window.matchMedia;
+    beforeEach(() => {
+      // A phone-width screen.
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('max-width'),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => {
+      window.matchMedia = realMatchMedia;
+    });
+
+    it('M · 14.2: numbers, this week, needs attention as a swipe row, then subjects as cards with a ring', async () => {
+      server.use(http.get(URL, () => HttpResponse.json({ success: true, data: progress() })));
+      renderWithProviders(<ProgressScreen />, { exam: advantage });
+
+      const numbers = await screen.findByRole('region', { name: 'Your this week progress in numbers' });
+      expect(numbers).toHaveTextContent('Chapters Done25 / 83');
+
+      // Card order on phones.
+      const order = screen
+        .getAllByRole('region')
+        .map((region) => region.getAttribute('aria-labelledby'))
+        .filter((id) => id?.startsWith('progress-'));
+      expect(order).toEqual(['progress-title', 'progress-week', 'progress-attention', 'progress-subjects']);
+
+      const subjects = screen.getByRole('region', { name: 'Subjects' });
+      const cards = within(subjects).getAllByRole('link');
+      expect(cards[0]).toHaveAttribute('href', '/prepzy-advantage/my-books/203');
+      expect(cards[0]).toHaveTextContent('PHYBased on Concepts of Physics, Vol. 17 of 22 chapters68% accuracy');
+      expect(
+        within(cards[0]!).getByRole('img', { name: 'Based on Concepts of Physics, Vol. 1, chapters done: 32%' }),
+      ).toBeInTheDocument();
+      expect(cards[1]).toHaveTextContent('— accuracy');
+      expect(within(subjects).queryByRole('progressbar')).toBeNull();
+
+      const attention = screen.getByRole('region', { name: 'Needs attention' });
+      expect(within(attention).getAllByRole('listitem')).toHaveLength(2);
+      expect(within(attention).getByRole('link', { name: 'Revise Digestion and Absorption' })).toHaveAttribute(
+        'href',
+        '/prepzy-advantage/my-books/210/2001/notes',
+      );
+    });
+
+    it('M · 14.1: the numbers at zero and "Nothing to show yet"', async () => {
+      server.use(
+        http.get(URL, () =>
+          HttpResponse.json({
+            success: true,
+            data: progress({
+              has_activity: false,
+              stats: { chapters_done: 0, chapter_count: 83, questions_solved: 0, accuracy: null, study_minutes: 0 },
+              needs_attention: [],
+            }),
+          }),
+        ),
+      );
+      renderWithProviders(<ProgressScreen />, { exam: advantage });
+      expect(await screen.findByRole('heading', { name: 'Nothing to show yet' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Your this week progress in numbers' })).toHaveTextContent(
+        'Accuracy--',
+      );
+      expect(screen.queryByRole('region', { name: 'Subjects' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'This week' })).toBeNull();
+    });
+  });
+
   it('a failed load shows the reason and Try again', async () => {
     server.use(
       http.get(URL, () => HttpResponse.json({ success: false, code: 'INTERNAL', message: 'Broken' }, { status: 500 })),

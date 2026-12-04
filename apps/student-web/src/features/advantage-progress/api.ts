@@ -15,7 +15,7 @@ export interface ProgressBook {
   chaptersDone: number;
   chapterCount: number;
   percent: number;
-  /** All-time accuracy of the book's marked answers (MCQs and AI-marked written answers), or null with none. */
+  /** All-time practice-test accuracy of the book (MCQs and AI-marked written answers; not the workbook), or null. */
   accuracy: number | null;
 }
 

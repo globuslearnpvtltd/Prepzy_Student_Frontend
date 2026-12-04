@@ -169,6 +169,13 @@ describe('ConceptSpotlight', () => {
     expect(within(card).getByText('Not quite.').parentElement).toHaveClass('text-spotlight-wrong');
     expect(within(card).getByText('Half is not how pairs work.')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: /24 N/ })).toHaveClass('border-spotlight-wrong');
+    expect(within(card).getByRole('button', { name: /24 N.*your answer, wrong/ })).toBeInTheDocument();
+    // The right answer is shown in green too.
+    const right = within(card).getByRole('button', { name: /50 N.*correct answer/ });
+    expect(right).toHaveClass('border-success-400', 'bg-spotlight-correct-soft');
+    expect(right).toHaveAttribute('aria-pressed', 'false');
+    // Options neither picked nor right stay plain.
+    expect(within(card).getByRole('button', { name: '0 N' })).toHaveClass('border-spotlight-tile');
   });
 
   it('opens an answered card with its answer already checked', async () => {

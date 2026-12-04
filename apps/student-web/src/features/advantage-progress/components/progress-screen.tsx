@@ -3,11 +3,14 @@
 import { Skeleton, cx } from '@prepzy/design-system';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRef, useState } from 'react';
 import { usePickedClass } from '@/features/exam-engine';
 import { basedOn } from '@/features/my-books';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
+import { useIsPhone } from '@/shared/hooks/use-is-phone';
 import { userMessage } from '@/shared/lib/errors';
+import { ProgressRing } from '@/shared/ui/charts';
 import {
   dayLabel,
   formatMinutes,
@@ -20,7 +23,7 @@ import {
   type WeakChapter,
 } from '../api';
 
-// Prepzy Advantage · Progress (Figma 14.1 first-time user, 14.2 returning user).
+// Prepzy Advantage · Progress (Figma 14.1 first-time user, 14.2 returning user; phones: Figma M · 14.1 / M · 14.2).
 
 const ASSETS = '/illustrations/prepzy-advantage/progress';
 
@@ -69,13 +72,25 @@ export function ProgressScreen() {
   return <ProgressView data={progress.data} />;
 }
 
-/** The page for loaded progress: returning user (Figma 14.2) or nothing yet (14.1). */
+/**
+ * The page for loaded progress: returning user (Figma 14.2) or nothing yet (14.1). Phones (M · 14.2) stack the cards
+ * as numbers, this week, needs attention, subjects; md+ puts subjects beside this week and needs attention last.
+ */
 export function ProgressView({ data }: { data: AdvantageProgress }) {
   const exam = useExam();
+  const phone = useIsPhone();
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-col gap-6 md:gap-5">
       <NumbersCard data={data} />
-      {data.hasActivity ? (
+      {!data.hasActivity ? (
+        <NothingYet href={routes.myBooks(exam.slug)} />
+      ) : phone ? (
+        <>
+          <WeekCard week={data.week} />
+          <AttentionCard chapters={data.needsAttention} phone />
+          <SubjectsCard books={data.books} phone />
+        </>
+      ) : (
         <>
           <div className="flex w-full flex-col gap-5 lg:flex-row lg:items-stretch">
             <SubjectsCard books={data.books} />
@@ -83,9 +98,25 @@ export function ProgressView({ data }: { data: AdvantageProgress }) {
           </div>
           <AttentionCard chapters={data.needsAttention} />
         </>
-      ) : (
-        <NothingYet href={routes.myBooks(exam.slug)} />
       )}
+    </div>
+  );
+}
+
+/**
+ * The syllabus hill doodle with its notes, drawn for 440 × 220 and scaled to its box's width (labels in % and cqw), so
+ * the same art is 440px wide on desktop and 329px in the phone card (Figma M · 14.x "Syllabus hill").
+ */
+function Hill({ className }: { className?: string }) {
+  const note = 'font-caveat absolute text-[length:5.4545cqw] leading-normal font-bold whitespace-nowrap';
+  return (
+    // `className` positions it (relative in the phone card, absolute top right on xl).
+    <div aria-hidden className={cx('@container pointer-events-none aspect-[2/1]', className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static illustration */}
+      <img src={`${ASSETS}/hill.svg`} alt="" width={440} height={220} className="absolute inset-0 size-full" />
+      <span className={cx(note, 'text-brand-700 top-[6.818%] left-[65.4545%] -rotate-2')}>Your exam</span>
+      <span className={cx(note, 'text-accent-400 top-[41.364%] left-[4.545%] -rotate-4')}>one chapter</span>
+      <span className={cx(note, 'text-accent-400 top-[53.182%] left-[6.818%] -rotate-4')}>at a time</span>
     </div>
   );
 }
@@ -97,7 +128,13 @@ function NumbersCard({ data }: { data: AdvantageProgress }) {
   const stat = (value: React.ReactNode, label: string) => (
     <div className="flex min-w-[120px] flex-1 flex-col gap-1">
       <dt className="text-spotlight-muted text-[12px] leading-normal font-medium">{label}</dt>
-      <dd className="order-first m-0 text-[26px] leading-normal font-bold tracking-[-0.5px] whitespace-nowrap text-neutral-900">
+      <dd
+        className={cx(
+          'order-first m-0 text-[26px] leading-normal font-bold tracking-[-0.5px] whitespace-nowrap text-neutral-900',
+          // Phones, nothing yet (M · 14.1): the zeros are grey.
+          !data.hasActivity && 'max-md:text-spotlight-text',
+        )}
+      >
         {value}
       </dd>
     </div>
@@ -105,7 +142,7 @@ function NumbersCard({ data }: { data: AdvantageProgress }) {
   return (
     <section
       aria-labelledby="progress-title"
-      className="border-spotlight-track bg-spotlight-tile relative flex w-full flex-col gap-10 overflow-hidden rounded-[24px] border-[1.5px] py-7 pr-9 pl-7"
+      className="border-spotlight-track bg-spotlight-tile relative flex w-full flex-col gap-3 overflow-hidden rounded-[24px] border-[1.5px] px-4 py-5 md:gap-10 md:py-7 md:pr-9 md:pl-7"
     >
       {/* Notebook lines every 34px. */}
       <span
@@ -115,7 +152,7 @@ function NumbersCard({ data }: { data: AdvantageProgress }) {
       <div className="relative flex flex-col gap-1">
         <h1
           id="progress-title"
-          className="font-caveat text-brand-700 m-0 text-[32px] leading-[42px] font-bold sm:text-[40px]"
+          className="font-caveat text-brand-700 m-0 text-[30px] leading-8 font-bold md:text-[40px] md:leading-[42px]"
         >
           Your this week progress in numbers
         </h1>
@@ -125,8 +162,10 @@ function NumbersCard({ data }: { data: AdvantageProgress }) {
           </p>
         )}
       </div>
+      {/* Phones: the hill sits between the title and the numbers. */}
+      <Hill className="relative w-full max-w-[329px] md:hidden" />
       {/* dt comes first in the DOM for screen readers; `order-first` keeps the number on top visually. */}
-      <dl className="relative m-0 flex max-w-[629px] flex-wrap gap-x-7 gap-y-5 pt-[30px]">
+      <dl className="relative m-0 grid max-w-[629px] grid-cols-2 gap-4 pt-1 md:flex md:flex-wrap md:gap-x-7 md:gap-y-5 md:pt-[30px]">
         {stat(
           <>
             {stats.chaptersDone}{' '}
@@ -138,40 +177,75 @@ function NumbersCard({ data }: { data: AdvantageProgress }) {
         {stat(stats.accuracy === null ? '--' : `${stats.accuracy}%`, 'Accuracy')}
         {stat(formatMinutes(stats.studyMinutes), 'Study Time')}
       </dl>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-[34.5px] right-5 hidden h-[220px] w-[440px] xl:block"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- static illustration */}
-        <img src={`${ASSETS}/hill.svg`} alt="" width={440} height={220} className="absolute inset-0" />
-        <span className="font-caveat text-brand-700 absolute top-[15px] left-[288px] -rotate-2 text-[24px] font-bold whitespace-nowrap">
-          Your exam
-        </span>
-        <span className="font-caveat text-accent-400 absolute top-[91px] left-[20px] -rotate-4 text-[24px] font-bold whitespace-nowrap">
-          one chapter
-        </span>
-        <span className="font-caveat text-accent-400 absolute top-[117px] left-[30px] -rotate-4 text-[24px] font-bold whitespace-nowrap">
-          at a time
-        </span>
-      </div>
+      <Hill className="absolute top-[34.5px] right-5 hidden w-[440px] xl:block" />
     </section>
   );
 }
 
-/** Subjects (Figma Subjects): every book with its chapters done and accuracy. */
-function SubjectsCard({ books }: { books: ProgressBook[] }) {
+/**
+ * Subjects (Figma Subjects): every book with its chapters done and accuracy. md+: rows with a bar; phones (M · 14.2
+ * Subjects grid): two cards a row, each with a progress ring.
+ */
+function SubjectsCard({ books, phone = false }: { books: ProgressBook[]; phone?: boolean }) {
   const exam = useExam();
+  const heading = (
+    <div className="flex items-center justify-between gap-3">
+      <h2 id="progress-subjects" className="m-0 text-[15px] font-semibold text-neutral-900">
+        Subjects
+      </h2>
+      <p className="text-spotlight-caption m-0 text-[12px] font-medium">Chapters done · accuracy</p>
+    </div>
+  );
+
+  if (phone) {
+    return (
+      <section aria-labelledby="progress-subjects" className="flex w-full flex-col gap-3.5">
+        {heading}
+        <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0">
+          {books.map((book) => (
+            <li key={book.courseId} className="min-w-0">
+              <Link
+                href={routes.myBook(exam.slug, book.courseId)}
+                className="border-spotlight-tile bg-surface flex h-full flex-col items-start gap-0.5 rounded-[16px] border p-3 hover:opacity-90"
+              >
+                <span className="flex w-full items-start justify-between gap-2 pb-2">
+                  <ProgressRing
+                    percent={book.percent}
+                    size={48}
+                    stroke={5.28}
+                    label={`${basedOn(book.title)}, chapters done`}
+                    trackClassName="stroke-spotlight-track"
+                    arcClassName="stroke-brand-700"
+                    textClassName="text-[11.5px] leading-normal font-bold text-neutral-900"
+                    cap="butt"
+                  />
+                  <span className="bg-spotlight-track text-brand-700 rounded-[6px] px-1.5 py-0.5 text-[10.5px] font-bold">
+                    {subjectTag(book.subjectName)}
+                  </span>
+                </span>
+                <span className="line-clamp-2 text-[13.5px] font-semibold text-neutral-900">
+                  {basedOn(book.title)}
+                </span>
+                <span className="text-spotlight-muted text-[11.5px]">
+                  {book.chaptersDone} of {book.chapterCount} {book.chapterCount === 1 ? 'chapter' : 'chapters'}
+                </span>
+                <span className="bg-advantage-chip-warm text-accent-400 mt-1.5 rounded-[8px] px-1.5 py-1 text-[12px] font-semibold">
+                  {book.accuracy === null ? '— accuracy' : `${book.accuracy}% accuracy`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby="progress-subjects"
       className={cx(card, 'flex min-w-0 flex-1 flex-col gap-1.5 px-[22px] py-5')}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="progress-subjects" className="m-0 text-[15px] font-semibold text-neutral-900">
-          Subjects
-        </h2>
-        <p className="text-spotlight-caption m-0 text-[12px] font-medium">Chapters done · accuracy</p>
-      </div>
+      {heading}
       <ul className="m-0 flex list-none flex-col p-0">
         {books.map((book) => (
           <li key={book.courseId} className="border-spotlight-tile border-b last:border-b-0">
@@ -222,7 +296,7 @@ function WeekCard({ week }: { week: AdvantageProgress['week'] }) {
   return (
     <section
       aria-labelledby="progress-week"
-      className={cx(card, 'flex w-full shrink-0 flex-col px-[22px] py-5 lg:w-[380px]')}
+      className={cx(card, 'flex w-full shrink-0 flex-col px-4 py-5 md:px-[22px] lg:w-[380px]')}
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="progress-week" className="m-0 text-[15px] font-semibold text-neutral-900">
@@ -298,11 +372,28 @@ function WeekCard({ week }: { week: AdvantageProgress['week'] }) {
   );
 }
 
-/** Needs attention (Figma Needs attention): the chapters with the lowest accuracy this week. */
-function AttentionCard({ chapters }: { chapters: WeakChapter[] }) {
+/**
+ * Needs attention (Figma Needs attention): the chapters with the lowest accuracy this week. md+: a card with up to
+ * three columns; phones (M · 14.2 swipe row): the chapter cards scroll sideways, with page dots under them.
+ */
+function AttentionCard({ chapters, phone = false }: { chapters: WeakChapter[]; phone?: boolean }) {
   const exam = useExam();
+  const row = useRef<HTMLUListElement>(null);
+  const [page, setPage] = useState(0);
+
+  // The dot of the card nearest the row's left edge.
+  const onScroll = () => {
+    const list = row.current;
+    const first = list?.firstElementChild as HTMLElement | null;
+    if (!list || !first) return;
+    setPage(Math.min(chapters.length - 1, Math.round(list.scrollLeft / (first.offsetWidth + 12))));
+  };
+
   return (
-    <section aria-labelledby="progress-attention" className={cx(card, 'flex w-full flex-col gap-3.5 px-[22px] py-5')}>
+    <section
+      aria-labelledby="progress-attention"
+      className={cx('flex w-full min-w-0 flex-col gap-3.5 py-5', !phone && cx(card, 'px-[22px]'))}
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 id="progress-attention" className="m-0 text-[15px] font-semibold text-neutral-900">
           Needs attention
@@ -310,59 +401,86 @@ function AttentionCard({ chapters }: { chapters: WeakChapter[] }) {
         <p className="text-spotlight-caption m-0 text-[12px] font-medium">Lowest accuracy this week</p>
       </div>
       {chapters.length ? (
-        <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-3">
-          {chapters.map((chapter, i) => (
-            <li
-              key={chapter.moduleId}
-              className="border-spotlight-tile flex min-w-0 flex-col gap-2.5 rounded-[16px] border bg-neutral-50 p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="bg-spotlight-track text-brand-700 rounded-[7px] px-2 py-[3px] text-[13px] font-semibold">
-                  {titleCase(chapter.subjectName)}
-                </span>
-                <span
-                  className={cx(
-                    'flex h-[26px] items-center rounded-full px-2.5 text-[10px] font-semibold whitespace-nowrap',
-                    chapter.severity === 'low_accuracy'
-                      ? 'bg-advantage-alert-soft text-spotlight-wrong'
-                      : 'bg-advantage-book-line text-accent-400',
-                  )}
-                >
-                  {chapter.severity === 'low_accuracy' ? 'Low accuracy' : 'Needs practice'}
-                </span>
-              </div>
-              <p className="m-0 truncate text-[16px] font-semibold text-neutral-900">{chapter.chapterTitle}</p>
-              <div className="border-brand-175 flex items-center justify-between gap-3 border-t border-dashed pt-4">
-                <p className="m-0 flex flex-col">
-                  <span className="text-spotlight-body text-[28px] leading-9 font-bold tracking-[-1px]">
-                    {chapter.accuracy}%
+        <>
+          <ul
+            ref={phone ? row : undefined}
+            onScroll={phone ? onScroll : undefined}
+            className={cx(
+              'm-0 list-none p-0',
+              phone
+                ? '-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1'
+                : 'grid grid-cols-1 gap-3 md:grid-cols-3',
+            )}
+          >
+            {chapters.map((chapter, i) => (
+              <li
+                key={chapter.moduleId}
+                className={cx(
+                  'border-spotlight-tile flex min-w-0 flex-col gap-2.5 rounded-[16px] border p-4',
+                  phone ? 'bg-surface w-[276px] shrink-0 snap-start' : 'bg-neutral-50',
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="bg-spotlight-track text-brand-700 rounded-[7px] px-2 py-[3px] text-[13px] font-semibold">
+                    {titleCase(chapter.subjectName)}
                   </span>
-                  <span className="text-spotlight-muted text-[12px] leading-[18px]">accuracy this week</span>
-                </p>
-                <Link
-                  href={routes.chapterNotes(exam.slug, chapter.courseId, chapter.moduleId)}
-                  aria-label={`Revise ${chapter.chapterTitle}`}
+                  <span
+                    className={cx(
+                      'flex h-[26px] items-center rounded-full px-2.5 text-[10px] font-semibold whitespace-nowrap',
+                      chapter.severity === 'low_accuracy'
+                        ? 'bg-advantage-alert-soft text-spotlight-wrong'
+                        : 'bg-advantage-book-line text-accent-400',
+                    )}
+                  >
+                    {chapter.severity === 'low_accuracy' ? 'Low accuracy' : 'Needs practice'}
+                  </span>
+                </div>
+                <p className="m-0 truncate text-[16px] font-semibold text-neutral-900">{chapter.chapterTitle}</p>
+                <div className="border-brand-175 flex items-center justify-between gap-3 border-t border-dashed pt-4">
+                  <p className="m-0 flex flex-col">
+                    <span className="text-spotlight-body text-[28px] leading-9 font-bold tracking-[-1px]">
+                      {chapter.accuracy}%
+                    </span>
+                    <span className="text-spotlight-muted text-[12px] leading-[18px]">accuracy this week</span>
+                  </p>
+                  <Link
+                    href={routes.chapterNotes(exam.slug, chapter.courseId, chapter.moduleId)}
+                    aria-label={`Revise ${chapter.chapterTitle}`}
+                    className={cx(
+                      'flex h-11 shrink-0 items-center gap-2 rounded-[14px] pr-4 pl-[18px] text-[14px] font-semibold',
+                      i === 0
+                        ? 'bg-brand-700 text-on-brand hover:bg-brand-800'
+                        : 'border-spotlight-tile hover:bg-neutral-0 border text-neutral-900',
+                    )}
+                  >
+                    Revise
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static icon */}
+                    <img
+                      src={`${ASSETS}/${i === 0 ? 'icon-arrow-light' : 'icon-arrow-dark'}.svg`}
+                      alt=""
+                      aria-hidden
+                      width={16}
+                      height={16}
+                    />
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {phone && chapters.length > 1 && (
+            <div aria-hidden className="flex justify-center gap-1.5">
+              {chapters.map((chapter, i) => (
+                <span
+                  key={chapter.moduleId}
                   className={cx(
-                    'flex h-11 shrink-0 items-center gap-2 rounded-[14px] pr-4 pl-[18px] text-[14px] font-semibold',
-                    i === 0
-                      ? 'bg-brand-700 text-on-brand hover:bg-brand-800'
-                      : 'border-spotlight-tile hover:bg-neutral-0 border text-neutral-900',
+                    'h-1.5 rounded-[3px] transition-all',
+                    i === page ? 'bg-brand-700 w-[18px]' : 'bg-spotlight-track w-1.5',
                   )}
-                >
-                  Revise
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static icon */}
-                  <img
-                    src={`${ASSETS}/${i === 0 ? 'icon-arrow-light' : 'icon-arrow-dark'}.svg`}
-                    alt=""
-                    aria-hidden
-                    width={16}
-                    height={16}
-                  />
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
+                />
+              ))}
+            </div>
+          )}
+        </>
       ) : (
         <p className="text-spotlight-muted m-0 py-4 text-center text-[14px]">
           Nothing needs attention this week. Keep it up!
@@ -372,14 +490,14 @@ function AttentionCard({ chapters }: { chapters: WeakChapter[] }) {
   );
 }
 
-/** Figma 14.1: nothing yet. */
+/** Figma 14.1 (phones: M · 14.1): nothing yet. */
 function NothingYet({ href }: { href: string }) {
   return (
     <section
       aria-labelledby="progress-empty"
       className={cx(
         card,
-        'flex min-h-[420px] w-full flex-col items-center justify-center rounded-[24px] px-6 pt-6 pb-[23px] lg:min-h-[581px]',
+        'flex w-full flex-col items-center justify-center rounded-[24px] px-5 py-7 md:min-h-[420px] md:px-6 md:pt-6 md:pb-[23px] lg:min-h-[581px]',
       )}
     >
       <div className="flex flex-col items-center gap-3.5">
@@ -415,7 +533,7 @@ function NothingYet({ href }: { href: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- static doodle */}
             <img src={`${ASSETS}/empty-underline.svg`} alt="" aria-hidden width={150} height={14} />
           </div>
-          <p className="text-spotlight-muted m-0 max-w-[420px] text-center text-[15px] leading-6">
+          <p className="text-spotlight-muted m-0 max-w-[300px] text-center text-[15px] leading-6 md:max-w-[420px]">
             Start your first chapter. Your subjects, study time and chapters to revise will show up here.
           </p>
         </div>

@@ -5,14 +5,23 @@ import { notify } from '@/shared/ui/toast';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { testExam } from '@/test/exams';
-import { isFutureDay, taskHref, toIso, toStatus, toTasks, unlockMessage } from './api';
+import {
+  formatHoursMinutes,
+  formatShortHoursMinutes,
+  humanizeMinutesIn,
+  infeasibleCopy,
+  taskHref,
+  toIso,
+  toStatus,
+  toTasks,
+} from './api';
 import { ChaptersScreen } from './components/chapters-screen';
 import { CreatePlanScreen } from './components/create-plan-screen';
 import { journeyCopy } from './components/journey-card';
 import { StudyPlanScreen } from './components/study-plan-screen';
 import { keepPicksForReturn, useStudyPlanDraft } from './draft-store';
 
-// Competitive (NEET) study plan: chapter-step links, locked future days, NEET copy and chapter picker.
+// Competitive (NEET) study plan: chapter-step links, completable future days, NEET copy and chapter picker.
 
 const neet = testExam('neet');
 const today = toIso(new Date());
@@ -47,10 +56,7 @@ describe('competitive task links', () => {
     expect(taskHref('cbse', make({ type: 'notes', course_id: 1, module_id: 2 }))).toBe('/cbse/notes/1?module_id=2');
   });
 
-  it('knows future days, the unlock message and the revise-only window label', () => {
-    expect(isFutureDay('2026-03-06', '2026-03-05')).toBe(true);
-    expect(isFutureDay('2026-03-05', '2026-03-05')).toBe(false);
-    expect(unlockMessage('2026-03-06')).toBe('These tasks unlock on 6 Mar. You can complete them on that day.');
+  it('reads the revise-only window label', () => {
     expect(toStatus({ revision_window_from: '1 March' }).revisionWindowFrom).toBe('1 March');
     expect(toStatus({}).revisionWindowFrom).toBeNull();
   });
@@ -66,14 +72,35 @@ describe('competitive task links', () => {
   });
 });
 
+describe('competitive study time in hours and minutes', () => {
+  it('formats minutes as hr / min from 60 minutes up', () => {
+    expect(formatHoursMinutes(30)).toBe('30 min');
+    expect(formatHoursMinutes(60)).toBe('1 hr');
+    expect(formatHoursMinutes(90)).toBe('1 hr 30 min');
+    expect(formatHoursMinutes(150)).toBe('2 hrs 30 min');
+    expect(formatHoursMinutes(180)).toBe('3 hrs');
+    expect(formatShortHoursMinutes(45)).toBe('45m');
+    expect(formatShortHoursMinutes(60)).toBe('1h');
+    expect(formatShortHoursMinutes(95)).toBe('1h 35m');
+    expect(humanizeMinutesIn('Needs 150 minutes a day; you chose 45 min.')).toBe('Needs 2 hrs 30 min a day; you chose 45 min.');
+  });
+
+  it('writes the "couldn’t build" modal copy in hours and minutes (board copy unchanged)', () => {
+    const copy = infeasibleCopy({ message: 'This plan needs 150 minutes per day.', minPerDay: 150 }, 90, 'competitive');
+    expect(copy.body).toBe('This plan needs 2 hrs 30 min per day.');
+    expect(copy.hint).toContain('about 2 hrs 30 min a day and you chose 1 hr 30 min');
+    expect(infeasibleCopy({ message: null, minPerDay: 150 }, 90).hint).toContain('about 2.5 hrs a day and you chose 1.5 hrs');
+  });
+});
+
 describe('competitive StudyPlanScreen', () => {
   const planWith = (date: string) =>
     http.get(`${API}/api/v4/study-plan/classes/20`, () =>
       HttpResponse.json({
         success: true,
         data: {
-          plan: { plan_id: 5, plan_type: 'learning_cum_practice', status: 'active', start_date: date, target_date: inDays(30), daily_minutes: 60, total_days: 30, chapter_count: 3 },
-          days: [{ day_id: 1, plan_date: date, is_rest_day: false, total_minutes: 60, task_count: 1, completed_count: 0, in_progress_count: 0, is_completed: false }],
+          plan: { plan_id: 5, plan_type: 'learning_cum_practice', status: 'active', start_date: date, target_date: inDays(30), daily_minutes: 90, total_days: 30, chapter_count: 3 },
+          days: [{ day_id: 1, plan_date: date, is_rest_day: false, total_minutes: 90, task_count: 1, completed_count: 0, in_progress_count: 0, is_completed: false }],
         },
       }),
     );
@@ -100,7 +127,7 @@ describe('competitive StudyPlanScreen', () => {
       }),
     );
 
-  it('opens a future day’s task but does not let it be completed', async () => {
+  it('lets a future day’s task be opened, ticked and the day marked completed', async () => {
     const future = inDays(3);
     const patched: unknown[] = [];
     server.use(
@@ -109,11 +136,11 @@ describe('competitive StudyPlanScreen', () => {
       dayTasks(future),
       http.patch(`${API}/api/v4/study-plan/tasks/:id`, async ({ request }) => {
         patched.push(await request.json());
-        return HttpResponse.json({ success: true });
+        return HttpResponse.json({ success: true, data: { task_id: 21, status: 'completed', plan_completed: false } });
       }),
       http.patch(`${API}/api/v4/study-plan/days/:id/complete`, () => {
         patched.push('day');
-        return HttpResponse.json({ success: true });
+        return HttpResponse.json({ success: true, data: { day_id: 1 } });
       }),
     );
     const warn = vi.spyOn(notify, 'error');
@@ -121,17 +148,26 @@ describe('competitive StudyPlanScreen', () => {
     renderWithProviders(<StudyPlanScreen />, { exam: neet });
 
     const title = await screen.findByText('Study notes (Part 1 of 2) · Cell biology');
-    await userEvent.click(screen.getByRole('checkbox', { name: /Cell biology done/ }));
-    expect(warn).toHaveBeenCalledWith(unlockMessage(future), { id: 'study-plan-future-day' });
-
     await userEvent.click(title);
     expect(open).toHaveBeenCalledWith('/neet/learn/7/8/study-notes', '_blank', 'noopener');
+    await waitFor(() => expect(patched).toEqual([{ status: 'in_progress' }]));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mark Day as Completed' }));
-    expect(warn).toHaveBeenCalledTimes(2);
-    // Nothing was sent: not completed, and opening a future task doesn't start it either.
-    await new Promise((r) => setTimeout(r, 50));
-    expect(patched).toEqual([]);
+    await userEvent.click(screen.getByRole('checkbox', { name: /Cell biology done/ }));
+    await waitFor(() => expect(patched).toContainEqual({ status: 'completed' }));
+
+    const markDay = screen.getByRole('button', { name: 'Mark Day as Completed' });
+    await waitFor(() => expect(markDay).toBeEnabled());
+    await userEvent.click(markDay);
+    await waitFor(() => expect(patched).toContain('day'));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('shows daily time and calendar minutes in hours and minutes', async () => {
+    server.use(neetPlan, planWith(today), dayTasks(today));
+    renderWithProviders(<StudyPlanScreen />, { exam: neet });
+    expect(await screen.findByText('1 hr 30 min')).toBeInTheDocument();
+    expect(screen.getByText('1h 30m')).toBeInTheDocument();
+    expect(screen.queryByText('1.5 hrs')).not.toBeInTheDocument();
   });
 
   it('shows the server’s refusal when a task can’t be completed', async () => {
@@ -231,5 +267,32 @@ describe('competitive chapter picker and create flow', () => {
     renderWithProviders(<CreatePlanScreen />, { exam: neet });
     expect(await screen.findByText('Learn & Practice Concepts')).toBeInTheDocument();
     expect(screen.queryByText('How your plan will change')).not.toBeInTheDocument();
+  });
+
+  it('shows the study timer and the "couldn’t build" modal in hours and minutes', async () => {
+    useStudyPlanDraft.getState().setDraft(20, [4]);
+    server.use(
+      neetPlan,
+      http.get(`${API}/api/v4/study-plan/classes/20/status`, () =>
+        HttpResponse.json({ success: true, data: { state: 'available', can_create: true, allowed_plan_types: ['revision'] } }),
+      ),
+      http.post(`${API}/api/v4/study-plan/plans`, () =>
+        HttpResponse.json({ success: true, data: { feasible: false, message: 'You need 150 minutes a day.', min_per_day: 150 } }),
+      ),
+    );
+    renderWithProviders(<CreatePlanScreen />, { exam: neet });
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('button', { name: '30 min' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Increase by 30 minutes' }));
+    expect(screen.getByText('1 hr 30 min', { selector: '[aria-live]' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 10);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    await userEvent.type(screen.getByLabelText(/Target/), `${pad(soon.getDate())}${pad(soon.getMonth() + 1)}${soon.getFullYear()}`);
+    await userEvent.click(screen.getByRole('button', { name: 'Build my Plan' }));
+    expect(await screen.findByText("We couldn't build your Study plan")).toBeInTheDocument();
+    expect(screen.getByText('You need 2 hrs 30 min a day.')).toBeInTheDocument();
+    expect(screen.getByText(/needs about 2 hrs 30 min a day and you chose 1 hr 30 min/)).toBeInTheDocument();
   });
 });

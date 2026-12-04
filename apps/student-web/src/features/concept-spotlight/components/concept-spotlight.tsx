@@ -175,8 +175,14 @@ export function ConceptSpotlightCard({ card }: { card: ConceptCard }) {
 
       <h3 className="relative m-0 text-[24px] leading-[1.25] font-semibold text-neutral-900">{card.title}</h3>
 
-      {/* The card is as tall as its step: the buttons follow the content. */}
-      <div className={cx('relative flex w-full flex-col', step === 'quick-check' ? 'gap-5' : 'gap-4')}>
+      {/* The card is as tall as its step: the buttons follow the content. Sub headings in the CMS text (<strong>, <b>)
+          are not bold in any step. */}
+      <div
+        className={cx(
+          'relative flex w-full flex-col [&_b]:font-normal [&_strong]:font-normal',
+          step === 'quick-check' ? 'gap-5' : 'gap-4',
+        )}
+      >
         {step === 'try-it' && card.tryIt && <TryIt {...card.tryIt} />}
         {step === 'why-it-matters' && card.whyItMatters && <WhyItMatters {...card.whyItMatters} />}
         {step === 'quick-check' && card.quickCheck && (
@@ -246,7 +252,7 @@ function TryIt({ prompt, imageUrl, body, rememberLine }: NonNullable<ConceptCard
         </div>
       )}
       {body.length > 0 && (
-        <div className="text-spotlight-muted [&_strong]:text-spotlight-body w-full text-[16px] leading-[1.55] [&_strong]:font-semibold">
+        <div className="text-spotlight-muted [&_strong]:text-spotlight-body w-full text-[16px] leading-[1.55]">
           {body.map((paragraph, position) => (
             <RichText key={position} html={paragraph} />
           ))}
@@ -296,7 +302,7 @@ function WhyItMatters({ keyIdea, examplesTitle, examples }: NonNullable<ConceptC
               >
                 <Letter>{String.fromCharCode(65 + position)}</Letter>
                 <div className="text-spotlight-muted min-w-0 flex-1 text-[16px] leading-[1.45]">
-                  {example.label && <p className="m-0 font-semibold">{example.label}:</p>}
+                  {example.label && <p className="text-spotlight-body m-0">{example.label}:</p>}
                   {example.text && <RichText html={example.text} className="font-medium" />}
                 </div>
               </li>
@@ -322,7 +328,8 @@ function QuickCheck({
       <ul aria-label="Answers" className="m-0 flex w-full list-none flex-col gap-3 p-0">
         {options.map((option) => {
           const picked = option.key === selected;
-          const tone = picked ? (option.isCorrect ? 'correct' : 'wrong') : null;
+          // Once answered, the right option is green, also when the student picked a wrong one (that one is red).
+          const tone = !selected ? null : option.isCorrect ? 'correct' : picked ? 'wrong' : null;
           return (
             <li key={option.key}>
               <button
@@ -353,6 +360,11 @@ function QuickCheck({
                   html={option.text}
                   className="text-spotlight-muted min-w-0 flex-1 text-[16px] leading-[1.45] font-medium"
                 />
+                {tone && (
+                  <span className="sr-only">
+                    {tone === 'correct' ? (picked ? ', your answer, correct' : ', correct answer') : ', your answer, wrong'}
+                  </span>
+                )}
               </button>
             </li>
           );

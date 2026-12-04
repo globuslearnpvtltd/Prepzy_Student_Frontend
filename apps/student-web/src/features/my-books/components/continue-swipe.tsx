@@ -7,11 +7,12 @@ import { useRef, useState } from 'react';
 import { usePickedClass } from '@/features/exam-engine';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
-import { myBooksApi, myBooksKey, type ContinueChapter } from '../api';
+import { basedOn, myBooksApi, myBooksKey, type ContinueChapter } from '../api';
 import { BookImage } from './book-image';
 import { ASSETS, masked } from './kit';
 
-// Prepzy Advantage dashboard · returning student: the chapters they opened most recently, newest first. Phones (Figma
+// Prepzy Advantage dashboard · returning student: the books they used most recently (one card per book, titled
+// "Based on <book>"), newest first. Phones (Figma
 // Web + Responsive M · 02.1 / 02.2 Variant B): equal cards in a sideways row with page dots; md+: the featured layout
 // (ContinueFeatured, shared with My Books). Hidden until they've opened one. Uses My Books' library (same query, so the
 // two pages share it).
@@ -107,7 +108,7 @@ export function ContinueFeatured({ cards, classLabel }: { cards: ContinueCard[];
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-spotlight-caption m-0 text-[12px] leading-[18px]">Last opened</p>
           <h3 className="m-0 truncate text-[22px] leading-[30px] font-semibold text-neutral-900">
-            {latest.chapterTitle}
+            {basedOn(latest.bookTitle)}
           </h3>
           <Tags subject={latest.subject} classLabel={classLabel} />
         </div>
@@ -140,7 +141,7 @@ export function ContinueFeatured({ cards, classLabel }: { cards: ContinueCard[];
               <Tags subject={latest.subject} classLabel={classLabel} />
             </span>
             <h3 className="m-0 mt-2.5 line-clamp-2 text-[20px] leading-[28px] font-semibold text-neutral-900 @min-[640px]:text-[22px] @min-[640px]:leading-[30px]">
-              {latest.chapterTitle}
+              {basedOn(latest.bookTitle)}
             </h3>
           </div>
           <Link
@@ -165,12 +166,12 @@ export function ContinueFeatured({ cards, classLabel }: { cards: ContinueCard[];
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <Tags subject={card.subject} classLabel={classLabel} />
                 <h3 className="m-0 line-clamp-2 text-[15px] leading-[21px] font-semibold text-neutral-900">
-                  {card.chapterTitle}
+                  {basedOn(card.bookTitle)}
                 </h3>
               </div>
               <Link
                 href={href(card)}
-                aria-label={`Continue ${card.chapterTitle}`}
+                aria-label={`Continue ${basedOn(card.bookTitle)}`}
                 className={cx(BUTTON, 'size-11 rounded-[12px]')}
               >
                 <span aria-hidden className="block size-[18px] bg-current" style={masked(ARROW)} />
@@ -218,7 +219,7 @@ export function ContinueCards({ cards, classLabel }: { cards: ContinueCard[]; cl
                 {i === 0 && <p className="text-spotlight-caption m-0 text-[12px] leading-[18px]">Last opened</p>}
                 <Tags subject={card.subject} classLabel={classLabel} />
                 <h3 className="m-0 line-clamp-2 text-[18px] leading-6 font-semibold text-neutral-900">
-                  {card.chapterTitle}
+                  {basedOn(card.bookTitle)}
                 </h3>
               </div>
             </div>

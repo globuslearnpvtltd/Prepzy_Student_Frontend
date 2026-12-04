@@ -382,7 +382,9 @@ describe('WorkbookScreen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Save & Submit' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent("You've answered 2 of 2 questions.");
+    // Solve with AI answers are scored too: Q2, solved with AI but left blank, isn't answered.
+    expect(dialog).toHaveTextContent("You've answered 1 of 2 questions. Unanswered questions get no marks.");
+    expect(dialog).not.toHaveTextContent("aren't scored");
     expect(dialog).toHaveTextContent('Written answers are marked by AI when you submit.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
     await waitFor(() => expect(submitted).not.toBeNull());
@@ -456,7 +458,7 @@ describe('WorkbookScreen', () => {
     // "View detailed solution" takes the student to it.
     await userEvent.click(screen.getByRole('button', { name: 'View detailed solution' }));
     expect(screen.getByRole('heading', { name: 'Detailed Solution & Explanation' })).toHaveFocus();
-    // No option is picked or shown as right for the student: they choose their own answer (kept, not scored).
+    // No option is picked or shown as right for the student: they choose their own answer (scored at submit).
     for (const option of screen.getAllByRole('checkbox')) {
       expect(option).toHaveAttribute('aria-checked', 'false');
       expect(option).not.toHaveAttribute('aria-disabled');
@@ -754,7 +756,8 @@ describe('WorkbookScreen', () => {
 
     expect(await screen.findByRole('heading', { name: 'Test Completed!' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '4 out of 8 marks' })).toBeInTheDocument();
-    expect(screen.getByText('1 question was solved with AI and not scored.')).toBeInTheDocument();
+    // Solve with AI answers are scored now: no "not scored" note on the result.
+    expect(screen.queryByText(/not scored/)).toBeNull();
     expect(screen.getByRole('link', { name: /Review Solutions/ })).toHaveAttribute(
       'href',
       '/prepzy-advantage/my-books/204/45/workbook?attempt=77&review=1',

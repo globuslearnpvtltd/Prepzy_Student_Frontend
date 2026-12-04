@@ -65,7 +65,7 @@ const pill =
 
 /**
  * What the backend keeps of a question. Solve with AI is set by its own call (the mode isn't sent), but the student's
- * own answer to it is still saved (kept with the attempt, not scored).
+ * own answer to it is still saved (and scored at submit like a Self solve one).
  */
 const toUpdate = (q: WorkbookQuestion): AnswerUpdate => {
   const mode = q.mode === 'ai' ? {} : { mode: q.mode };
@@ -675,7 +675,6 @@ export function WorkbookPlayer({
           >
             <p className="text-spotlight-text m-0 text-center text-[14px] leading-5">
               Here is what you have done in this {what}. Questions you did not attempt are marked as not attempted.
-              {questions.some((q) => q.mode === 'ai') && " Questions solved with AI aren't scored."}
             </p>
             <dl className="m-0 grid w-full grid-cols-3 gap-2">
               {[
@@ -737,7 +736,6 @@ export function WorkbookPlayer({
           <p className="text-spotlight-text m-0 text-[15px] leading-6">
             You&apos;ve answered {answered} of {total} questions.
             {answered < total && ' Unanswered questions get no marks.'}
-            {!timed && " Questions solved with AI aren't scored."}
             {hasWritten && ' Written answers are marked by AI when you submit.'}
           </p>
           <div className="flex justify-end gap-3">

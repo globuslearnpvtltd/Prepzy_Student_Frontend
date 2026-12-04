@@ -168,9 +168,12 @@ export const hasAnswerContent = (html: string): boolean =>
     .replace(/&nbsp;|&#(?:160|xa0);/gi, ' ')
     .trim().length > 0;
 
-/** A question counts as answered once an option is picked, an answer written or it was solved with AI. */
+/**
+ * A question counts as answered once an option is picked or an answer written — in Solve with AI mode too: those
+ * answers are scored like Self solve ones, so a question solved with AI but left unanswered gets no marks.
+ */
 export const isAnswered = (q: Pick<WorkbookQuestion, 'kind' | 'mode' | 'selected' | 'answerText'>): boolean =>
-  q.mode === 'ai' || (q.kind === 'written' ? hasAnswerContent(q.answerText) : q.selected.length > 0);
+  q.kind === 'written' ? hasAnswerContent(q.answerText) : q.selected.length > 0;
 
 export const DEFAULT_WORD_LIMIT = 300;
 

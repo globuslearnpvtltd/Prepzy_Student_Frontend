@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { billingError, billingOk, billingUrl, quoteData } from '@/test/billing';
 import { testExam } from '@/test/exams';
 import { API, server } from '@/test/server';
+import type { ExamCategory } from '@/shared/config/exams';
 import { classLabel, isPlanCategory, plansApi, toPurchase } from './api';
 import {
   accessLabel,
@@ -245,7 +246,7 @@ const neet = testExam('neet');
 
 describe('plan api normalisers', () => {
   it('handles odd values', () => {
-    expect(isPlanCategory('reference')).toBe(false);
+    expect(isPlanCategory('reference' as ExamCategory)).toBe(false);
     expect(isPlanCategory(null)).toBe(false);
     expect(classLabel('CLASS 12', 'PCB')).toBe('Class 12 PCB');
     expect(classLabel('Dropper')).toBe('Dropper');

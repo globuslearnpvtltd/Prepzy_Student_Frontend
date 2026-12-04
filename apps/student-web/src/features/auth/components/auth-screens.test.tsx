@@ -18,7 +18,8 @@ import { SetupForm } from './setup-form';
 
 vi.mock('@/shared/ui/toast', () => ({ notify: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }));
 
-// GET /api/v4/exams: JEE Main is active in the backend but has no pages yet; reference books are not a sign-up exam.
+// GET /api/v4/exams: JEE Main is active in the backend but has no pages yet; an unknown category (the old
+// 'reference') is not a sign-up exam.
 const EXAM_LIST = {
   success: true,
   data: [

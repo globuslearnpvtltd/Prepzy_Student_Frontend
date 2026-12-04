@@ -9,9 +9,9 @@ import {
   findExam,
   getExam,
   hasTestType,
-  REFERENCE,
+  isPageCategory,
 } from './exams';
-import { isActivePath, isNavLocked, NAVIGATION, navigationFor, SECTIONS, sectionTitle } from './navigation';
+import { isActivePath, isNavLocked, navigationFor, SECTIONS, sectionTitle } from './navigation';
 import { isPublicPath, isSectionKey, routes, SECTION_KEYS } from './routes';
 
 describe('exam registry', () => {
@@ -29,9 +29,9 @@ describe('exam registry', () => {
     expect(availableTestTypes(exam)).toEqual(exam.testTypes);
   });
 
-  it('has a reference category without an exam', () => {
-    expect(REFERENCE.category).toBe('reference');
-    expect(examList.some((exam) => exam.category === 'reference')).toBe(false);
+  it('has no reference category (replaced by Prepzy Advantage)', () => {
+    expect(isPageCategory('prepzy-advantage')).toBe(true);
+    expect(isPageCategory('reference')).toBe(false);
   });
 
   it('knows which test types each exam has', () => {
@@ -46,7 +46,8 @@ describe('exams from the backend catalog (DB rows only)', () => {
     { examId: 2, name: 'NEET-UG', examSlice: 'neet-ug', category: 'competitive' as const },
     { examId: 8, name: 'ICSE', examSlice: 'icse', category: 'board' as const },
     { examId: 9, name: 'JEE Main', examSlice: 'jee-main', category: 'competitive' as const },
-    { examId: 10, name: 'Reference Books', examSlice: 'reference', category: 'reference' as const },
+    // A category the app doesn't know (e.g. the old 'reference'): no pages.
+    { examId: 10, name: 'Reference Books', examSlice: 'reference', category: 'reference' as unknown as 'board' },
     { examId: 11, name: 'Olympiad', examSlice: 'olympiad 2027', category: 'board' as const },
     // A registry slice listed under another category: not this app's exam.
     { examId: 12, name: 'JAC', examSlice: 'jac', category: 'competitive' as const },
@@ -110,7 +111,7 @@ describe('exams from the backend catalog (DB rows only)', () => {
       '/prepzy-advantage/my-books',
       '/prepzy-advantage/progress',
       '/prepzy-advantage/refer-and-earn',
-      '/prepzy-advantage/ask-socrates',
+      '/prepzy-advantage/doubt-solver',
     ]);
   });
 
@@ -161,10 +162,6 @@ describe('navigation', () => {
     expect(items.some((i) => i.lock)).toBe(false);
   });
 
-  it('reference navigation points at the reference books page', () => {
-    expect(NAVIGATION.reference.map((i) => i.href(''))).toEqual(['/reference-books']);
-  });
-
   it('locks items by plan and study plan', () => {
     const none = { hasPlan: false, hasStudyPlan: false };
     expect(isNavLocked({ lock: 'plan' }, none)).toBe('plan');
@@ -202,7 +199,7 @@ describe('routes', () => {
   it('keeps the previous app URLs for sections', () => {
     expect(routes.studyPlan('cbse')).toBe('/cbse/study-plan');
     expect(routes.customTest('neet')).toBe('/neet/custom-test');
-    expect(routes.referenceBooks()).toBe('/reference-books');
+    expect(routes.home()).toBe('/');
     expect(SECTION_KEYS).toContain('doubt-solver');
     expect(isSectionKey('dashboard')).toBe(false);
   });

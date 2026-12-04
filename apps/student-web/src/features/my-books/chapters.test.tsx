@@ -81,7 +81,9 @@ describe('ChaptersScreen', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('H.C. Verma')).toBeInTheDocument();
     expect(screen.getByText('chapters done', { exact: false })).toHaveTextContent('0/2 chapters done');
-    expect(screen.getByText('0 in progress · 02 to go')).toBeInTheDocument();
+    // Items of the whole book: 2 chapters x Notes, Workbook, Practice test.
+    expect(screen.getByText('0 items in progress · 6 items left')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Book items completed' })).toHaveAttribute('aria-valuenow', '0');
 
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(crumbs).toHaveTextContent('Based on Concepts of Physics, Vol. 1');
@@ -130,7 +132,9 @@ describe('ChaptersScreen', () => {
     expect(open).toHaveTextContent('In progress');
     expect(screen.getByRole('button', { name: /Introduction to Physics/ })).toHaveTextContent('Completed');
     expect(screen.getByText('chapters done', { exact: false })).toHaveTextContent('1/3 chapters done');
-    expect(screen.getByText('1 in progress · 01 to go')).toBeInTheDocument();
+    // 9 items: 4 done (chapter 1's three + Notes), the Workbook in progress, 5 not done yet (it included).
+    expect(screen.getByText('1 item in progress · 5 items left')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Book items completed' })).toHaveAttribute('aria-valuenow', '44');
 
     const journey = document.getElementById(open.getAttribute('aria-controls')!)!;
     const items = within(journey).getAllByRole('listitem');
@@ -260,7 +264,8 @@ describe('ChaptersScreen on phones (Figma Web + Responsive M · 04)', () => {
     );
     renderWithProviders(<ChaptersScreen courseId={204} />, { exam: advantage });
 
-    expect(await screen.findByText('1 in progress · 0 to go')).toBeInTheDocument();
+    // 6 items: 4 done, the Workbook in progress; it and the Practice test are left.
+    expect(await screen.findByText('1 item in progress · 2 items left')).toBeInTheDocument();
     const rows = screen.getAllByRole('listitem').filter((item) => item.querySelector('button[aria-expanded]'));
     expect(rows[0]).toHaveTextContent('Completed');
     expect(within(rows[1]!).getByRole('button', { expanded: true })).toHaveTextContent('In progress');

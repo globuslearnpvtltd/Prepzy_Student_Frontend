@@ -81,12 +81,21 @@ export function AdvantageWelcome() {
 /** Figma artwork for the subjects it draws; other subjects get the same panel with the app's subject art. */
 const FIGMA_ART = new Set(['zoology', 'botany', 'chemistry', 'physics']);
 
+/** Subjects drawn with another subject's art (still and animated): Science uses Chemistry's. */
+const ART_ALIASES: Record<string, string> = { science: 'chemistry' };
+
 /** "XI - Physics" → "physics". */
 const subjectKey = (name: string) =>
   name
     .trim()
     .toLowerCase()
     .replace(/^[^-]+-\s*/, '');
+
+/** The subject whose art a subject uses: itself, or its alias ("Science" → "chemistry"). */
+const artKey = (name: string) => {
+  const key = subjectKey(name).replace(/\s+/g, ' ');
+  return ART_ALIASES[key] ?? key;
+};
 
 /**
  * Subjects with animated art (public/illustrations/prepzy-advantage/subjects/<file>.html: the panel's background and an
@@ -106,8 +115,7 @@ const ANIMATED_ART: Record<string, string> = {
   sst: 'social-science',
 };
 
-export const animatedArtFor = (name: string): string | null =>
-  ANIMATED_ART[subjectKey(name).replace(/\s+/g, ' ')] ?? null;
+export const animatedArtFor = (name: string): string | null => ANIMATED_ART[artKey(name)] ?? null;
 
 /**
  * The subject's animated art, inlined so its labels use the page's Caveat. Fetched once per subject and cached; until it
@@ -137,7 +145,7 @@ function AnimatedArt({ file }: { file: string }) {
 }
 
 function SubjectPanel({ name }: { name: string }) {
-  const key = subjectKey(name);
+  const key = artKey(name);
   if (FIGMA_ART.has(key)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- static illustration panel exported from the design

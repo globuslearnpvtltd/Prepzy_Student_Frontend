@@ -278,12 +278,12 @@ export function ResultCard({
           </div>
         ))}
       </dl>
-      {result.solvedWithAi > 0 && (
+      {/* {result.solvedWithAi > 0 && (
         <p className="text-spotlight-muted m-0 text-center text-[12px]">
           {result.solvedWithAi} {result.solvedWithAi === 1 ? 'question was' : 'questions were'} solved with AI and not
           scored.
         </p>
-      )}
+      )} */}
       {result.answered > 0 && (
         <p className="text-spotlight-muted m-0 text-center text-[12px]">
           {result.answered} written {result.answered === 1 ? 'answer' : 'answers'} couldn’t be marked; compare{' '}

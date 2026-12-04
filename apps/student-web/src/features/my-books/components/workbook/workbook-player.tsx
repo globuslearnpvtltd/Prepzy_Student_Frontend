@@ -330,7 +330,7 @@ export function WorkbookPlayer({
         type="button"
         onClick={() => setConfirmOpen(true)}
         disabled={submitting}
-        className={cx(pill, 'bg-brand-700 text-on-brand hover:bg-brand-800 h-9 gap-2 rounded-full px-4')}
+        className={cx(pill, 'bg-brand-700 text-on-brand hover:bg-brand-800 h-[36px] gap-2 rounded-[16px] px-2')}
       >
         {submitting ? 'Submitting…' : 'Submit Test'}
         <MaskIcon src={`${WB}/icon-send.svg`} size={15} />

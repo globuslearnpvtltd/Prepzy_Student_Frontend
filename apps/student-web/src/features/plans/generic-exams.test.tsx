@@ -140,7 +140,7 @@ describe('a new board and competitive exam (DB rows only)', () => {
     );
     renderWithProviders(<Checkout />);
 
-    // The student's class 10 of the page's exam is preselected; the reference exam has no card.
+    // The student's class 10 of the page's exam is preselected; the unknown-category exam has no card.
     expect(await screen.findByRole('button', { name: /^Topper ICSE Academic$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^ICSE ?Prepare for your board exams/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: /Reference/ })).toBeNull();

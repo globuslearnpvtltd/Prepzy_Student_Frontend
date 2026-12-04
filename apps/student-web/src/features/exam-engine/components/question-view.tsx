@@ -33,7 +33,7 @@ export function QuestionView({
   number: number;
   answer: Answer | undefined;
   onAnswer: (answer: Answer | null) => void;
-  look?: Exclude<ExamCategory, 'reference'>;
+  look?: ExamCategory;
   /** This attempt + question: handwriting drafts of written answers are kept per question. */
   draftKey?: string;
   /**

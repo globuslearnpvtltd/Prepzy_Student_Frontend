@@ -5,6 +5,7 @@ import { examDesignFor, type ExamConfig } from '@/shared/config/exams';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { notify } from '@/shared/ui/toast';
+import { navigation } from '@/test/setup';
 import { toNotesPage } from './api';
 import { NotesScreen } from './components/notes-screen';
 
@@ -63,7 +64,7 @@ describe('toNotesPage', () => {
 });
 
 describe('NotesScreen', () => {
-  it('05.2: the notes, "Notes · You are here", and the end card with each topic', async () => {
+  it('05.2: the notes, "Notes · You are here", and the end of notes (Figma 722:7196)', async () => {
     server.use(http.get(NOTES_URL, () => HttpResponse.json({ success: true, data: page([false, false]) })));
     renderWithProviders(<NotesScreen courseId={204} moduleId={45} />, { exam: advantage });
 
@@ -83,17 +84,44 @@ describe('NotesScreen', () => {
     expect(steps[1]).toHaveTextContent('WorkbookUp next');
     expect(steps[2]).toHaveTextContent('Practice testUpcoming');
 
-    const end = screen.getByRole('region', { name: "Newton's Laws of Motion" });
-    expect(within(end).getByText('Not started')).toBeInTheDocument();
-    expect(within(end).getByText('Read all two topics? Tick them off to unlock the workbook.')).toBeInTheDocument();
-    expect(
-      within(end)
-        .getAllByRole('checkbox')
-        .map((box) => box.getAttribute('aria-checked')),
-    ).toEqual(['false', 'false']);
+    const end = screen.getByRole('region', { name: 'Finished reading all the notes?' });
+    expect(end).toHaveTextContent("you've reached the end of notes");
+    expect(end).toHaveTextContent("Great! Let's start step 2 and practise with the Workbook.");
+    expect(within(end).getByRole('button', { name: 'Start Now' })).toBeEnabled();
+    expect(within(end).queryByRole('checkbox')).toBeNull();
   });
 
-  it('ticking one topic saves it; Mark as read saves the rest and moves the journey to the workbook (05.3)', async () => {
+  it('Start Now marks the notes as read, then opens the workbook', async () => {
+    const bodies: unknown[] = [];
+    let state: [boolean, boolean] = [false, false];
+    server.use(
+      http.get(NOTES_URL, () => HttpResponse.json({ success: true, data: page(state) })),
+      http.post(`${NOTES_URL}/read`, async ({ request }) => {
+        bodies.push(await request.json());
+        state = [true, true];
+        return HttpResponse.json({ success: true, data: page(state) });
+      }),
+    );
+    renderWithProviders(<NotesScreen courseId={204} moduleId={45} />, { exam: advantage });
+    const end = await screen.findByRole('region', { name: 'Finished reading all the notes?' });
+    await userEvent.click(within(end).getByRole('button', { name: 'Start Now' }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/prepzy-advantage/my-books/204/45/workbook'));
+    expect(bodies).toEqual([{ lecture_ids: [] }]);
+  });
+
+  it('Start Now shows why when saving fails, and stays', async () => {
+    server.use(
+      http.get(NOTES_URL, () => HttpResponse.json({ success: true, data: page([false, false]) })),
+      http.post(`${NOTES_URL}/read`, () => HttpResponse.json({ success: false, message: 'Nope' }, { status: 500 })),
+    );
+    renderWithProviders(<NotesScreen courseId={204} moduleId={45} />, { exam: advantage });
+    const end = await screen.findByRole('region', { name: 'Finished reading all the notes?' });
+    await userEvent.click(within(end).getByRole('button', { name: 'Start Now' }));
+    expect(await within(end).findByRole('alert')).toBeInTheDocument();
+    expect(navigation.push).not.toHaveBeenCalledWith('/prepzy-advantage/my-books/204/45/workbook');
+  });
+
+  it("the top bar's Mark as read saves every topic, turns into Read, and Start Now links to the workbook (05.3)", async () => {
     const bodies: unknown[] = [];
     let state: [boolean, boolean] = [false, false];
     server.use(
@@ -107,23 +135,21 @@ describe('NotesScreen', () => {
     );
     renderWithProviders(<NotesScreen courseId={204} moduleId={45} />, { exam: advantage });
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: '5.2 First law' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark as read' }));
+    // Notes done: the end of notes links straight on to the workbook (Figma 05.3 → 06.1).
+    const end = screen.getByRole('region', { name: 'Finished reading all the notes?' });
     await waitFor(() =>
-      expect(screen.getByRole('checkbox', { name: '5.2 First law' })).toHaveAttribute('aria-checked', 'true'),
-    );
-    expect(screen.getByText('In progress')).toBeInTheDocument();
-
-    const end = screen.getByRole('region', { name: "Newton's Laws of Motion" });
-    await userEvent.click(within(end).getByRole('button', { name: 'Mark as read' }));
-    // Notes done: the end card leads on to the workbook (Figma 05.3 → 06.1).
-    await waitFor(() =>
-      expect(within(end).getByRole('link', { name: 'Start Workbook' })).toHaveAttribute(
+      expect(within(end).getByRole('link', { name: 'Start Now' })).toHaveAttribute(
         'href',
         '/prepzy-advantage/my-books/204/45/workbook',
       ),
     );
-    expect(bodies).toEqual([{ lecture_ids: [901] }, { lecture_ids: [] }]);
-    expect(within(end).getByText('Completed')).toBeInTheDocument();
+    expect(bodies).toEqual([{ lecture_ids: [] }]);
+    // The top bar's "Mark as read" now reads "Read" (filled, nothing left to mark).
+    const read = screen.getByRole('button', { name: 'Read' });
+    expect(read).toBeDisabled();
+    expect(read).toHaveClass('bg-brand-700');
+    expect(screen.queryByRole('button', { name: 'Mark as read' })).toBeNull();
 
     // The journey marks the page being viewed (NOW) and every step opens its page.
     const journey = within(screen.getByRole('region', { name: 'Your learning journey' }));

@@ -289,7 +289,7 @@ export function AccountMenuBody({
   extra?: ReactNode;
 }) {
   const owned = useOwnedExams();
-  // Pages without an exam (reference books) open the first owned exam's profile.
+  // Pages without an exam (/manage-plans, /purchase) open the first owned exam's profile.
   const home = exam ?? owned[0]?.exam ?? null;
   return (
     <div className="flex flex-col">

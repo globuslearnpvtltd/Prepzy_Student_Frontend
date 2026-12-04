@@ -280,9 +280,9 @@ export function WorkbookScreen({ courseId, moduleId }: { courseId: number; modul
       error={start.isError ? userMessage(start.error, "Couldn't start the workbook. Please try again.") : null}
       onStart={() => start.mutate()}
       cancelHref={routes.chapterNotes(exam.slug, courseId, moduleId)}
-      lastResultHref={
-        info.lastAttempt ? routes.chapterWorkbook(exam.slug, courseId, moduleId, info.lastAttempt.attemptId) : null
-      }
+      // lastResultHref={
+      //   info.lastAttempt ? routes.chapterWorkbook(exam.slug, courseId, moduleId, info.lastAttempt.attemptId) : null
+      // }
       attemptsHref={info.lastAttempt ? routes.chapterWorkbookAttempts(exam.slug, courseId, moduleId) : null}
     />
   );
@@ -324,7 +324,7 @@ function StartCard({
   error,
   onStart,
   cancelHref,
-  lastResultHref,
+  // lastResultHref,
   attemptsHref,
   sheet = false,
 }: {
@@ -333,7 +333,7 @@ function StartCard({
   error: string | null;
   onStart: () => void;
   cancelHref: string;
-  lastResultHref: string | null;
+  // lastResultHref: string | null;
   /** "Your Workbook attempts". */
   attemptsHref: string | null;
   /** Phones: the content of a bottom sheet (Figma M · 06.1, 08.1 "Already attempted"). */
@@ -517,7 +517,7 @@ export function Centered({
   return (
     <div className="flex w-full flex-col gap-6">
       <TopBar crumbs={crumbs} phone={phone} />
-      <div className={cx('flex w-full justify-center py-6 lg:py-16')}>{children}</div>
+      <div className={cx('flex w-full justify-center py-6 lg:py-15')}>{children}</div>
     </div>
   );
 }

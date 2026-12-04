@@ -548,7 +548,7 @@ describe('dashboard logic', () => {
     expect(DASHBOARD_WIDGETS.board.columns).toHaveLength(2);
     expect(DASHBOARD_WIDGETS.board.columns[1]!.widgets.map((w) => w.name)).not.toContain('ProfileCard');
     expect(DASHBOARD_WIDGETS.competitive.columns).toHaveLength(2);
-    expect(DASHBOARD_WIDGETS.reference.columns).toHaveLength(0);
+    expect(Object.keys(DASHBOARD_WIDGETS)).toEqual(['board', 'competitive', 'prepzy-advantage']);
     expect(DASHBOARD_WIDGETS['prepzy-advantage'].columns.map((column) => column.widgets.map((w) => w.name))).toEqual([
       ['AdvantageWelcome', 'ContinueLearningRow', 'AdvantageSubjects'],
       ['ConceptSpotlight'],

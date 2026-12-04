@@ -298,6 +298,9 @@
   --color-ask-red: #D14343;
   --color-ask-veil: rgba(255, 255, 255, 0.55);
   --color-ask-scrim: rgba(30, 30, 30, 0.4);
+  --color-spotlight-line-from: #E3E1F4;
+  --color-spotlight-line-mid: #FFEDD6;
+  --color-spotlight-line-to: rgba(255, 255, 255, 0.05);
   --color-spotlight-tile: #F1F0F9;
   --color-spotlight-track: #EAE9F7;
   --color-spotlight-panel: #EEECFB;

@@ -2,6 +2,7 @@
 
 import { cx, Skeleton } from '@prepzy/design-system';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Sparkles } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { usePickedClass } from '@/features/exam-engine';
 import { RichText } from '@/features/exam-engine/ui';
@@ -14,8 +15,9 @@ export const conceptSpotlightKey = (exam: { category: string; examId: number }, 
   ['concept-spotlight', exam.category, exam.examId, classId] as const;
 
 /**
- * Dashboard widget: today's concept card (Prepzy Advantage, Figma 01.2–01.6). Renders nothing when there is no card
- * today or it can't be loaded, so the dashboard never shows a broken card.
+ * Dashboard widget: today's concept card (Prepzy Advantage, Figma 01.2–01.6). When there is no card today (none LIVE
+ * yet, no backend route, or it can't be loaded) it shows the "we're building this for you" placeholder instead, so the
+ * column is never empty and never shows a broken card.
  */
 export function ConceptSpotlight() {
   const exam = useExam();
@@ -28,9 +30,93 @@ export function ConceptSpotlight() {
   });
   if (card.isPending)
     return <Skeleton aria-label="Loading concept spotlight" className="h-[520px] w-full rounded-[24px]" />;
-  if (!card.data) return null;
+  if (!card.data) return <ConceptSpotlightComingSoon />;
   // A new card starts again at step 1.
   return <ConceptSpotlightCard key={card.data.id} card={card.data} />;
+}
+
+/**
+ * The card's border (Figma): 1px, linear-gradient(135deg, line-from 0%, line-mid 50%, line-to 100%), so the warm
+ * yellow sits at the bottom-left and top-right corners. Drawn as a border-box background under a transparent border
+ * (border-image would square off the rounded corners), with the white surface on the padding box.
+ */
+const GRADIENT_BORDER =
+  'border border-transparent [background:linear-gradient(var(--color-surface),var(--color-surface))_padding-box,linear-gradient(135deg,var(--color-spotlight-line-from)_0%,var(--color-spotlight-line-mid)_50%,var(--color-spotlight-line-to)_100%)_border-box]';
+
+/** The card's frame: gradient border, white surface and the glow over its top. */
+function SpotlightFrame({
+  children,
+  className,
+  label = 'Concept spotlight',
+}: {
+  children: ReactNode;
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <section
+      aria-label={label}
+      className={cx(
+        GRADIENT_BORDER,
+        'relative flex w-full flex-col gap-4 overflow-hidden rounded-[24px] px-6 pt-[22px] pb-6',
+        className,
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative glow stretched over the card's top */}
+      <img
+        src={`${ASSETS}/glow.svg`}
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute top-[-1px] left-[-1px] h-[620px] w-[calc(100%+2px)] max-w-none"
+      />
+      {children}
+    </section>
+  );
+}
+
+/** Bulb tile + "Concept spotlight" (+ the tag, on its own line on phones: Figma Web + Responsive M · 01.3–01.6). */
+function SpotlightHeader({ tag }: { tag: string | null }) {
+  return (
+    <header className="relative flex w-full flex-wrap items-center gap-x-2.5 gap-y-3">
+      <span className="bg-spotlight-tile flex size-8 shrink-0 items-center justify-center rounded-[10px]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static icon */}
+        <img src={`${ASSETS}/bulb.svg`} alt="" aria-hidden width={18} height={18} className="size-[18px]" />
+      </span>
+      <h2 className="text-brand-700 m-0 shrink-0 text-[14px] leading-[1.5] font-semibold">Concept spotlight</h2>
+      <span className="hidden min-w-0 flex-1 sm:block" />
+      {tag && (
+        <span className="flex w-full min-w-0 sm:w-auto">
+          <span className="bg-accent-50 text-accent-400 flex h-[26px] max-w-full min-w-0 items-center truncate rounded-[8px] px-2.5 text-[12px] leading-[1.5] font-semibold">
+            {tag}
+          </span>
+        </span>
+      )}
+    </header>
+  );
+}
+
+/** Placeholder while no concept card is live: just "Concept card coming soon" (user 2026-12-03). */
+export function ConceptSpotlightComingSoon() {
+  return (
+    <SpotlightFrame label="Concept card coming soon" className="items-center gap-0 px-6 py-10 text-center">
+      <span className="relative flex size-[88px] items-center justify-center">
+        <span aria-hidden className="bg-spotlight-tile absolute inset-0 rounded-full" />
+        <span aria-hidden className="bg-brand-150 absolute inset-[14px] rounded-full" />
+        <Sparkles aria-hidden strokeWidth={1.75} className="text-brand-700 relative size-9" />
+        {/* Little twinkles around the badge. */}
+        <span
+          aria-hidden
+          className="bg-accent-400 absolute top-1 right-0 size-2.5 rounded-full motion-safe:animate-pulse"
+        />
+        <span
+          aria-hidden
+          className="bg-brand-450 absolute bottom-2 -left-1 size-2 rounded-full [animation-delay:600ms] motion-safe:animate-pulse"
+        />
+      </span>
+
+      <h2 className="m-0 mt-5 text-[22px] leading-[1.3] font-semibold text-neutral-900">Concept card coming soon</h2>
+    </SpotlightFrame>
+  );
 }
 
 type StepKey = 'try-it' | 'why-it-matters' | 'quick-check';
@@ -67,34 +153,8 @@ export function ConceptSpotlightCard({ card }: { card: ConceptCard }) {
   };
 
   return (
-    <section
-      aria-label="Concept spotlight"
-      className="border-brand-175 bg-surface relative flex w-full flex-col gap-4 overflow-hidden rounded-[24px] border px-6 pt-[22px] pb-6"
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- decorative glow stretched over the card's top */}
-      <img
-        src={`${ASSETS}/glow.svg`}
-        alt=""
-        aria-hidden
-        className="pointer-events-none absolute top-[-1px] left-[-1px] h-[620px] w-[calc(100%+2px)] max-w-none"
-      />
-
-      {/* Phones (Figma Web + Responsive M · 01.3–01.6): the tag on its own line under the title row. */}
-      <header className="relative flex w-full flex-wrap items-center gap-x-2.5 gap-y-3">
-        <span className="bg-spotlight-tile flex size-8 shrink-0 items-center justify-center rounded-[10px]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static icon */}
-          <img src={`${ASSETS}/bulb.svg`} alt="" aria-hidden width={18} height={18} className="size-[18px]" />
-        </span>
-        <h2 className="text-brand-700 m-0 shrink-0 text-[14px] leading-[1.5] font-semibold">Concept spotlight</h2>
-        <span className="hidden min-w-0 flex-1 sm:block" />
-        {card.tag && (
-          <span className="flex w-full min-w-0 sm:w-auto">
-            <span className="bg-accent-50 text-accent-400 flex h-[26px] max-w-full min-w-0 items-center truncate rounded-[8px] px-2.5 text-[12px] leading-[1.5] font-semibold">
-              {card.tag}
-            </span>
-          </span>
-        )}
-      </header>
+    <SpotlightFrame>
+      <SpotlightHeader tag={card.tag} />
 
       <div className="relative flex w-full flex-col gap-2">
         <div className="flex w-full gap-1.5" aria-hidden>
@@ -124,41 +184,45 @@ export function ConceptSpotlightCard({ card }: { card: ConceptCard }) {
         )}
       </div>
 
-      <div className="relative flex w-full items-center gap-2.5">
-        {!first && (
-          <button
-            type="button"
-            onClick={() => setIndex((value) => value - 1)}
-            className="border-spotlight-tile flex h-11 shrink-0 items-center gap-2 rounded-[14px] border bg-transparent px-4 text-[14px] leading-[1.2] font-medium text-neutral-900"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- static icon (the design flips its arrow) */}
-            <img
-              src={`${ASSETS}/arrow-back.svg`}
-              alt=""
-              aria-hidden
-              width={16}
-              height={16}
-              className="size-4 -scale-x-100"
-            />
-            Back
-          </button>
-        )}
-        {!first && <span className="hidden min-w-0 flex-1 sm:block" />}
-        <button
-          type="button"
-          onClick={() => setIndex((value) => value + 1)}
-          disabled={last}
-          className={cx(
-            'bg-brand-700 text-on-brand flex h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-5 text-[14px] leading-[1.2] font-semibold disabled:cursor-not-allowed disabled:opacity-50',
-            first ? 'w-full' : 'max-sm:flex-1',
+      {/* Back from step 2 on; Next until the last step (none there). A one-step card has neither. */}
+      {(!first || !last) && (
+        <div className="relative flex w-full items-center gap-2.5">
+          {!first && (
+            <button
+              type="button"
+              onClick={() => setIndex((value) => value - 1)}
+              className="border-spotlight-tile flex h-11 shrink-0 items-center gap-2 rounded-[14px] border bg-transparent px-4 text-[14px] leading-[1.2] font-medium text-neutral-900"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- static icon (the design flips its arrow) */}
+              <img
+                src={`${ASSETS}/arrow-back.svg`}
+                alt=""
+                aria-hidden
+                width={16}
+                height={16}
+                className="size-4 -scale-x-100"
+              />
+              Back
+            </button>
           )}
-        >
-          Next
-          {/* eslint-disable-next-line @next/next/no-img-element -- static icon */}
-          <img src={`${ASSETS}/arrow-right.svg`} alt="" aria-hidden width={16} height={16} className="size-4" />
-        </button>
-      </div>
-    </section>
+          {!first && !last && <span className="hidden min-w-0 flex-1 sm:block" />}
+          {!last && (
+            <button
+              type="button"
+              onClick={() => setIndex((value) => value + 1)}
+              className={cx(
+                'bg-brand-700 text-on-brand flex h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-5 text-[14px] leading-[1.2] font-semibold',
+                first ? 'w-full' : 'max-sm:flex-1',
+              )}
+            >
+              Next
+              {/* eslint-disable-next-line @next/next/no-img-element -- static icon */}
+              <img src={`${ASSETS}/arrow-right.svg`} alt="" aria-hidden width={16} height={16} className="size-4" />
+            </button>
+          )}
+        </div>
+      )}
+    </SpotlightFrame>
   );
 }
 

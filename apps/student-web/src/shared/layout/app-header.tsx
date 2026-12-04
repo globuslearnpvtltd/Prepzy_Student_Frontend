@@ -50,7 +50,7 @@ function Logo({
   }
   return (
     <Link
-      href={exam ? routes.dashboard(exam.slug) : routes.referenceBooks()}
+      href={exam ? routes.dashboard(exam.slug) : routes.home()}
       aria-label="Prepzy home"
       className={linkClass}
     >
@@ -195,7 +195,8 @@ export function AppHeader({
   navigation = true,
 }: {
   exam: ExamConfig | null;
-  category: ExamCategory;
+  /** The exam's category; null on pages without an exam (no exam owned yet). */
+  category: ExamCategory | null;
   /** false: the page has no section navigation (account pages), so there's no drawer button. */
   navigation?: boolean;
 }) {

@@ -15,7 +15,7 @@ import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
 import { formatPhone, resetMenuDot } from './account-menu';
 import { remainingPercent, resolveDailyPractice } from './competitive-navigation';
-import { AccountFrame, AppChrome, ExamFrame, ReferenceFrame } from './exam-shell';
+import { AccountFrame, AppChrome, ExamFrame } from './exam-shell';
 import { LimitDialog } from './limit-dialog';
 import { useMobileNav } from './mobile-nav-store';
 import { SectionPlaceholder } from './section-placeholder';
@@ -824,20 +824,7 @@ describe('shell API', () => {
   });
 });
 
-describe('reference frame and placeholders', () => {
-  it('renders reference pages with the reference theme and header', async () => {
-    server.use(purchased(['cbse', 'CBSE']), account);
-    navigation.pathname = '/reference-books';
-    const { container } = renderWithProviders(
-      <ReferenceFrame>
-        <p>Books</p>
-      </ReferenceFrame>,
-    );
-    expect(container.querySelector('[data-theme="reference"]')).not.toBeNull();
-    expect(screen.queryByRole('navigation', { name: 'Header' })).not.toBeInTheDocument();
-    expect((await screen.findAllByRole('button', { name: 'My goals: Reference Books' })).length).toBeGreaterThan(0);
-  });
-
+describe('placeholders', () => {
   it('explains that a section is being moved', () => {
     renderWithProviders(
       <SectionPlaceholder title="Notes" action={{ label: 'Open available tests', href: '/neet/tests' }} />,
@@ -1063,7 +1050,7 @@ describe('Prepzy Advantage shell', () => {
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Home', '/prepzy-advantage/dashboard'],
       ['Books', '/prepzy-advantage/my-books'],
-      ['Socrates', '/prepzy-advantage/ask-socrates'],
+      ['Socrates', '/prepzy-advantage/doubt-solver'],
       ['Progress', '/prepzy-advantage/progress'],
     ]);
     expect(links[0]).toHaveAttribute('aria-current', 'page');

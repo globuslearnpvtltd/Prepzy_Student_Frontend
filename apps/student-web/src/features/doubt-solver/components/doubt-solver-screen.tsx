@@ -169,7 +169,13 @@ export function DoubtSolverScreen() {
           onNewProblem={newProblem}
           onHistory={() => setHistoryOpen(true)}
         />
-        <SolverChat key={chatKey} onAskNew={askNew} onAskAtlas={guard('atlas_chat', () => router.push(routes.atlas(exam.slug)))} />
+        {/* <SolverChat key={chatKey} onAskNew={askNew} onAskAtlas={guard('atlas_chat', () => router.push(routes.atlas(exam.slug)))} /> */}
+        <SolverChat
+          key={chatKey}
+          onAskNew={askNew}
+          // Prepzy Advantage has no Atlas.
+          onAskAtlas={exam.category === 'prepzy-advantage' ? undefined : () => router.push(routes.atlas(exam.slug))}
+        />
         {historyDrawer}
         {leaving && (
           <div

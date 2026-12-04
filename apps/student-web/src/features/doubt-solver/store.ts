@@ -48,7 +48,13 @@ export const useSolver = create<SolverState>()(
           subject: subject === undefined ? state.subject : subject,
           className: className === undefined ? state.className : className,
         })),
-      resume: (chatId, problem, subject) => set((state) => ({ chatId, problem, subject: subject ?? state.subject, book: subject && subject.id !== state.subject?.id ? null : state.book })),
+      resume: (chatId, problem, subject) =>
+        set((state) => ({
+          chatId,
+          problem,
+          subject: subject ?? state.subject,
+          book: subject && subject.id !== state.subject?.id ? null : state.book,
+        })),
       setChatId: (chatId) => set({ chatId }),
       clearProblem: () => set({ problem: null, chatId: null }),
       reset: () => set({ subject: null, book: null, problem: null, chatId: null }),

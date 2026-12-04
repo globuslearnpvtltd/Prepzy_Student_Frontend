@@ -42,21 +42,41 @@ const boardPlans = [
 ];
 
 const variants = [
-  { variant_id: 'c12', class_id: 12, class_title: 'CLASS 12', stream_id: null, stream_name: null, target_year: null, has_combo: false, plans: boardPlans },
+  {
+    variant_id: 'c12',
+    class_id: 12,
+    class_title: 'CLASS 12',
+    stream_id: null,
+    stream_name: null,
+    target_year: null,
+    has_combo: false,
+    plans: boardPlans,
+  },
 ];
 
 const common = [
-  http.get(billingUrl(cbse, '/catalog'), () => billingOk({ exam: { exam_id: cbse.examId, exam_key: 'cbse', title: 'CBSE', exam_date: null }, variants })),
-  http.get(billingUrl(neet, '/catalog'), () => billingOk({ exam: { exam_id: neet.examId, exam_key: 'neet-ug', title: 'NEET', exam_date: null }, variants: [] })),
-  http.get(billingUrl(cbse, '/feature-limits'), () => billingOk({ features: [{ id: 1, feature_name: 'Quiz', free_limit: 2, premium_limit: null }] })),
-  http.get(billingUrl(cbse, '/coupons'), () => billingOk({ coupons: [{ coupon_code: 'SAVE10', description: '10% off', discount: 10, expiry: '2099-01-01' }] })),
+  http.get(billingUrl(cbse, '/catalog'), () =>
+    billingOk({ exam: { exam_id: cbse.examId, exam_key: 'cbse', title: 'CBSE', exam_date: null }, variants }),
+  ),
+  http.get(billingUrl(neet, '/catalog'), () =>
+    billingOk({ exam: { exam_id: neet.examId, exam_key: 'neet-ug', title: 'NEET', exam_date: null }, variants: [] }),
+  ),
+  http.get(billingUrl(cbse, '/feature-limits'), () =>
+    billingOk({ features: [{ id: 1, feature_name: 'Quiz', free_limit: 2, premium_limit: null }] }),
+  ),
+  http.get(billingUrl(cbse, '/coupons'), () =>
+    billingOk({ coupons: [{ coupon_code: 'SAVE10', description: '10% off', discount: 10, expiry: '2099-01-01' }] }),
+  ),
   http.post(billingUrl(cbse, '/quote'), async ({ request }) => {
     const { price_id, coupon_code } = (await request.json()) as { price_id: number; coupon_code?: string };
-    if (coupon_code && coupon_code !== 'SAVE10') return billingError(400, 'INVALID_COUPON', 'Coupon expired', { reason: 'expired' });
+    if (coupon_code && coupon_code !== 'SAVE10')
+      return billingError(400, 'INVALID_COUPON', 'Coupon expired', { reason: 'expired' });
     const price = boardPlans.find((p) => p.price_id === price_id)?.price ?? 0;
     return billingOk(quoteData(price_id, price, coupon_code ? 10 : 0, coupon_code ?? null));
   }),
-  http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: { account_id: 1, first_name: 'Ravi', phone: '+919876543210' } })),
+  http.get(`${API}/api/v4/student/account`, () =>
+    HttpResponse.json({ success: true, data: { account_id: 1, first_name: 'Ravi', phone: '+919876543210' } }),
+  ),
 ];
 
 describe('plan normalisers', () => {
@@ -71,12 +91,20 @@ describe('plan normalisers', () => {
   });
 
   it('names plans from display_name, and marks the current plan', () => {
-    const [plan] = toPlans([apiPlan({ is_active_plan: 1, display_name: 'Topper NEET-UG + CBSE Monthly', tier: 'monthly' })], {}, NOW);
-    expect(plan).toMatchObject({ name: 'Topper NEET-UG + CBSE Monthly', tier: 'monthly', badge: { label: 'Current plan' } });
+    const [plan] = toPlans(
+      [apiPlan({ is_active_plan: 1, display_name: 'Topper NEET-UG + CBSE Monthly', tier: 'monthly' })],
+      {},
+      NOW,
+    );
+    expect(plan).toMatchObject({
+      name: 'Topper NEET-UG + CBSE Monthly',
+      tier: 'monthly',
+      badge: { label: 'Current plan' },
+    });
     expect(durationLabel(18)).toBe('1 Year 6 Months');
   });
 
-  it('groups a target-year catalog by the variants\' target_year (never by plan title)', () => {
+  it("groups a target-year catalog by the variants' target_year (never by plan title)", () => {
     const variant = (target_year: number, has_combo: boolean) => ({
       variant_id: `v${target_year}`,
       class_id: 20,
@@ -98,7 +126,9 @@ describe('plan normalisers', () => {
   it('builds comparison rows from feature limits (free vs premium), with no exam-specific rows', () => {
     const plans = toPlans(boardPlans, {}, NOW);
     const sections = buildSections(plans, [{ name: 'quiz', label: null, unit: null, free: 2, premium: null }]);
-    expect(sections).toEqual([{ title: 'Practice & assessments', rows: [{ label: 'quiz', values: ['2 / day', 'Unlimited', 'Unlimited'] }] }]);
+    expect(sections).toEqual([
+      { title: 'Practice & assessments', rows: [{ label: 'quiz', values: ['2 / day', 'Unlimited', 'Unlimited'] }] },
+    ]);
     expect(buildSections(plans, [])).toEqual([]);
   });
 
@@ -141,7 +171,9 @@ describe('plan normalisers', () => {
       isFree: true,
       courses: [],
     });
-    expect(toPurchase(purchaseDto({ has_pending_plan: true, pending_start_date: '2026-01-01', status: 'ACTIVE' }))).toMatchObject({
+    expect(
+      toPurchase(purchaseDto({ has_pending_plan: true, pending_start_date: '2026-01-01', status: 'ACTIVE' })),
+    ).toMatchObject({
       purchaseId: 100,
       status: 'active',
       hasPendingPlan: true,
@@ -194,7 +226,10 @@ describe('checkout', () => {
       ...common,
       http.post(billingUrl(cbse, '/orders'), async ({ request }) => {
         order = await request.json();
-        return billingOk({ order_id: 'order_1', status: 'created', amount_paise: 58882, currency: 'INR', key_id: null }, 201);
+        return billingOk(
+          { order_id: 'order_1', status: 'created', amount_paise: 58882, currency: 'INR', key_id: null },
+          201,
+        );
       }),
       http.post(billingUrl(cbse, '/orders/order_1/verify'), async ({ request }) => {
         verified = await request.json();
@@ -220,7 +255,10 @@ describe('checkout', () => {
       ...common,
       http.post(billingUrl(cbse, '/orders'), () => {
         orders += 1;
-        return billingOk({ order_id: `order_${orders}`, status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'rzp_k' }, 201);
+        return billingOk(
+          { order_id: `order_${orders}`, status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'rzp_k' },
+          201,
+        );
       }),
       http.post(billingUrl(cbse, '/orders/:id/fail'), async ({ request, params }) => {
         failures.push({ id: params.id, ...((await request.json()) as object) });
@@ -239,10 +277,12 @@ describe('checkout', () => {
     failedHandler!({ error: { description: 'Card declined' } });
     expect(await screen.findByText("Payment didn't go through")).toBeInTheDocument();
     expect(screen.getByText('Card declined')).toBeInTheDocument();
-    await waitFor(() => expect(failures).toEqual([
-      { id: 'order_1', reason: 'Payment cancelled by the student' },
-      { id: 'order_2', reason: 'Card declined' },
-    ]));
+    await waitFor(() =>
+      expect(failures).toEqual([
+        { id: 'order_1', reason: 'Payment cancelled by the student' },
+        { id: 'order_2', reason: 'Card declined' },
+      ]),
+    );
   });
 
   it('activates a free plan without Razorpay', async () => {
@@ -262,7 +302,10 @@ describe('checkout', () => {
   });
 
   it('shows the server message when the order is refused (409 PLAN_ALREADY_ACTIVE)', async () => {
-    server.use(...common, http.post(billingUrl(cbse, '/orders'), () => billingError(409, 'PLAN_ALREADY_ACTIVE', 'Plan already active')));
+    server.use(
+      ...common,
+      http.post(billingUrl(cbse, '/orders'), () => billingError(409, 'PLAN_ALREADY_ACTIVE', 'Plan already active')),
+    );
     await openReview(/^Topper CBSE Monthly$/);
     await userEvent.click((await screen.findAllByRole('button', { name: /Pay ₹588.82/ }))[0]!);
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Plan already active');
@@ -288,8 +331,12 @@ describe('welcome', () => {
     let applied: unknown = null;
     server.use(
       ...base,
-      http.get(`${API}/api/v4/referral/status`, () => HttpResponse.json({ success: true, data: { alreadyReferred: false } })),
-      http.post(`${API}/api/v4/referral/validate`, () => HttpResponse.json({ success: true, data: { valid: true, referrerName: 'Asha', joiningCredit: 50 } })),
+      http.get(`${API}/api/v4/referral/status`, () =>
+        HttpResponse.json({ success: true, data: { alreadyReferred: false } }),
+      ),
+      http.post(`${API}/api/v4/referral/validate`, () =>
+        HttpResponse.json({ success: true, data: { valid: true, referrerName: 'Asha', joiningCredit: 50 } }),
+      ),
       http.post(`${API}/api/v4/referral/apply`, async ({ request }) => {
         applied = await request.json();
         return HttpResponse.json({ success: true, data: { joiningCredit: 50 } });
@@ -330,7 +377,10 @@ describe('welcome', () => {
 
   it('sends a returning student straight to the dashboard', async () => {
     localStorage.setItem('first_visit_pre_dashboard', 'true');
-    server.use(...base, http.get(`${API}/api/v4/referral/status`, () => HttpResponse.json({ success: true, data: {} })));
+    server.use(
+      ...base,
+      http.get(`${API}/api/v4/referral/status`, () => HttpResponse.json({ success: true, data: {} })),
+    );
     renderWithProviders(<Welcome />);
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/neet/dashboard'));
   });
@@ -351,7 +401,9 @@ describe('plan pages', () => {
     window.scrollTo = vi.fn();
     server.use(
       ...common,
-      http.post(billingUrl(cbse, '/orders'), () => billingOk({ order_id: 'o3', status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'k' }, 201)),
+      http.post(billingUrl(cbse, '/orders'), () =>
+        billingOk({ order_id: 'o3', status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'k' }, 201),
+      ),
       http.post(billingUrl(cbse, '/orders/o3/verify'), () => {
         verifyCalls += 1;
         return billingOk({ order_id: 'o3', status: 'pending' }, 202);

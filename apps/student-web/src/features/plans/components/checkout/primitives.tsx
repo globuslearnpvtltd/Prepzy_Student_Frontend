@@ -22,7 +22,9 @@ const cardSkin = (active: boolean, disabled = false) =>
 const iconTile = (active: boolean) =>
   cx(
     'flex shrink-0 items-center justify-center rounded-[10px]',
-    active ? 'bg-surface text-plan-violet shadow-[0_0_0_1px_var(--color-plan-line-strong)]' : 'bg-plan-tile text-plan-muted',
+    active
+      ? 'bg-surface text-plan-violet shadow-[0_0_0_1px_var(--color-plan-line-strong)]'
+      : 'bg-plan-tile text-plan-muted',
   );
 
 export function BackButton({ onClick }: { onClick: () => void }) {
@@ -109,7 +111,10 @@ export function Switch({ checked, label, onChange }: { checked: boolean; label: 
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={cx('relative h-[22px] w-10 shrink-0 rounded-full transition', checked ? 'bg-plan-violet' : 'bg-plan-divider')}
+      className={cx(
+        'relative h-[22px] w-10 shrink-0 rounded-full transition',
+        checked ? 'bg-plan-violet' : 'bg-plan-divider',
+      )}
     >
       <span
         className={cx(
@@ -181,8 +186,12 @@ export function MobileActionBar({
             {amount !== 0 ? ' · incl. GST' : ''}
           </p>
           <p className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-plan-deep text-[22px] leading-none font-bold">{amount === null ? '…' : amount > 0 ? formatAmount(amount) : 'Free'}</span>
-            {strikeAmount ? <span className="text-plan-strike text-[13px] line-through">{formatInr(strikeAmount)}</span> : null}
+            <span className="text-plan-deep text-[22px] leading-none font-bold">
+              {amount === null ? '…' : amount > 0 ? formatAmount(amount) : 'Free'}
+            </span>
+            {strikeAmount ? (
+              <span className="text-plan-strike text-[13px] line-through">{formatInr(strikeAmount)}</span>
+            ) : null}
           </p>
         </div>
         <button
@@ -261,7 +270,12 @@ export function PlanCard({
               </span>
             )
           )}
-          <h3 className={cx('mt-2.5 text-[17px] leading-tight font-bold md:text-lg', active ? 'text-on-brand' : 'text-plan-ink')}>
+          <h3
+            className={cx(
+              'mt-2.5 text-[17px] leading-tight font-bold md:text-lg',
+              active ? 'text-on-brand' : 'text-plan-ink',
+            )}
+          >
             {plan.name}
           </h3>
           <p className={cx('mt-1.5 text-[12px]', active ? 'text-on-brand/70' : 'text-plan-muted')}>
@@ -269,7 +283,12 @@ export function PlanCard({
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <p className={cx('text-[24px] leading-none font-extrabold md:text-[26px]', active ? 'text-plan-gold' : 'text-plan-violet-deep')}>
+          <p
+            className={cx(
+              'text-[24px] leading-none font-extrabold md:text-[26px]',
+              active ? 'text-plan-gold' : 'text-plan-violet-deep',
+            )}
+          >
             {formatInr(plan.price)}
           </p>
           {plan.mrp ? (
@@ -286,7 +305,7 @@ export function PlanCard({
             <span
               className={cx(
                 'mt-2 inline-flex items-center gap-1 rounded-full px-[9px] py-1 text-[11px] font-bold',
-                active ? 'bg-neutral-950/25 text-plan-gold' : 'bg-plan-chip text-plan-violet',
+                active ? 'text-plan-gold bg-neutral-950/25' : 'bg-plan-chip text-plan-violet',
               )}
             >
               <Zap aria-hidden size={11} strokeWidth={2.6} className="shrink-0" />

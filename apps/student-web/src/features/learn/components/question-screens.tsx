@@ -62,7 +62,10 @@ export function filterQuestions(questions: ChapterQuestion[], filter: FilterKey,
   const types = FILTERS.find((f) => f.key === filter)?.types ?? [];
   return questions
     .map((question, index) => ({ question, index }))
-    .filter(({ question }) => (filter === 'all' || types.includes(question.type)) && (year === 'all' || question.year === year));
+    .filter(
+      ({ question }) =>
+        (filter === 'all' || types.includes(question.type)) && (year === 'all' || question.year === year),
+    );
 }
 
 const html = 'text-learn-ink [&_p]:m-0';
@@ -95,11 +98,20 @@ export function QuestionCard({
   return (
     <article className="border-learn-line bg-surface flex w-full flex-col gap-2.5 rounded-lg border p-3.5 md:p-4">
       <header className="flex items-center justify-between gap-2">
-        <span className={cx('text-brand text-[10px] leading-[14px] font-semibold', showMarks && 'tracking-[0.3px] uppercase')}>
+        <span
+          className={cx(
+            'text-brand text-[10px] leading-[14px] font-semibold',
+            showMarks && 'tracking-[0.3px] uppercase',
+          )}
+        >
           Q{index + 1} · {questionTypeLabel(question.type)}
           {showMarks && question.marks > 0 && ` · ${question.marks} ${question.marks === 1 ? 'mark' : 'marks'}`}
         </span>
-        {question.year && <span className="text-learn-muted shrink-0 text-[10px] leading-[14px] font-semibold">CBSE {question.year}</span>}
+        {question.year && (
+          <span className="text-learn-muted shrink-0 text-[10px] leading-[14px] font-semibold">
+            CBSE {question.year}
+          </span>
+        )}
         {question.difficulty && (
           <span className="text-learn-muted flex shrink-0 items-center gap-1.5 text-[10px] leading-[14px] font-medium">
             {titleCase(question.difficulty)}
@@ -122,7 +134,11 @@ export function QuestionCard({
       <RichText html={question.html} className={cx('text-[13.5px] leading-5', html)} />
       {question.image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={question.image} alt="Question illustration" className="border-learn-line max-h-64 max-w-md rounded-[10px] border object-contain" />
+        <img
+          src={question.image}
+          alt="Question illustration"
+          className="border-learn-line max-h-64 max-w-md rounded-[10px] border object-contain"
+        />
       )}
 
       {isMcq && (
@@ -132,16 +148,31 @@ export function QuestionCard({
             return (
               <li
                 key={option.id}
-                className={cx('flex items-start gap-2.5 rounded-sm border px-2 py-1', correct ? 'bg-learn-ok-soft border-learn-ok-line' : 'border-learn-line-strong')}
+                className={cx(
+                  'flex items-start gap-2.5 rounded-sm border px-2 py-1',
+                  correct ? 'bg-learn-ok-soft border-learn-ok-line' : 'border-learn-line-strong',
+                )}
               >
-                <span className={cx('shrink-0 text-[13px] leading-5 font-medium', correct ? 'text-learn-ok' : 'text-learn-muted')}>
+                <span
+                  className={cx(
+                    'shrink-0 text-[13px] leading-5 font-medium',
+                    correct ? 'text-learn-ok' : 'text-learn-muted',
+                  )}
+                >
                   ({OPTION_LETTERS[i] ?? i + 1})
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <RichText html={option.html} className={cx('text-[13.5px] leading-5', correct ? 'text-learn-ok font-medium [&_p]:m-0' : html)} />
+                  <RichText
+                    html={option.html}
+                    className={cx('text-[13.5px] leading-5', correct ? 'text-learn-ok font-medium [&_p]:m-0' : html)}
+                  />
                   {option.image && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={option.image} alt="Option illustration" className="max-w-[200px] rounded-sm object-contain" />
+                    <img
+                      src={option.image}
+                      alt="Option illustration"
+                      className="max-w-[200px] rounded-sm object-contain"
+                    />
                   )}
                 </span>
                 {correct && <Check aria-label="Correct answer" className="text-learn-ok mt-0.5 size-4 shrink-0" />}
@@ -168,7 +199,11 @@ export function QuestionCard({
               </span>
               {sub.image && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={sub.image} alt="Sub-question illustration" className="border-learn-line max-w-sm rounded-sm border object-contain" />
+                <img
+                  src={sub.image}
+                  alt="Sub-question illustration"
+                  className="border-learn-line max-w-sm rounded-sm border object-contain"
+                />
               )}
             </li>
           ))}
@@ -190,7 +225,11 @@ export function QuestionCard({
                     {sub.answerHtml && <RichText html={sub.answerHtml} className={cx('text-[13px] leading-5', html)} />}
                     {sub.answerImage && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={sub.answerImage} alt="Answer illustration" className="max-w-sm rounded-sm object-contain" />
+                      <img
+                        src={sub.answerImage}
+                        alt="Answer illustration"
+                        className="max-w-sm rounded-sm object-contain"
+                      />
                     )}
                   </span>
                 </div>
@@ -198,7 +237,11 @@ export function QuestionCard({
             )}
           {question.answerImage && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={question.answerImage} alt="Solution illustration" className="max-w-md rounded-sm object-contain" />
+            <img
+              src={question.answerImage}
+              alt="Solution illustration"
+              className="max-w-md rounded-sm object-contain"
+            />
           )}
         </div>
       )}
@@ -231,7 +274,13 @@ export function QuestionCard({
           }
           className="bg-brand-75 hover:bg-brand-100 text-brand flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-[12px] leading-[18px] font-semibold"
         >
-          <Image src={SOCRATES} alt="" width={22} height={22} className="bg-surface size-[22px] rounded-full object-cover" />
+          <Image
+            src={SOCRATES}
+            alt=""
+            width={22}
+            height={22}
+            className="bg-surface size-[22px] rounded-full object-cover"
+          />
           Solve step by step
         </button>
       </footer>
@@ -250,7 +299,13 @@ export function QuestionSkeletons() {
 }
 
 /** Two balanced columns on desktop (as the previous app laid out cards), one on mobile. */
-function QuestionGrid({ items, render }: { items: { question: ChapterQuestion; index: number }[]; render: (item: { question: ChapterQuestion; index: number }) => React.ReactNode }) {
+function QuestionGrid({
+  items,
+  render,
+}: {
+  items: { question: ChapterQuestion; index: number }[];
+  render: (item: { question: ChapterQuestion; index: number }) => React.ReactNode;
+}) {
   return (
     <>
       <div className="flex flex-col gap-3 md:hidden">{items.map(render)}</div>
@@ -262,9 +317,21 @@ function QuestionGrid({ items, render }: { items: { question: ChapterQuestion; i
   );
 }
 
-function FilterChips({ filters, value, onChange }: { filters: typeof FILTERS; value: FilterKey; onChange: (key: FilterKey) => void }) {
+function FilterChips({
+  filters,
+  value,
+  onChange,
+}: {
+  filters: typeof FILTERS;
+  value: FilterKey;
+  onChange: (key: FilterKey) => void;
+}) {
   return (
-    <div role="group" aria-label="Question type" className="bg-learn-chip inline-flex items-center gap-0.5 rounded-full p-1">
+    <div
+      role="group"
+      aria-label="Question type"
+      className="bg-learn-chip inline-flex items-center gap-0.5 rounded-full p-1"
+    >
       {filters.map((f) => (
         <button
           key={f.key}
@@ -273,7 +340,9 @@ function FilterChips({ filters, value, onChange }: { filters: typeof FILTERS; va
           onClick={() => onChange(f.key)}
           className={cx(
             'rounded-full px-3.5 py-1.5 text-[12px] leading-[18px] whitespace-nowrap transition-colors',
-            value === f.key ? 'bg-surface text-learn-ink font-semibold shadow-sm' : 'text-learn-muted hover:text-learn-ink font-medium',
+            value === f.key
+              ? 'bg-surface text-learn-ink font-semibold shadow-sm'
+              : 'text-learn-muted hover:text-learn-ink font-medium',
           )}
         >
           {f.label}
@@ -296,7 +365,9 @@ function ChapterCrumbs({ courseId, moduleId, current }: { courseId: string; modu
       crumbs={[
         { label: 'Learn', href: routes.learn(exam.slug) },
         ...(outline.data?.course ? [{ label: titleCase(outline.data.course.subjectName) }] : []),
-        ...(index >= 0 ? [{ label: `Ch ${index + 1}: ${formatTitle(chapters[index]!.title)}`, href: chapterHref }] : []),
+        ...(index >= 0
+          ? [{ label: `Ch ${index + 1}: ${formatTitle(chapters[index]!.title)}`, href: chapterHref }]
+          : []),
         { label: current },
       ]}
     />
@@ -338,7 +409,10 @@ export function ChapterPyqsScreen({ courseId, moduleId }: { courseId: string; mo
   const chapterTitle = outline?.chapters.find((c) => c.id === moduleId)?.title ?? '';
 
   const years = useMemo(
-    () => Array.from(new Set(questions.map((q) => q.year).filter((y): y is string => !!y))).sort((a, b) => Number(b) - Number(a)),
+    () =>
+      Array.from(new Set(questions.map((q) => q.year).filter((y): y is string => !!y))).sort(
+        (a, b) => Number(b) - Number(a),
+      ),
     [questions],
   );
   const range = useMemo(() => {
@@ -379,11 +453,15 @@ export function ChapterPyqsScreen({ courseId, moduleId }: { courseId: string; mo
         open={attemptsOpen}
         onOpenChange={setAttemptsOpen}
         canAttempt={questions.length > 0}
-        subtitle={[chapterTitle && formatTitle(chapterTitle), questions.length ? `${questions.length} questions` : ''].filter(Boolean).join(' · ')}
+        subtitle={[chapterTitle && formatTitle(chapterTitle), questions.length ? `${questions.length} questions` : '']
+          .filter(Boolean)
+          .join(' · ')}
       />
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h1 className="text-learn-ink text-[20px] leading-7 font-semibold md:text-[22px] md:leading-[30px]">Chapter PYQs</h1>
+          <h1 className="text-learn-ink text-[20px] leading-7 font-semibold md:text-[22px] md:leading-[30px]">
+            Chapter PYQs
+          </h1>
           <p className="text-learn-muted truncate text-[13px] leading-5 font-medium">
             Previous year board questions{range && ` · ${range}`}
           </p>
@@ -412,16 +490,25 @@ export function ChapterPyqsScreen({ courseId, moduleId }: { courseId: string; mo
       </div>
 
       {banner && (
-        <aside aria-label="Socrates" className="bg-learn-track flex w-full flex-col gap-3.5 rounded-lg px-3.5 py-3.5 md:flex-row md:items-center md:gap-4 md:px-[18px] md:py-3">
+        <aside
+          aria-label="Socrates"
+          className="bg-learn-track flex w-full flex-col gap-3.5 rounded-lg px-3.5 py-3.5 md:flex-row md:items-center md:gap-4 md:px-[18px] md:py-3"
+        >
           <div className="flex min-w-0 flex-1 items-start gap-3 md:items-center md:gap-4">
-            <Image src={SOCRATES} alt="" width={62} height={62} className="h-auto w-[52px] shrink-0 object-contain md:w-[62px]" />
+            <Image
+              src={SOCRATES}
+              alt=""
+              width={62}
+              height={62}
+              className="h-auto w-[52px] shrink-0 object-contain md:w-[62px]"
+            />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="text-ink text-[12px] leading-[19px] font-semibold md:text-[14px] md:leading-5">
                 Stuck on a question? Solve it step by step with Socrates.
               </p>
               <p className="text-foreground-muted text-[11px] leading-[18px] md:text-[12px]">
-                You ask him about the concepts to be applied or you tell him where you&apos;re stuck. He answers and helps you reach
-                the answer/solution one step at a time.
+                You ask him about the concepts to be applied or you tell him where you&apos;re stuck. He answers and
+                helps you reach the answer/solution one step at a time.
               </p>
             </div>
           </div>
@@ -433,22 +520,31 @@ export function ChapterPyqsScreen({ courseId, moduleId }: { courseId: string; mo
             <Play aria-hidden className="text-brand size-3" />
             <span className="text-brand">See how it works · 30 sec</span>
           </button>
-          <button type="button" onClick={() => setBanner(false)} aria-label="Close" className="text-learn-muted shrink-0 self-start p-1 md:self-center">
+          <button
+            type="button"
+            onClick={() => setBanner(false)}
+            aria-label="Close"
+            className="text-learn-muted shrink-0 self-start p-1 md:self-center"
+          >
             <X aria-hidden className="size-4" />
           </button>
         </aside>
       )}
       <Dialog open={videoOpen} onOpenChange={setVideoOpen}>
-        <DialogContent className="bg-neutral-950 max-w-[860px] gap-0 overflow-hidden p-0">
+        <DialogContent className="max-w-[860px] gap-0 overflow-hidden bg-neutral-950 p-0">
           <DialogTitle className="sr-only">How Socrates works</DialogTitle>
-          <DialogDescription className="sr-only">A 30 second demo of solving a question step by step.</DialogDescription>
+          <DialogDescription className="sr-only">
+            A 30 second demo of solving a question step by step.
+          </DialogDescription>
           <video src={HOW_IT_WORKS_VIDEO} controls autoPlay playsInline className="aspect-video w-full" />
         </DialogContent>
       </Dialog>
 
       {(filters.length > 1 || years.length > 1) && (
         <div className="flex w-full items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 overflow-x-auto">{filters.length > 1 && <FilterChips filters={filters} value={filter} onChange={setFilter} />}</div>
+          <div className="min-w-0 flex-1 overflow-x-auto">
+            {filters.length > 1 && <FilterChips filters={filters} value={filter} onChange={setFilter} />}
+          </div>
           {years.length > 1 && <div className="hidden md:block">{yearSelect}</div>}
         </div>
       )}
@@ -468,43 +564,125 @@ export function ChapterPyqsScreen({ courseId, moduleId }: { courseId: string; mo
           {questions.length ? 'No questions match these filters.' : 'No PYQs available yet.'}
         </p>
       ) : (
-        <QuestionGrid items={visible} render={({ question, index }) => <QuestionCard key={question.id} question={question} index={index} subjectName={subjectName} />} />
+        <QuestionGrid
+          items={visible}
+          render={({ question, index }) => (
+            <QuestionCard key={question.id} question={question} index={index} subjectName={subjectName} />
+          )}
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * A chapter's NCERT questions (with solutions) or previous-year questions as the CBSE question cards: type chips (and
+ * a year filter for PYQs), two columns on desktop, "View solution" and "Solve step by step". Used by the NCERT page
+ * and by the crash course's question tasks.
+ */
+export function ChapterQuestionsList({
+  moduleId,
+  source,
+  subjectName,
+}: {
+  moduleId: string;
+  source: 'ncert' | 'pyq';
+  subjectName: string | null;
+}) {
+  const ncert = source === 'ncert';
+  const query = useQuery({
+    queryKey: ncert ? learnKeys.ncert(moduleId) : learnKeys.pyqs(moduleId),
+    queryFn: () => (ncert ? learnApi.ncertQuestions(moduleId) : learnApi.chapterPyqs(moduleId)),
+  });
+  const [filter, setFilter] = useState<FilterKey>('all');
+  const [year, setYear] = useState('all');
+  const questions = useMemo(() => query.data ?? [], [query.data]);
+  const years = useMemo(
+    () =>
+      Array.from(new Set(questions.map((q) => q.year).filter((y): y is string => !!y))).sort(
+        (a, b) => Number(b) - Number(a),
+      ),
+    [questions],
+  );
+  if (query.isError)
+    return (
+      <SectionError
+        title={ncert ? 'Failed To Fetch NCERT Chapter Questions' : 'Failed To Fetch PYQs'}
+        error={query.error}
+      />
+    );
+  const filters = FILTERS.filter((f) => f.key === 'all' || questions.some((q) => f.types.includes(q.type)));
+  const visible = filterQuestions(questions, filter, year);
+  return (
+    <>
+      {(filters.length > 1 || years.length > 1) && (
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 overflow-x-auto">
+            {filters.length > 1 && <FilterChips filters={filters} value={filter} onChange={setFilter} />}
+          </div>
+          {years.length > 1 && (
+            <label className="shrink-0">
+              <span className="sr-only">Filter by year</span>
+              <select
+                value={year}
+                onChange={(event) => setYear(event.target.value)}
+                className="border-learn-line-strong bg-surface text-learn-ink rounded-full border py-[7px] pr-3 pl-3.5 text-[12px] leading-[18px] font-semibold"
+              >
+                <option value="all">All years</option>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {query.isPending ? (
+        <QuestionSkeletons />
+      ) : visible.length === 0 ? (
+        <p className="text-learn-muted w-full py-10 text-center text-[14px] font-medium">
+          {questions.length
+            ? 'No questions match these filters.'
+            : ncert
+              ? 'No NCERT questions available yet.'
+              : 'No PYQs available yet.'}
+        </p>
+      ) : (
+        <QuestionGrid
+          items={visible}
+          render={({ question, index }) => (
+            <QuestionCard
+              key={question.id}
+              question={question}
+              index={index}
+              showMarks={ncert}
+              withSolution={ncert}
+              subjectName={subjectName}
+            />
+          )}
+        />
+      )}
+    </>
   );
 }
 
 /** NCERT end-of-chapter questions with solutions. */
 export function NcertQuestionsScreen({ courseId, moduleId }: { courseId: string; moduleId: string }) {
   const subjectName = useCourseOutline(courseId).data?.course?.subjectName ?? null;
-  const query = useQuery({ queryKey: learnKeys.ncert(moduleId), queryFn: () => learnApi.ncertQuestions(moduleId) });
-  const [filter, setFilter] = useState<FilterKey>('all');
-  if (query.isError) return <SectionError title="Failed To Fetch NCERT Chapter Questions" error={query.error} />;
-  const questions = query.data ?? [];
-  const filters = FILTERS.filter((f) => f.key === 'all' || questions.some((q) => f.types.includes(q.type)));
-  const visible = filterQuestions(questions, filter);
   return (
     <div className="flex w-full flex-col gap-4 px-1 pt-4 pb-6 md:px-[22px] md:pb-[33px]">
       <ChapterCrumbs courseId={courseId} moduleId={moduleId} current="NCERT chapter questions" />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h1 className="text-learn-ink text-[20px] leading-7 font-semibold md:text-[22px] md:leading-[30px]">NCERT Chapter Questions</h1>
-        <p className="text-learn-muted truncate text-[13px] leading-5 font-medium">End of chapter questions from the NCERT textbook</p>
+        <h1 className="text-learn-ink text-[20px] leading-7 font-semibold md:text-[22px] md:leading-[30px]">
+          NCERT Chapter Questions
+        </h1>
+        <p className="text-learn-muted truncate text-[13px] leading-5 font-medium">
+          End of chapter questions from the NCERT textbook
+        </p>
       </div>
-      {filters.length > 1 && (
-        <div className="w-full overflow-x-auto">
-          <FilterChips filters={filters} value={filter} onChange={setFilter} />
-        </div>
-      )}
-      {query.isPending ? (
-        <QuestionSkeletons />
-      ) : visible.length === 0 ? (
-        <p className="text-learn-muted w-full py-10 text-center text-[14px] font-medium">No NCERT questions available yet.</p>
-      ) : (
-        <QuestionGrid
-          items={visible}
-          render={({ question, index }) => <QuestionCard key={question.id} question={question} index={index} showMarks withSolution subjectName={subjectName} />}
-        />
-      )}
+      <ChapterQuestionsList moduleId={moduleId} source="ncert" subjectName={subjectName} />
     </div>
   );
 }

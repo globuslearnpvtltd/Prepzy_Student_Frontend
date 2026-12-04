@@ -6,10 +6,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActivePlan } from '@/features/auth';
 import type { ExamConfig } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
-import { ApiError } from '@/shared/lib/errors';
+import { ApiError, userMessage } from '@/shared/lib/errors';
 import {
   buildSolvePayload,
+  shortSubject,
   solverApi,
+  type SolvePayload,
+  type SolverSubject,
   type BankTab,
   type ConceptCard,
   type SolverMessage,
@@ -62,6 +65,52 @@ export function useDoubtHistory(exam: ExamConfig, enabled: boolean) {
     queryFn: () => solverApi.history(exam, classId as number),
     enabled: enabled && classId !== null,
   });
+}
+
+/**
+ * Asking your own doubt (typed, a photo or handwriting): reads the photo, checks the question is about the subject,
+ * then hands it to `onSolve`. Used by the solver's Ask step.
+ */
+export function useAskDoubt(exam: ExamConfig, subject: SolverSubject | null, onSolve: (payload: SolvePayload) => void) {
+  const [busy, setBusy] = useState<null | 'reading' | 'checking'>(null);
+  const [error, setError] = useState<string | null>(null);
+  const subjectName = subject ? shortSubject(subject.title) : 'Subject';
+  const ask = async (text: string, image: File | null) => {
+    setError(null);
+    try {
+      let display = text;
+      let problem = text;
+      let images: string[] = [];
+      if (image) {
+        setBusy('reading');
+        const read = await solverApi.extractQuestion(exam, image);
+        if (!read.text && !text) {
+          setError("We couldn't read a question in that picture. Please try again or type it.");
+          return;
+        }
+        display = [read.text, text].filter(Boolean).join('\n');
+        problem = display;
+        const diagrams = read.diagrams.filter((d) => d.description);
+        if (diagrams.length)
+          problem += `\n\nDiagrams:\n${diagrams.map((d, i) => `Diagram ${i + 1}: ${d.description}`).join('\n')}`;
+        images = read.diagrams
+          .filter((d) => d.base64)
+          .map((d) => (d.base64.startsWith('data:') ? d.base64 : `data:image/png;base64,${d.base64}`));
+      }
+      setBusy('checking');
+      const valid = await solverApi.checkQuestion(exam, subject, problem);
+      if (!valid) {
+        setError(`This doesn't look like a valid ${subjectName} problem. Please edit the problem.`);
+        return;
+      }
+      onSolve({ problem, display, images });
+    } catch (cause) {
+      setError(userMessage(cause) || 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  return { ask, busy, error, subjectName };
 }
 
 /**

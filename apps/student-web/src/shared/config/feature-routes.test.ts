@@ -57,6 +57,17 @@ const NOT_ONE_FEATURE = new Set([
   '/cbse/profile/help',
   '/cbse/profile/parent',
   '/cbse/profile/request-account-delete',
+  // Crash course plan pages: each mixes videos, notes and tests (their tasks are locked one by one). /progress is also
+  // Prepzy Advantage's progress summary.
+  '/cbse/plan',
+  '/cbse/chapter/7',
+  '/cbse/sessions/7',
+  '/cbse/sessions/7/items/7',
+  '/cbse/sessions/7/done',
+  '/cbse/days/7/done',
+  '/cbse/catch-up',
+  '/cbse/chapter-tests',
+  '/cbse/progress',
 ]);
 
 describe('feature routes', () => {

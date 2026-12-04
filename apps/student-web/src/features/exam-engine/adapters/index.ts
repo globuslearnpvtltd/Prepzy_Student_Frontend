@@ -19,6 +19,14 @@ const ADAPTERS: Partial<Record<ExamCategory, Partial<Record<TestTypeKey, TestAda
     // Keyed by the course assessment (quiz / unit test) id.
     quiz: createBoardAdapter({ label: 'Quiz', testType: 'quiz' }),
   },
+  // Crash course: the board player for chapter tests (the unit test's assessment id), mock papers and PYQ papers.
+  'crash-course': {
+    quiz: createBoardAdapter({ label: 'Chapter test', testType: 'quiz' }),
+    mock: createBoardAdapter({ label: 'Board-style paper', testType: 'mock' }),
+    pyq: createBoardAdapter({ label: 'Previous year paper', testType: 'pyq' }),
+    // A question item of the plan (NCERT questions, chapter PYQs, revise lists), keyed by the item id.
+    practice: createBoardAdapter({ label: 'Practice', testType: 'practice' }),
+  },
   competitive: {
     mock: createCompetitiveAdapter({ label: 'Mock test', testType: 'mock', listType: 'mock' }),
     pyq: createCompetitiveAdapter({ label: 'Previous year paper', testType: 'pyq', listType: 'pyq' }),

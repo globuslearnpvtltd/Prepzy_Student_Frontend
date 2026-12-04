@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useMemo } from 'react';
 import { ActivityTracker } from '@/features/activity/ui';
 import { AtlasHost } from '@/features/assistant/ui';
+import { CrashChrome } from '@/features/crash-course/ui';
 import { rememberExam, usePurchasedExams } from '@/features/auth';
 import { FeatureRouteGate } from '@/features/feature-access/ui';
 import { ExamLanguageSync } from '@/features/language/ui';
@@ -62,6 +63,8 @@ export function ExamFrame({ design: config, children }: { design: ExamDesign; ch
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const exam = useExam();
   const pathname = usePathname();
+  // Crash course: its own header, sidebar, phone bar and the enrolment gate (features/crash-course).
+  if (exam.category === 'crash-course') return <CrashChrome>{children}</CrashChrome>;
   if (exam.category === 'competitive') {
     const chrome = competitiveChrome(pathname ?? '');
     return (
@@ -160,6 +163,8 @@ function AccessGate({ exam, children }: { exam: ExamConfig; children: React.Reac
   if (purchased.isError) {
     return <StatusScreen title="We couldn't load your account" description={userMessage(purchased.error)} />;
   }
+  // A crash course starts free from its own pages ("Start free" grants Basic), so having no plan of it yet is fine.
+  if (!owned && exam.category === 'crash-course') return <>{children}</>;
   // No plan for this exam (old bookmark, a link, the default route after login): say so and offer the purchase page
   // (previous app's upgrade block screen), plus the dashboard of an exam the student does own.
   if (!owned) return <NoPlanModal exam={exam} ownedExam={ownedExam} />;

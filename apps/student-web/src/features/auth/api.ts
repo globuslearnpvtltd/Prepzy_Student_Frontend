@@ -95,7 +95,11 @@ export const authApi = {
     const body = await apiClient.get<
       Envelope<{ classes: { class_id: number; title: string; stream_name?: string | null }[] }>
     >(`${learnApiBase(exam)}/classes`);
-    return unwrapData(body).classes.map((c) => ({ classId: c.class_id, title: c.title, streamName: c.stream_name ?? '' }));
+    return unwrapData(body).classes.map((c) => ({
+      classId: c.class_id,
+      title: c.title,
+      streamName: c.stream_name ?? '',
+    }));
   },
 
   /** What sign-up asks for this exam: a class, or a target year from the exam's plan lengths. */

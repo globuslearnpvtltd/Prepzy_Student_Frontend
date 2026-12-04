@@ -27,6 +27,7 @@ export const RESULT_LAYOUT: Record<ExamCategory, 'lecture' | 'chapter'> = {
   board: 'lecture',
   competitive: 'chapter',
   'prepzy-advantage': 'lecture',
+  'crash-course': 'lecture',
 };
 
 /** Every link the panel shows for a result, in order, with its page in the new app. */

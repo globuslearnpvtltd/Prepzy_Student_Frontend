@@ -83,7 +83,8 @@ export const routes = {
   diagnosticResult: (exam: string, assessmentId?: string | number) =>
     `/${exam}/diagnostic-result${assessmentId ? `?assessment_id=${assessmentId}` : ''}`,
   /** Review Solutions of a finished diagnostic (competitive exams only). */
-  diagnosticSolutions: (exam: string, assessmentId: string | number) => `/${exam}/diagnostic-solutions?assessment_id=${assessmentId}`,
+  diagnosticSolutions: (exam: string, assessmentId: string | number) =>
+    `/${exam}/diagnostic-solutions?assessment_id=${assessmentId}`,
   referAndEarn: section('refer-and-earn'),
   mockTests: section('mock-tests'),
   pyqLibrary: section('pyq-library'),
@@ -161,6 +162,25 @@ export const routes = {
     review?: boolean,
   ) =>
     `/${exam}/my-books/${courseId}/${chapterId}/practice${attemptId ? `?attempt=${attemptId}${review ? '&review=1' : ''}` : ''}`,
+
+  /* ---- crash course (category crash-course; features/crash-course) ---- */
+  /** The full plan (calendar and by subject). Today is the exam's dashboard. */
+  crashPlan: (exam: string) => `/${exam}/plan`,
+  /** A chapter of the plan: its four steps over several days. */
+  crashChapter: (exam: string, planChapterId: string | number) => `/${exam}/chapter/${planChapterId}`,
+  /** A session without a chapter page (papers, subject revision) or opened from a list. */
+  crashSession: (exam: string, sessionId: string | number) => `/${exam}/sessions/${sessionId}`,
+  /** One task (item) of a session: video, notes, questions. */
+  crashItem: (exam: string, sessionId: string | number, itemId: string | number) =>
+    `/${exam}/sessions/${sessionId}/items/${itemId}`,
+  /** "{Subject} done for today": after the last item of a session. */
+  crashSessionDone: (exam: string, sessionId: string | number) => `/${exam}/sessions/${sessionId}/done`,
+  /** "Day n done": after the last session of a day. */
+  crashDayDone: (exam: string, dayNumber: string | number) => `/${exam}/days/${dayNumber}/done`,
+  crashCatchUp: (exam: string) => `/${exam}/catch-up`,
+  crashChapterTests: (exam: string) => `/${exam}/chapter-tests`,
+  /** Marks covered, streak, tests and what the plan leaves out (the phone bar's "Stats"). */
+  crashProgress: (exam: string) => `/${exam}/progress`,
 } as const;
 
 export function isSectionKey(value: string): value is SectionKey {

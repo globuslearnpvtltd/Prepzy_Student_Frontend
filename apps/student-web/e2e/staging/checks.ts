@@ -36,6 +36,13 @@ export function mainPages(exam: ExamDesign): { name: string; path: string }[] {
       { name: 'Refer & Earn', path: routes.referAndEarn(exam.slug) },
       ...account,
     ],
+    // Crash course: its own sidebar (features/crash-course).
+    'crash-course': [
+      { name: 'Dashboard', path: routes.dashboard(exam.slug) },
+      { name: 'Full calendar', path: routes.crashPlan(exam.slug) },
+      { name: 'Catch up', path: routes.crashCatchUp(exam.slug) },
+      ...account,
+    ],
   };
   return pages[exam.category];
 }

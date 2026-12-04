@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 // import { toast } from 'sonner';
 import { FeatureDisabledScreen } from '@/features/feature-access/ui';
 import { notify } from '@/shared/ui/toast';
-import type { TestTypeKey } from '@/shared/config/exams';
+import { testPlayerLook, type TestTypeKey } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { PageSpinner, StatusScreen } from '@/shared/layout/status-screens';
@@ -15,13 +15,19 @@ import { isApiError, isFeatureRestricted, userMessage } from '@/shared/lib/error
 import type { TestAdapter } from '../adapters';
 import { countStatuses } from '../attempt';
 import { useAdapter, useCountdown, useExamAttempt, useExamSession, useTestContext } from '../hooks';
-import { AlreadySubmittedError, type ExamQuestion, type ExamSession, type SubmitSummary, type TestContext } from '../model';
+import {
+  AlreadySubmittedError,
+  type ExamQuestion,
+  type ExamSession,
+  type SubmitSummary,
+  type TestContext,
+} from '../model';
 import { testHome } from '../test-links';
 import { BoardPlayer } from './player-board';
 import { CompetitivePlayer } from './player-competitive';
 import { CompletedDialog, SubmitDialog, SubmittingScreen } from './submit-flow';
 
-/** Test player for every exam and test type; the layout follows the exam category. */
+/** Test player for every exam and test type; the layout follows the exam category (`testPlayerLook`). */
 export function ExamPlayer({ testType, setId }: { testType: TestTypeKey; setId: string }) {
   const exam = useExam();
   const router = useRouter();
@@ -47,7 +53,9 @@ export function ExamPlayer({ testType, setId }: { testType: TestTypeKey; setId: 
   if (contextError)
     return <StatusScreen title="We couldn't load your plan" description={userMessage(contextError)} action={back} />;
   if (!context)
-    return <StatusScreen title="No active plan" description="You need an active plan to take this test." action={back} />;
+    return (
+      <StatusScreen title="No active plan" description="You need an active plan to take this test." action={back} />
+    );
   if (session.error instanceof AlreadySubmittedError) return <PageSpinner label="Opening your result" />;
   // The institute switched this test type off (e.g. unit tests but not quizzes, which share the route).
   if (session.isError && isFeatureRestricted(session.error)) return <FeatureDisabledScreen />;
@@ -63,7 +71,11 @@ export function ExamPlayer({ testType, setId }: { testType: TestTypeKey; setId: 
   }
   if (!session.data || session.data.questions.length === 0) {
     return (
-      <StatusScreen title="No questions yet" description="This paper has no questions. Please try another one." action={back} />
+      <StatusScreen
+        title="No questions yet"
+        description="This paper has no questions. Please try another one."
+        action={back}
+      />
     );
   }
 
@@ -162,7 +174,11 @@ function PlayerScreen({
 
   return (
     <>
-      {context.exam.category === 'board' ? <BoardPlayer {...layout} /> : <CompetitivePlayer {...layout} />}
+      {testPlayerLook(context.exam.category) === 'board' ? (
+        <BoardPlayer {...layout} />
+      ) : (
+        <CompetitivePlayer {...layout} />
+      )}
       <SubmitDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

@@ -53,7 +53,9 @@ function Banner({ tone, children }: { tone: 'ok' | 'error' | 'info'; children: R
     >
       {tone === 'ok' && <Check aria-hidden className="text-plan-applied mt-1 size-3.5 shrink-0" strokeWidth={2.4} />}
       {tone === 'error' && (
-        <span className="bg-plan-alert text-on-brand mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full text-[12px] font-bold">!</span>
+        <span className="bg-plan-alert text-on-brand mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full text-[12px] font-bold">
+          !
+        </span>
       )}
       <p className="m-0 text-[13.5px] leading-[19px] font-semibold">{children}</p>
     </div>
@@ -93,7 +95,10 @@ function CodeInput({
         type="button"
         onClick={onApply}
         disabled={busy || applied || !value.trim()}
-        className={cx('text-on-brand shrink-0 rounded-md px-6 py-2.5 text-[14px] font-bold whitespace-nowrap disabled:opacity-50', applied ? 'bg-plan-applied' : 'bg-brand')}
+        className={cx(
+          'text-on-brand shrink-0 rounded-md px-6 py-2.5 text-[14px] font-bold whitespace-nowrap disabled:opacity-50',
+          applied ? 'bg-plan-applied' : 'bg-brand',
+        )}
       >
         {busy ? 'Applying...' : applied ? 'Applied' : 'Apply'}
       </button>
@@ -106,13 +111,26 @@ function LimitsDialog({ exam, onClose }: { exam: ExamConfig; onClose: () => void
   const limits = useQuery({ queryKey: planKeys.limits(exam), queryFn: () => plansApi.featureLimits(exam) });
   const cell = (value: number | null) => (value == null ? 'Unlimited' : String(value));
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="limits-title" className="bg-surface flex max-h-[70vh] w-full max-w-[600px] flex-col overflow-hidden rounded-xl shadow-lg">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/40 p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="limits-title"
+        className="bg-surface flex max-h-[70vh] w-full max-w-[600px] flex-col overflow-hidden rounded-xl shadow-lg"
+      >
         <div className="flex shrink-0 items-center justify-between px-6 py-4">
           <h3 id="limits-title" className="text-ink font-display m-0 text-xl leading-tight font-extrabold">
             View usage limits
           </h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="bg-plan-tab flex size-8 items-center justify-center rounded-full text-neutral-500">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="bg-plan-tab flex size-8 items-center justify-center rounded-full text-neutral-500"
+          >
             <X aria-hidden className="size-4" />
           </button>
         </div>
@@ -120,19 +138,35 @@ function LimitsDialog({ exam, onClose }: { exam: ExamConfig; onClose: () => void
           <div className="border-plan-table-line overflow-hidden rounded-lg border">
             <div className="bg-plan-table-head grid grid-cols-[1fr_80px_80px] items-center px-4 py-3">
               <span className="text-plan-table-label text-[9px] font-bold tracking-[0.12em] uppercase">Feature</span>
-              <span className="text-plan-table-label text-center text-[9px] font-bold tracking-[0.12em] uppercase">Basic</span>
-              <span className="text-plan-table-topper text-center text-[9px] font-bold tracking-[0.12em] uppercase">Topper</span>
+              <span className="text-plan-table-label text-center text-[9px] font-bold tracking-[0.12em] uppercase">
+                Basic
+              </span>
+              <span className="text-plan-table-topper text-center text-[9px] font-bold tracking-[0.12em] uppercase">
+                Topper
+              </span>
             </div>
             {(limits.isPending ? [] : (limits.data ?? [])).map((row) => (
-              <div key={row.name} className="border-plan-table-row grid grid-cols-[1fr_80px_80px] items-center border-t px-4 py-3">
-                <span className="text-plan-table-text font-display text-[12px] leading-[18px] font-medium">{row.name}</span>
-                <span className="text-plan-table-text font-display text-center text-[13px] font-semibold">{cell(row.free)}</span>
-                <span className="text-plan-table-topper font-display text-center text-[13px] font-bold">{cell(row.premium)}</span>
+              <div
+                key={row.name}
+                className="border-plan-table-row grid grid-cols-[1fr_80px_80px] items-center border-t px-4 py-3"
+              >
+                <span className="text-plan-table-text font-display text-[12px] leading-[18px] font-medium">
+                  {row.name}
+                </span>
+                <span className="text-plan-table-text font-display text-center text-[13px] font-semibold">
+                  {cell(row.free)}
+                </span>
+                <span className="text-plan-table-topper font-display text-center text-[13px] font-bold">
+                  {cell(row.premium)}
+                </span>
               </div>
             ))}
             {limits.isPending &&
               [0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="border-plan-table-row grid grid-cols-[1fr_80px_80px] items-center border-t px-4 py-3">
+                <div
+                  key={i}
+                  className="border-plan-table-row grid grid-cols-[1fr_80px_80px] items-center border-t px-4 py-3"
+                >
                   <span className="bg-plan-tab h-3.5 w-3/4 rounded-sm" />
                   <span className="bg-plan-tab mx-auto h-3.5 w-8 rounded-sm" />
                   <span className="bg-plan-tab mx-auto h-3.5 w-8 rounded-sm" />
@@ -140,11 +174,16 @@ function LimitsDialog({ exam, onClose }: { exam: ExamConfig; onClose: () => void
               ))}
           </div>
           <p className="text-plan-table-note m-0 py-4 text-[11px] leading-[17px]">
-            Free on Topper for 1 month. After that, Basic keeps everything with smaller limits. Every limit resets at 5:00 AM each day.
+            Free on Topper for 1 month. After that, Basic keeps everything with smaller limits. Every limit resets at
+            5:00 AM each day.
           </p>
         </div>
         <div className="shrink-0 px-6 pb-6">
-          <button type="button" onClick={onClose} className="bg-plan-table-topper text-on-brand w-full rounded-md py-[13px] text-[14px] font-bold">
+          <button
+            type="button"
+            onClick={onClose}
+            className="bg-plan-table-topper text-on-brand w-full rounded-md py-[13px] text-[14px] font-bold"
+          >
             Got it
           </button>
         </div>
@@ -169,7 +208,11 @@ export function signupPrices(catalog: CatalogExam, activePlanId: number | null) 
     .filter(({ plan }) => plan.plan_id === planId)
     .sort((a, b) => a.plan.duration_months - b.plan.duration_months)
     .map(({ plan, variant }) => {
-      const bundles = plan.is_combo ? (plan.bundled?.length ? bundledTitles(plan.bundled) : bundleOptionTitles(variant)) : [];
+      const bundles = plan.is_combo
+        ? plan.bundled?.length
+          ? bundledTitles(plan.bundled)
+          : bundleOptionTitles(variant)
+        : [];
       return {
         name:
           plan.display_name ||
@@ -191,7 +234,11 @@ export function signupPrices(catalog: CatalogExam, activePlanId: number | null) 
   if (rows.length && !rows.some((row) => row.durationMonths === 0)) {
     const variant = plans.find(({ plan }) => plan.plan_id === planId)?.variant;
     rows.unshift({
-      name: composePlanName({ durationMonths: 0, exam: catalog.title, groupKey: variant?.group_key ?? groupKeyOf(catalog) }),
+      name: composePlanName({
+        durationMonths: 0,
+        exam: catalog.title,
+        groupKey: variant?.group_key ?? groupKeyOf(catalog),
+      }),
       bundled: false,
       year: variant?.target_year ?? null,
       durationMonths: 0,
@@ -202,7 +249,17 @@ export function signupPrices(catalog: CatalogExam, activePlanId: number | null) 
   return rows;
 }
 
-function PricingDialog({ exam, classId, planId, onClose }: { exam: ExamConfig; classId: number; planId: number | null; onClose: () => void }) {
+function PricingDialog({
+  exam,
+  classId,
+  planId,
+  onClose,
+}: {
+  exam: ExamConfig;
+  classId: number;
+  planId: number | null;
+  onClose: () => void;
+}) {
   useModalBehaviour(onClose);
   const prices = useQuery({
     queryKey: planKeys.catalog(exam, classId),
@@ -215,38 +272,69 @@ function PricingDialog({ exam, classId, planId, onClose }: { exam: ExamConfig; c
   const monthly = list.find((p) => p.durationMonths === 1);
   const academic = list.find((p) => p.durationMonths !== 1);
   const row = (name: string, price: number, cost: number | null, highlight = false) => (
-    <div className={cx('flex items-center justify-between gap-3 rounded-lg px-4 py-3.5', highlight ? 'border-brand-800 bg-plan-tile border-2' : 'bg-plan-panel')}>
-      <span className="text-ink font-display min-w-0 text-[17px] leading-snug font-bold break-words lg:text-lg">{name}</span>
+    <div
+      className={cx(
+        'flex items-center justify-between gap-3 rounded-lg px-4 py-3.5',
+        highlight ? 'border-brand-800 bg-plan-tile border-2' : 'bg-plan-panel',
+      )}
+    >
+      <span className="text-ink font-display min-w-0 text-[17px] leading-snug font-bold break-words lg:text-lg">
+        {name}
+      </span>
       <span className="flex shrink-0 items-center gap-2">
         <span className="text-ink font-display text-xl font-extrabold lg:text-[23px]">{formatInr(price)}</span>
-        {cost != null && cost > price && <span className="text-neutral-350 text-[12px] line-through">{formatInr(cost)}</span>}
+        {cost != null && cost > price && (
+          <span className="text-neutral-350 text-[12px] line-through">{formatInr(cost)}</span>
+        )}
       </span>
     </div>
   );
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/40 p-2.5" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Pricing" className="bg-surface flex max-h-[90vh] w-[95%] max-w-lg flex-col overflow-hidden rounded-lg shadow-lg lg:w-full">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/40 p-2.5"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pricing"
+        className="bg-surface flex max-h-[90vh] w-[95%] max-w-lg flex-col overflow-hidden rounded-lg shadow-lg lg:w-full"
+      >
         <div className="flex-1 overflow-y-auto p-[30px]">
-          {prices.isPending && <p className="text-neutral-500 mt-4 text-sm">Loading prices…</p>}
+          {prices.isPending && <p className="mt-4 text-sm text-neutral-500">Loading prices…</p>}
           {prices.isError && (
             <div className="border-border mt-6 rounded-lg border p-5 text-center">
               <p className="text-ink m-0 text-[15px] font-bold">Couldn’t load plans</p>
-              <button type="button" onClick={() => prices.refetch()} className="bg-brand-800 text-on-brand mt-3 rounded-md px-4 py-2 text-[14px] font-bold">
+              <button
+                type="button"
+                onClick={() => prices.refetch()}
+                className="bg-brand-800 text-on-brand mt-3 rounded-md px-4 py-2 text-[14px] font-bold"
+              >
                 Retry
               </button>
             </div>
           )}
-          {prices.isSuccess && list.length === 0 && <p className="text-neutral-500 mt-6 text-center text-[14px]">No plans available for this class yet.</p>}
+          {prices.isSuccess && list.length === 0 && (
+            <p className="mt-6 text-center text-[14px] text-neutral-500">No plans available for this class yet.</p>
+          )}
           {list.length > 0 && (
             <>
-              <p className="text-ink font-display mt-4 text-[19px] leading-5 font-bold lg:text-xl">What it costs after 1 month</p>
+              <p className="text-ink font-display mt-4 text-[19px] leading-5 font-bold lg:text-xl">
+                What it costs after 1 month
+              </p>
               <div className="mt-4 flex flex-col gap-3">
                 {basic && row(basic.name, 0, null)}
                 {monthly && row(monthly.name, monthly.price, monthly.costPrice)}
                 {academic && row(academic.name, academic.price, academic.costPrice, true)}
               </div>
-              <p className="text-plan-applied mt-3 text-[12px] font-bold">Your first month is free. You pay nothing today.</p>
-              <button type="button" onClick={onClose} className="bg-brand-800 text-on-brand mt-3 w-full rounded-lg py-3.5 text-[15px] font-bold">
+              <p className="text-plan-applied mt-3 text-[12px] font-bold">
+                Your first month is free. You pay nothing today.
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="bg-brand-800 text-on-brand mt-3 w-full rounded-lg py-3.5 text-[15px] font-bold"
+              >
                 Got it
               </button>
             </>
@@ -285,7 +373,8 @@ export function Welcome() {
     [catalog.data, params, user.data?.targetExam],
   );
 
-  if (catalog.isError) return <StatusScreen title="We couldn't load your exams" description={userMessage(catalog.error)} />;
+  if (catalog.isError)
+    return <StatusScreen title="We couldn't load your exams" description={userMessage(catalog.error)} />;
   if (!exam) return <PageSpinner />;
   return <WelcomeContent exam={exam} />;
 }
@@ -300,8 +389,21 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
   const expiry = plan.data?.expiryDate ?? read('prepzy-plan-expiry-date');
 
   const [tab, setTab] = useState<'coupon' | 'referral'>('coupon');
-  const [coupon, setCoupon] = useState({ code: '', busy: false, error: '', months: null as number | null, expiry: null as string | null, applied: false });
-  const [referral, setReferral] = useState({ code: '', busy: false, error: '', applied: false, credit: null as number | null });
+  const [coupon, setCoupon] = useState({
+    code: '',
+    busy: false,
+    error: '',
+    months: null as number | null,
+    expiry: null as string | null,
+    applied: false,
+  });
+  const [referral, setReferral] = useState({
+    code: '',
+    busy: false,
+    error: '',
+    applied: false,
+    credit: null as number | null,
+  });
   const [benefit, setBenefit] = useState<{ referrerName: string; joiningCredit: number } | null>(null);
   const [dialog, setDialog] = useState<'limits' | 'pricing' | null>(null);
 
@@ -362,7 +464,13 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
     try {
       // The server extends the newest eligible plan of this exam (the free Topper month).
       const result = await plansApi.extend(exam, code);
-      setCoupon((state) => ({ ...state, busy: false, applied: true, months: result.months, expiry: result.expiryDate }));
+      setCoupon((state) => ({
+        ...state,
+        busy: false,
+        applied: true,
+        months: result.months,
+        expiry: result.expiryDate,
+      }));
     } catch (error) {
       setCoupon((state) => ({ ...state, busy: false, error: userMessage(error, 'Invalid coupon code') }));
     }
@@ -384,15 +492,27 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
             <div className="mx-auto w-full max-w-4xl">
               <div className="flex flex-col items-center text-center">
                 <div className="from-brand-500 via-brand-800 to-brand relative -mx-6 w-[calc(100%+48px)] overflow-hidden rounded-b-[28px] bg-linear-155 px-6 pt-6 pb-16 lg:hidden">
-                  <Image src="/brand/logo-white.png" alt="Prepzy" width={110} height={37} className="relative z-10 h-auto w-[110px]" />
+                  <Image
+                    src="/brand/logo-white.png"
+                    alt="Prepzy"
+                    width={110}
+                    height={37}
+                    className="relative z-10 h-auto w-[110px]"
+                  />
                   <Rings className="z-10" />
-                  <h1 className="font-display text-on-brand relative z-10 text-[28px] font-bold">You&apos;re all set!</h1>
-                  <p className="font-display text-on-brand/75 relative z-10 mt-1 text-[15px]">Your AI teachers are ready. Everything is set up for you!</p>
+                  <h1 className="font-display text-on-brand relative z-10 text-[28px] font-bold">
+                    You&apos;re all set!
+                  </h1>
+                  <p className="font-display text-on-brand/75 relative z-10 mt-1 text-[15px]">
+                    Your AI teachers are ready. Everything is set up for you!
+                  </p>
                 </div>
                 <div className="hidden w-full flex-col items-center lg:flex">
                   <Rings />
                   <p className="text-ink font-display text-[32px] font-bold">You&apos;re all set!</p>
-                  <p className="font-display mt-1 text-md text-neutral-500">Your AI teachers are ready. Everything is set up for you!</p>
+                  <p className="font-display text-md mt-1 text-neutral-500">
+                    Your AI teachers are ready. Everything is set up for you!
+                  </p>
                 </div>
 
                 <div className="bg-surface shadow-card relative z-10 -mt-10 w-full rounded-lg px-3 py-3 text-left lg:mt-6 lg:w-[720px]">
@@ -426,12 +546,26 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
               <div className="bg-surface shadow-card mx-auto mt-4 w-full rounded-lg p-4 text-center lg:w-[720px]">
                 <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
                   <div role="tablist" aria-label="Code type" className="bg-plan-tab flex shrink-0 rounded-[10px] p-1">
-                    <button type="button" role="tab" aria-selected={tab === 'coupon'} onClick={() => setTab('coupon')} className={tabClass(tab === 'coupon')}>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === 'coupon'}
+                      onClick={() => setTab('coupon')}
+                      className={tabClass(tab === 'coupon')}
+                    >
                       Coupon code
                     </button>
-                    <button type="button" role="tab" aria-selected={tab === 'referral'} onClick={() => setTab('referral')} className={tabClass(tab === 'referral')}>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === 'referral'}
+                      onClick={() => setTab('referral')}
+                      className={tabClass(tab === 'referral')}
+                    >
                       Referral code
-                      {benefit && !referral.applied && tab !== 'referral' && <span className="bg-accent-400 absolute -top-1 -right-1 size-2.5 rounded-full" />}
+                      {benefit && !referral.applied && tab !== 'referral' && (
+                        <span className="bg-accent-400 absolute -top-1 -right-1 size-2.5 rounded-full" />
+                      )}
                     </button>
                   </div>
                   {tab === 'coupon' ? (
@@ -456,17 +590,20 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
                 </div>
                 {tab === 'referral' && benefit && !referral.applied && (
                   <Banner tone="info">
-                    🎉 You have a referral code from <span className="font-bold">{benefit.referrerName}</span> — apply it to get ₹
-                    {benefit.joiningCredit} in credits!
+                    🎉 You have a referral code from <span className="font-bold">{benefit.referrerName}</span> — apply
+                    it to get ₹{benefit.joiningCredit} in credits!
                   </Banner>
                 )}
                 {tab === 'coupon' && coupon.applied && coupon.months && coupon.expiry && (
                   <Banner tone="ok">
-                    {coupon.months} extra months added. Your Basic plan now runs till <span>{formatShortDate(coupon.expiry)}</span>.
+                    {coupon.months} extra months added. Your Basic plan now runs till{' '}
+                    <span>{formatShortDate(coupon.expiry)}</span>.
                   </Banner>
                 )}
                 {tab === 'coupon' && coupon.error && <Banner tone="error">{coupon.error}</Banner>}
-                {tab === 'referral' && referral.applied && referral.credit != null && <Banner tone="ok">₹{referral.credit} credited to your wallet!</Banner>}
+                {tab === 'referral' && referral.applied && referral.credit != null && (
+                  <Banner tone="ok">₹{referral.credit} credited to your wallet!</Banner>
+                )}
                 {tab === 'referral' && referral.error && <Banner tone="error">{referral.error}</Banner>}
                 <p className="m-0 mt-3 text-[12px] text-neutral-500">
                   {tab === 'coupon'
@@ -478,12 +615,16 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
               <button
                 type="button"
                 onClick={() => router.replace(dashboard)}
-                className="bg-accent-400 text-ink font-display lg:bg-brand lg:text-on-brand mx-auto mt-4 block w-full rounded-lg py-3.5 text-center text-md font-bold hover:shadow-lg lg:w-[720px]"
+                className="bg-accent-400 text-ink font-display lg:bg-brand lg:text-on-brand text-md mx-auto mt-4 block w-full rounded-lg py-3.5 text-center font-bold hover:shadow-lg lg:w-[720px]"
               >
                 Go to my dashboard
               </button>
               <div className="mt-3 flex items-center justify-center gap-6">
-                <button type="button" onClick={() => setDialog('limits')} className="text-brand text-[14px] font-bold hover:underline">
+                <button
+                  type="button"
+                  onClick={() => setDialog('limits')}
+                  className="text-brand text-[14px] font-bold hover:underline"
+                >
                   See Usage limits
                 </button>
                 <button
@@ -500,7 +641,9 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
         </div>
       </main>
       {dialog === 'limits' && <LimitsDialog exam={exam} onClose={() => setDialog(null)} />}
-      {dialog === 'pricing' && classId && <PricingDialog exam={exam} classId={classId} planId={planId} onClose={() => setDialog(null)} />}
+      {dialog === 'pricing' && classId && (
+        <PricingDialog exam={exam} classId={classId} planId={planId} onClose={() => setDialog(null)} />
+      )}
     </div>
   );
 }

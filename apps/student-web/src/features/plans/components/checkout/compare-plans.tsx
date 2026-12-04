@@ -40,7 +40,11 @@ export function ComparePlans({
           className="text-plan-violet inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold hover:opacity-80 md:text-[14px]"
         >
           {expanded ? 'View less' : 'View All Limits'}
-          <ChevronDown aria-hidden size={15} className={cx('transition-transform duration-300', expanded && 'rotate-180')} />
+          <ChevronDown
+            aria-hidden
+            size={15}
+            className={cx('transition-transform duration-300', expanded && 'rotate-180')}
+          />
         </button>
       </div>
       <div
@@ -64,7 +68,11 @@ export function ComparePlans({
                   <th
                     key={plan.priceId}
                     scope="col"
-                    className={cx(DIVIDER, 'px-3 py-4 md:px-4 md:py-[18px]', index === last ? 'bg-plan-head-hl' : 'bg-plan-head')}
+                    className={cx(
+                      DIVIDER,
+                      'px-3 py-4 md:px-4 md:py-[18px]',
+                      index === last ? 'bg-plan-head-hl' : 'bg-plan-head',
+                    )}
                   >
                     <span
                       className={cx(
@@ -74,7 +82,9 @@ export function ComparePlans({
                     >
                       {columnEyebrow(plan)}
                     </span>
-                    <span className="text-plan-ink mt-1 block text-[14px] leading-snug font-bold break-words md:text-[17px]">{plan.name}</span>
+                    <span className="text-plan-ink mt-1 block text-[14px] leading-snug font-bold break-words md:text-[17px]">
+                      {plan.name}
+                    </span>
                   </th>
                 ))}
               </tr>
@@ -87,7 +97,10 @@ export function ComparePlans({
                       {section.title}
                     </td>
                     {plans.map((plan, index) => (
-                      <td key={plan.priceId} className={cx(DIVIDER, index === last ? 'bg-plan-section-hl' : 'bg-plan-section')} />
+                      <td
+                        key={plan.priceId}
+                        className={cx(DIVIDER, index === last ? 'bg-plan-section-hl' : 'bg-plan-section')}
+                      />
                     ))}
                   </tr>
                   {section.rows.map((row) => (

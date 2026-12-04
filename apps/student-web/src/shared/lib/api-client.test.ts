@@ -142,9 +142,22 @@ describe('helpers', () => {
   });
 
   it('shows the "try again in a moment" message when the database is briefly unreachable', () => {
-    const error = new ApiError({ status: 503, code: 'DATABASE_UNAVAILABLE', message: "We couldn't reach our servers just now." });
+    const error = new ApiError({
+      status: 503,
+      code: 'DATABASE_UNAVAILABLE',
+      message: "We couldn't reach our servers just now.",
+    });
     expect(userMessage(error)).toBe("We couldn't reach our servers just now.");
     expect(error.isRetryable).toBe(true);
+  });
+
+  it('says when a crash course feature is not set up yet', () => {
+    const error = new ApiError({
+      status: 503,
+      code: 'CRASH_COURSE_NOT_READY',
+      message: 'Crash course practice tests are not set up yet.',
+    });
+    expect(userMessage(error)).toBe('Crash course practice tests are not set up yet.');
   });
 
   it('assertOk rejects 200 responses that carry a failure', () => {

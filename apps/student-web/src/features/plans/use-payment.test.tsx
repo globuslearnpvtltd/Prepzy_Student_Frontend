@@ -12,7 +12,9 @@ const mocks = vi.hoisted(() => ({ keyId: 'rzp_test_key' as string | undefined, l
 vi.mock('@/shared/config/env', async (importOriginal) => {
   const actual = await importOriginal<{ env: Record<string, unknown> }>();
   return {
-    env: new Proxy(actual.env, { get: (target, prop) => (prop === 'razorpayKeyId' ? mocks.keyId : target[prop as string]) }),
+    env: new Proxy(actual.env, {
+      get: (target, prop) => (prop === 'razorpayKeyId' ? mocks.keyId : target[prop as string]),
+    }),
   };
 });
 
@@ -59,12 +61,25 @@ const success = { razorpay_payment_id: 'pay_1', razorpay_order_id: 'order_1', ra
 
 function setup() {
   return renderHook(() =>
-    usePayment({ exam: cbse, coupon: 'SAVE10', describe: (p) => `${p.name} · test`, prefill: { name: 'Ravi', contact: '+91', email: '' } }),
+    usePayment({
+      exam: cbse,
+      coupon: 'SAVE10',
+      describe: (p) => `${p.name} · test`,
+      prefill: { name: 'Ravi', contact: '+91', email: '' },
+    }),
   );
 }
 
 let orders: unknown[] = [];
-function orderHandler(data: Record<string, unknown> = { order_id: 'order_1', status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'rzp_server' }) {
+function orderHandler(
+  data: Record<string, unknown> = {
+    order_id: 'order_1',
+    status: 'created',
+    amount_paise: 58882,
+    currency: 'INR',
+    key_id: 'rzp_server',
+  },
+) {
   return http.post(billingUrl(cbse, '/orders'), async ({ request }) => {
     orders.push(await request.json());
     return billingOk(data, 201);
@@ -105,7 +120,13 @@ describe('usePayment', () => {
     await act(() => result.current.pay(plan()));
     expect(orders).toEqual([{ price_id: 2, coupon_code: 'SAVE10' }]);
     expect(sheet!.opened).toBe(1);
-    expect(sheet!.options).toMatchObject({ key: 'rzp_server', amount: 58882, order_id: 'order_1', description: 'Topper Monthly · test', name: 'Prepzy' });
+    expect(sheet!.options).toMatchObject({
+      key: 'rzp_server',
+      amount: 58882,
+      order_id: 'order_1',
+      description: 'Topper Monthly · test',
+      name: 'Prepzy',
+    });
     expect(result.current.busy).toBe(true);
     // A second tap while the sheet is open does nothing.
     await act(() => result.current.pay(plan()));
@@ -127,7 +148,16 @@ describe('usePayment', () => {
   });
 
   it('shows success without Razorpay when a 100% coupon settles the order (status paid)', async () => {
-    server.use(orderHandler({ order_id: 'free-000123', status: 'paid', amount_paise: 0, currency: 'INR', key_id: null, purchase: {} }));
+    server.use(
+      orderHandler({
+        order_id: 'free-000123',
+        status: 'paid',
+        amount_paise: 0,
+        currency: 'INR',
+        key_id: null,
+        purchase: {},
+      }),
+    );
     const { result } = setup();
     await act(() => result.current.pay(plan()));
     expect(result.current.succeeded?.priceId).toBe(2);
@@ -136,7 +166,9 @@ describe('usePayment', () => {
 
   it('warns when online payments are switched off', async () => {
     mocks.keyId = '';
-    server.use(orderHandler({ order_id: 'order_1', status: 'created', amount_paise: 100, currency: 'INR', key_id: null }));
+    server.use(
+      orderHandler({ order_id: 'order_1', status: 'created', amount_paise: 100, currency: 'INR', key_id: null }),
+    );
     const { result } = setup();
     await act(() => result.current.pay(plan()));
     expect(result.current.warning).toBe('Online payments are not available right now. Please try again later.');
@@ -176,19 +208,31 @@ describe('usePayment', () => {
   });
 
   it('shows the server message when a free plan or an order is refused, or a fallback', async () => {
-    server.use(http.post(billingUrl(cbse, '/free-premium'), () => billingError(409, 'ALREADY_CLAIMED', 'You already claimed this offer')));
+    server.use(
+      http.post(billingUrl(cbse, '/free-premium'), () =>
+        billingError(409, 'ALREADY_CLAIMED', 'You already claimed this offer'),
+      ),
+    );
     const { result } = setup();
     await act(() => result.current.pay(plan({ isFree: true, durationMonths: 1, price: 0 })));
     expect(result.current.warning).toBe('You already claimed this offer');
     expect(result.current.succeeded).toBeNull();
 
-    server.use(http.post(billingUrl(cbse, '/orders'), () => billingError(409, 'PLAN_ALREADY_ACTIVE', 'This plan is already active')));
+    server.use(
+      http.post(billingUrl(cbse, '/orders'), () =>
+        billingError(409, 'PLAN_ALREADY_ACTIVE', 'This plan is already active'),
+      ),
+    );
     await act(() => result.current.pay(plan()));
     expect(result.current.warning).toBe('This plan is already active');
 
-    server.use(http.post(billingUrl(cbse, '/orders'), () => billingError(502, 'PAYMENT_PROVIDER_ERROR', 'Razorpay said no')));
+    server.use(
+      http.post(billingUrl(cbse, '/orders'), () => billingError(502, 'PAYMENT_PROVIDER_ERROR', 'Razorpay said no')),
+    );
     await act(() => result.current.pay(plan()));
-    expect(result.current.warning).toBe('The payment service is unavailable right now. Please try again in a few minutes.');
+    expect(result.current.warning).toBe(
+      'The payment service is unavailable right now. Please try again in a few minutes.',
+    );
 
     server.use(http.post(billingUrl(cbse, '/orders'), () => billingError(500, 'INTERNAL', 'db exploded')));
     await act(() => result.current.pay(plan()));
@@ -283,7 +327,9 @@ describe('usePayment', () => {
     let checks = 0;
     server.use(
       orderHandler(),
-      http.post(billingUrl(cbse, '/orders/order_1/verify'), () => billingOk({ order_id: 'order_1', status: 'pending' }, 202)),
+      http.post(billingUrl(cbse, '/orders/order_1/verify'), () =>
+        billingOk({ order_id: 'order_1', status: 'pending' }, 202),
+      ),
       http.get(billingUrl(cbse, '/orders/order_1'), () => {
         checks += 1;
         return billingOk({ order_id: 'order_1', status: 'pending' });
@@ -316,7 +362,11 @@ describe('usePayment', () => {
         initiatedAt: '2026-06-15T10:00:00.000Z',
       }),
     );
-    server.use(http.get(billingUrl(cbse, '/orders/order_r'), () => billingOk({ order_id: 'order_r', status: 'paid', purchase: {} })));
+    server.use(
+      http.get(billingUrl(cbse, '/orders/order_r'), () =>
+        billingOk({ order_id: 'order_r', status: 'paid', purchase: {} }),
+      ),
+    );
     const { result } = setup();
     await waitFor(() => expect(result.current.pending).toMatchObject({ orderId: 'order_r', transactionId: 'pay_r' }));
     expect(result.current.pending!.plan.validTill).toBeInstanceOf(Date);

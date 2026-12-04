@@ -19,7 +19,7 @@ import { useMobileNav } from './mobile-nav-store';
 import { SearchBox } from './search-box';
 
 /** The navbar logo opens the marketing website (env `marketingUrl`); without one it stays on the student's dashboard. */
-function Logo({
+export function Logo({
   exam,
   compact = false,
   className,
@@ -49,11 +49,7 @@ function Logo({
     );
   }
   return (
-    <Link
-      href={exam ? routes.dashboard(exam.slug) : routes.home()}
-      aria-label="Prepzy home"
-      className={linkClass}
-    >
+    <Link href={exam ? routes.dashboard(exam.slug) : routes.home()} aria-label="Prepzy home" className={linkClass}>
       {image}
     </Link>
   );
@@ -102,7 +98,7 @@ function BoardDrawerNavigation({ exam, onNavigate }: { exam: ExamConfig; onNavig
             <item.icon aria-hidden className="text-account-body size-5 shrink-0" />
             <span>{item.label}</span>
             {locked ? (
-              <Lock aria-label={lockLabel(locked)} className="ml-auto size-4 shrink-0 text-neutral-550" />
+              <Lock aria-label={lockLabel(locked)} className="text-neutral-550 ml-auto size-4 shrink-0" />
             ) : (
               <ChevronRight aria-hidden className="text-neutral-550 ml-auto size-4 shrink-0" />
             )}
@@ -170,7 +166,7 @@ function BoardDrawer({ exam, onClose }: { exam: ExamConfig; onClose: () => void 
 }
 
 /** Competitive (and exam-less) mobile: the account menu in a floating panel under the avatar. */
-function AccountPanel({ exam, onClose }: { exam: ExamConfig | null; onClose: () => void }) {
+export function AccountPanel({ exam, onClose }: { exam: ExamConfig | null; onClose: () => void }) {
   return (
     <div role="dialog" aria-label="Account" className="md:hidden">
       <div className="fixed inset-0 z-[98] bg-neutral-950/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />

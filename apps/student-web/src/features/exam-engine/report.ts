@@ -7,7 +7,12 @@ export const REPORT_SECTIONS = ['Question', 'Answer', 'Mark', 'Others'] as const
 export type ReportSection = (typeof REPORT_SECTIONS)[number];
 
 /** "Report a problem" on a reviewed question (POST /api/v4/assessments/reports, multipart; screenshot optional). */
-export async function reportProblem(input: { questionId: string; section: ReportSection; description: string; image?: File | null }) {
+export async function reportProblem(input: {
+  questionId: string;
+  section: ReportSection;
+  description: string;
+  image?: File | null;
+}) {
   if (input.image && input.image.size > MAX_IMAGE_BYTES) {
     throw new ApiError({ status: 400, code: 'FILE_TOO_LARGE', message: 'Images must be 5 MB or smaller.' });
   }

@@ -62,8 +62,23 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
       mobile: true,
       feature: ['mock_exam', 'pyq_exam', 'custom_exam'],
     },
-    { key: 'notes', label: 'Notes', icon: FileText, href: routes.notes, lock: 'plan', mobile: true, feature: ['notes', 'summary_videos'] },
-    { key: 'study-plan', label: 'Study Plan', icon: CalendarDays, href: routes.studyPlan, lock: 'study-plan', feature: 'study_plan' },
+    {
+      key: 'notes',
+      label: 'Notes',
+      icon: FileText,
+      href: routes.notes,
+      lock: 'plan',
+      mobile: true,
+      feature: ['notes', 'summary_videos'],
+    },
+    {
+      key: 'study-plan',
+      label: 'Study Plan',
+      icon: CalendarDays,
+      href: routes.studyPlan,
+      lock: 'study-plan',
+      feature: 'study_plan',
+    },
     // Referring friends isn't premium content, so it's never locked.
     { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
   ],
@@ -94,6 +109,8 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
     // Ask Socrates is the CBSE doubt solver (full screen, its own header), as on CBSE.
     { key: 'ask-socrates', label: 'Ask Socrates', icon: SocratesIcon, href: routes.doubtSolver },
   ],
+  // Crash course: its own sidebar and items (features/crash-course).
+  'crash-course': [],
 };
 
 export function navigationFor(exam: Pick<ExamConfig, 'category'>): readonly NavItem[] {
@@ -133,6 +150,12 @@ export const SECTIONS: Record<ExamCategory, Partial<Record<SectionKey, string>>>
     'refer-and-earn': 'Refer & Earn',
     profile: 'My Profile',
     plans: 'My Plans',
+  },
+  'crash-course': {
+    'doubt-solver': 'Ask Socrates',
+    'refer-and-earn': 'Refer & Earn',
+    profile: 'My Profile',
+    plans: 'Manage Plans',
   },
 };
 
@@ -177,7 +200,10 @@ export interface NavAccess {
 }
 
 /** Restricted when every feature of the item is (an item without features never is). */
-export function isNavRestricted(item: Pick<NavItem, 'feature'>, restricted: readonly RestrictableFeature[] = []): boolean {
+export function isNavRestricted(
+  item: Pick<NavItem, 'feature'>,
+  restricted: readonly RestrictableFeature[] = [],
+): boolean {
   if (!item.feature) return false;
   const features: readonly RestrictableFeature[] = typeof item.feature === 'string' ? [item.feature] : item.feature;
   return features.length > 0 && features.every((feature) => restricted.includes(feature));

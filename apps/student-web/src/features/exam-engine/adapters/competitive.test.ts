@@ -72,7 +72,13 @@ describe('NEET paper lists', () => {
           success: true,
           data: {
             sets: [
-              { set_id: 1, name: 'Full mock 1', duration: '180', question_count: 180, ongoing_session: { session_id: 3 } },
+              {
+                set_id: 1,
+                name: 'Full mock 1',
+                duration: '180',
+                question_count: 180,
+                ongoing_session: { session_id: 3 },
+              },
               { set_id: 2, name: 'Mock 2', year: null, set_number: '2', attempt_count: 2 },
               { set_id: 3, status: 'completed' },
               { set_id: 4, status: 'in_progress' },
@@ -99,11 +105,18 @@ describe('NEET paper lists', () => {
     server.use(
       http.get(`${API}/api/v4/assessments/competitive/2/pyq/sets`, ({ request }) => {
         expect(new URL(request.url).search).toBe('');
-        return HttpResponse.json({ success: true, data: { sets: [{ set_id: 9, name: 'NEET 2024', year: 2024, set_number: 'Set A' }] } });
+        return HttpResponse.json({
+          success: true,
+          data: { sets: [{ set_id: 9, name: 'NEET 2024', year: 2024, set_number: 'Set A' }] },
+        });
       }),
     );
-    expect((await getTestAdapter(neet.exam, 'pyq')!.listSets!(neet)).map((s) => [s.title, s.subtitle])).toEqual([['NEET 2024', '2024 · Set A']]);
-    server.use(http.get(`${API}/api/v4/assessments/competitive/2/pyq/sets`, () => HttpResponse.json({ success: true })));
+    expect((await getTestAdapter(neet.exam, 'pyq')!.listSets!(neet)).map((s) => [s.title, s.subtitle])).toEqual([
+      ['NEET 2024', '2024 · Set A'],
+    ]);
+    server.use(
+      http.get(`${API}/api/v4/assessments/competitive/2/pyq/sets`, () => HttpResponse.json({ success: true })),
+    );
     expect(await getTestAdapter(neet.exam, 'pyq')!.listSets!(neet)).toEqual([]);
     server.use(
       http.get(`${API}/api/v4/assessments/competitive/2/pyq/sets`, () =>
@@ -117,12 +130,20 @@ describe('NEET paper lists', () => {
 describe('competitive player extras', () => {
   it('is untimed without time_left, saves only the choices with keepalive and names results after the paper', async () => {
     server.use(
-      http.post(`${V4}/mock/sets/4/attempts`, () => HttpResponse.json({ success: true, data: { attempt_id: 61, status: 'in_progress' } })),
+      http.post(`${V4}/mock/sets/4/attempts`, () =>
+        HttpResponse.json({ success: true, data: { attempt_id: 61, status: 'in_progress' } }),
+      ),
       http.get(`${V4}/mock/attempts/9/result`, () =>
         HttpResponse.json({
           success: true,
           data: {
-            summary: { name: 'Full mock 1', total_marks: '720', total_marks_obtained: '600', set_id: 4, attempt_date: '2026-01-01' },
+            summary: {
+              name: 'Full mock 1',
+              total_marks: '720',
+              total_marks_obtained: '600',
+              set_id: 4,
+              attempt_date: '2026-01-01',
+            },
             questions: [{ question_id: 1, selected_option_id: 5, is_correct: true }, { question_id: 2 }],
           },
         }),
@@ -133,7 +154,9 @@ describe('competitive player extras', () => {
     const session = await adapter.start(neet, '4');
     expect(session).toMatchObject({ deadline: null, title: 'Mock test', questions: [] });
     await adapter.save(session, session.initial, neet, { keepalive: true });
-    expect(keepalive).toHaveBeenCalledWith('PUT', '/api/v4/assessments/competitive/2/mock/attempts/61', { answers: [] });
+    expect(keepalive).toHaveBeenCalledWith('PUT', '/api/v4/assessments/competitive/2/mock/attempts/61', {
+      answers: [],
+    });
     const result = await adapter.result('9', neet.exam);
     expect(result).toMatchObject({
       title: 'Full mock 1 result',
@@ -156,7 +179,11 @@ describe('competitive player extras', () => {
     const session = await adapter.start(neet, '1');
     expect(session.questions).toEqual([]);
     expect(await adapter.submit(session, session.initial, neet)).toEqual({ attemptId: '', summary: null });
-    expect(await adapter.result('1', neet.exam)).toMatchObject({ title: 'Previous year paper result', totalMarks: 0, attemptedAt: null });
+    expect(await adapter.result('1', neet.exam)).toMatchObject({
+      title: 'Previous year paper result',
+      totalMarks: 0,
+      attemptedAt: null,
+    });
   });
 
   it.each([
@@ -167,27 +194,49 @@ describe('competitive player extras', () => {
     let submitted: unknown;
     server.use(
       http.post(`${V4}/${type}/sets/${setId}/attempts`, () =>
-        HttpResponse.json({ success: true, data: { attempt_id: 31, status: 'in_progress', time_left: 120, questions: [question] } }),
+        HttpResponse.json({
+          success: true,
+          data: { attempt_id: 31, status: 'in_progress', time_left: 120, questions: [question] },
+        }),
       ),
       http.post(`${V4}/${type}/attempts/31/submit`, async ({ request }) => {
         submitted = await request.json();
         return HttpResponse.json({
           success: true,
-          data: { attempt_id: 90, summary: { total_questions: 1, total_marks: 4, total_marks_obtained: 4, correct_answers: 1, incorrect_answers: 0 } },
+          data: {
+            attempt_id: 90,
+            summary: {
+              total_questions: 1,
+              total_marks: 4,
+              total_marks_obtained: 4,
+              correct_answers: 1,
+              incorrect_answers: 0,
+            },
+          },
         });
       }),
     );
     const adapter = getTestAdapter(neet.exam, type)!;
     const session = await adapter.start(neet, setId);
     expect(session.deadline).toBeGreaterThan(Date.now());
-    const outcome = await adapter.submit(session, withAnswer(session.initial, '1', { kind: 'option', optionId: '5' }), neet);
+    const outcome = await adapter.submit(
+      session,
+      withAnswer(session.initial, '1', { kind: 'option', optionId: '5' }),
+      neet,
+    );
     expect(outcome).toMatchObject({ attemptId: '90', summary: { obtained: 4, correct: 1 } });
     expect(submitted).toEqual({ class_id: 20, answers: [{ question_id: 1, status: 'answered', selected_option: 5 }] });
   });
 
   it('opens the result when a custom test was submitted because its time ran out', async () => {
-    server.use(http.post(`${V4}/custom/sets/7/attempts`, () => HttpResponse.json({ success: true, data: { attempt_id: 88, status: 'submitted' } })));
-    const error = await getTestAdapter(neet.exam, 'custom')!.start(neet, '7').catch((e: unknown) => e);
+    server.use(
+      http.post(`${V4}/custom/sets/7/attempts`, () =>
+        HttpResponse.json({ success: true, data: { attempt_id: 88, status: 'submitted' } }),
+      ),
+    );
+    const error = await getTestAdapter(neet.exam, 'custom')!
+      .start(neet, '7')
+      .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AlreadySubmittedError);
     expect((error as AlreadySubmittedError).attemptId).toBe('88');
   });
@@ -243,7 +292,10 @@ describe('daily practice (DPP)', () => {
     const bodies: unknown[] = [];
     server.use(
       http.post(`${V4}/dpp/sets/7/attempts`, () =>
-        HttpResponse.json({ success: true, data: { attempt_id: 70, status: 'in_progress', time_left: 60, questions: [question] } }),
+        HttpResponse.json({
+          success: true,
+          data: { attempt_id: 70, status: 'in_progress', time_left: 60, questions: [question] },
+        }),
       ),
       http.put(`${V4}/dpp/attempts/70`, async ({ request }) => {
         bodies.push(await request.json());
@@ -251,10 +303,16 @@ describe('daily practice (DPP)', () => {
       }),
       http.post(`${V4}/dpp/attempts/70/submit`, async ({ request }) => {
         bodies.push(await request.json());
-        return HttpResponse.json({ success: true, data: { attempt_id: 70, summary: { total_marks: 4, total_marks_obtained: 4 } } });
+        return HttpResponse.json({
+          success: true,
+          data: { attempt_id: 70, summary: { total_marks: 4, total_marks_obtained: 4 } },
+        });
       }),
       http.get(`${V4}/dpp/attempts/70/result`, () =>
-        HttpResponse.json({ success: true, data: { summary: { total_marks: 4, total_marks_obtained: 4 }, questions: [] } }),
+        HttpResponse.json({
+          success: true,
+          data: { summary: { total_marks: 4, total_marks_obtained: 4 }, questions: [] },
+        }),
       ),
     );
     const keepalive = vi.spyOn(apiClient, 'keepalive').mockImplementation(() => undefined);
@@ -277,7 +335,9 @@ describe('daily practice (DPP)', () => {
   });
 
   it('starts untimed when the backend sends no timer', async () => {
-    server.use(http.post(`${V4}/dpp/sets/7/attempts`, () => HttpResponse.json({ success: true, data: { attempt_id: 70 } })));
+    server.use(
+      http.post(`${V4}/dpp/sets/7/attempts`, () => HttpResponse.json({ success: true, data: { attempt_id: 70 } })),
+    );
     const session = await getTestAdapter(neet.exam, 'dpp')!.start(neet, '7');
     expect(session).toMatchObject({ deadline: null, questions: [] });
   });

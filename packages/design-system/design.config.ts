@@ -109,7 +109,18 @@ export const designConfig = defineDesignConfig({
         active: '#A5B4FC', // selected language in the menu
       },
       // proposed status colours
-      success: { 50: '#ECFDF3', 100: '#DCFCE7', 300: '#32D583', 350: '#25D366', 400: '#22C55E', 450: '#2FA36B', 500: '#10B981', 550: '#0FB503', 600: '#039855', 700: '#16A34A' }, // 550: course assessment page marks
+      success: {
+        50: '#ECFDF3',
+        100: '#DCFCE7',
+        300: '#32D583',
+        350: '#25D366',
+        400: '#22C55E',
+        450: '#2FA36B',
+        500: '#10B981',
+        550: '#0FB503',
+        600: '#039855',
+        700: '#16A34A',
+      }, // 550: course assessment page marks
       warning: { 50: '#FFFAEB', 100: '#FDE7D9', 500: '#EA580C', 600: '#DC6803', 700: '#B54708' },
       danger: { 25: '#FDECEC', 50: '#FEF3F2', 400: '#F97066', 450: '#E5484D', 600: '#D92D20' }, // 25/450: exam review incorrect
       // Board learn / notes pages (chapter, lecture, PYQ and NCERT screens of the previous app).
@@ -552,6 +563,33 @@ export const designConfig = defineDesignConfig({
         scrim: '#1A1733', // desktop modal overlay (40%)
         'card-hover': '#FBFAFF', // store link hover
       },
+      // Crash course "Final Over" pages (Figma v3.2): plan, day, chapter and task screens of the crash-course category.
+      crash: {
+        page: '#F5F5FA', // light grey-lilac page background
+        ink: '#1B1B2F', // headings, titles
+        body: '#3E3E52', // body text
+        muted: '#6B6B80', // secondary text
+        faint: '#9A9AAE', // captions, padlocks, coming-up text
+        line: '#E6E5EE', // card borders, dividers
+        track: '#ECEBF3', // progress tracks, toggle background
+        chip: '#EFEFF4', // grey chips ("Coming up", "Day 22", "Opens in 2 days")
+        future: '#D9D8E3', // coming-up dots / marks
+        done: '#0B7A55', // green ticks, done text, done chips
+        'done-soft': '#E6F4EE', // done chips, quick-check right answer
+        'done-line': '#BFE3D2',
+        catch: '#A35F07', // amber text, part-done ring, catch-up dots
+        'catch-soft': '#F7E8D3', // part-done day tile, catch-up chips
+        'catch-card': '#FDF6EA', // catch-up card background
+        'catch-line': '#F1DFC2', // catch-up card border
+        buy: '#FFAA3E', // orange "Buy Topper" button, video progress
+        'buy-hover': '#F59A28',
+        tip: '#FFF6E8', // notes "Board tip" box
+        night: '#1D1B33', // dark video stage, "Up next" banner
+        'night-muted': '#B9B6D3', // text on the dark banner
+        wrong: '#C2410C', // wrong answer text
+        'wrong-soft': '#FDEEE6', // wrong answer background
+        'wrong-line': '#F5C6AE',
+      },
       // Manage Plans (/manage-plans) colours not in `account` (the previous app's plan cards).
       manage: {
         'card-line': '#E9E7F2', // plan card and invoice table borders
@@ -568,7 +606,7 @@ export const designConfig = defineDesignConfig({
       display: "var(--font-baloo), 'Baloo 2', var(--font-poppins), ui-sans-serif, sans-serif",
       // Decorative maths symbols and formulas on the "Ask Socrates" card.
       serif: "ui-serif, Georgia, 'Times New Roman', serif",
-      mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
+      mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
       // Partners portal sign-in / sign-up body text (loaded by app/partners/layout.tsx).
       partner: "var(--font-source-sans), 'Source Sans 3', ui-sans-serif, system-ui, sans-serif",
       // Board test player (previous app's font-gilroy; loaded by app/(student)/[exam]/(focus)/layout.tsx, which re-declares it).
@@ -580,6 +618,9 @@ export const designConfig = defineDesignConfig({
       hand: "var(--font-patrick-hand-face), 'Patrick Hand', cursive",
       // Prepzy Advantage My Books: handwritten "your … notebook" (loaded by app/(student)/[exam]/(app)/my-books/layout.tsx).
       caveat: "var(--font-caveat-face), 'Caveat', cursive",
+      // Crash course pages (Figma v3.2): serif headings (Noto Serif) and the sans body (Noto Sans), loaded by the root layout.
+      'crash-serif': "var(--font-noto-serif), 'Noto Serif', Georgia, serif",
+      'crash-sans': "var(--font-noto-sans), 'Noto Sans', var(--font-poppins), ui-sans-serif, system-ui, sans-serif",
     },
     // [font-size, line-height]
     fontSizes: {
@@ -676,6 +717,9 @@ export const designConfig = defineDesignConfig({
       'account-modal': '0 16px 44px rgb(26 23 51 / 0.18)', // dialogs, sheets on desktop
       'account-toast': '0 16px 44px rgb(31 26 56 / 0.18)',
       'account-tab': '0 1px 4px rgb(26 23 51 / 0.08)', // selected contact method
+      // Crash course pages
+      'crash-card': '0 1px 2px rgb(27 27 47 / 0.04)', // cards (thin border + hairline shadow)
+      'crash-pop': '0 18px 48px rgb(27 27 47 / 0.18)', // full plan modal, hover cards, sheets
     },
     breakpoints: {
       sm: '640px',
@@ -730,6 +774,8 @@ export const designConfig = defineDesignConfig({
     board: {},
     competitive: {},
     prepzy_advantage: {},
+    // Crash course category: same brand, the designs' grey-lilac page.
+    crash: { canvas: 'crash.page' },
   },
 
   components: {
@@ -765,7 +811,14 @@ export const designConfig = defineDesignConfig({
           md: { height: '40px', paddingX: 'md' },
           lg: { height: '48px', paddingX: 'lg', fontSize: 'md' },
           // Main call-to-action on auth screens.
-          xl: { height: '60px', paddingX: 'lg', fontSize: 'md', fontWeight: 'bold', radius: '14px', shadow: 'brand-glow' },
+          xl: {
+            height: '60px',
+            paddingX: 'lg',
+            fontSize: 'md',
+            fontWeight: 'bold',
+            radius: '14px',
+            shadow: 'brand-glow',
+          },
         },
         width: {
           auto: {},

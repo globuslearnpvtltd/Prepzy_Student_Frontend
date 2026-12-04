@@ -7,6 +7,7 @@ import type { ExamConfig } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { resolveDailyPractice } from '@/shared/layout/competitive-navigation';
 import { subjectLabel } from '@/shared/layout/shell-api';
+import { notify } from '@/shared/ui/toast';
 import {
   dayDots,
   formatDailyTime,
@@ -27,7 +28,6 @@ import {
 import { saveReturnDate, takeReturnDate } from '../draft-store';
 import { useClassContext, useCompleteDay, useDayTasks, usePlan, useSetTask } from '../hooks';
 import { BackButton, Breadcrumb, DesktopCrumb, Notice, ScreenLoader } from './kit';
-import { notify } from '@/shared/ui/toast';
 
 const STATUS_NOTE: Record<string, string> = {
   completed: 'You finished this plan. Take a new diagnostic test to build your next one.',

@@ -112,14 +112,25 @@ describe('plan names and cards', () => {
     expect([0, 1, 12, 6].map((months) => tierOf(null, months))).toEqual(['basic', 'monthly', 'yearly', 'custom']);
     expect(tierOf('yearly', 6)).toBe('yearly');
     expect(tierName('custom', 6)).toBe('Topper 6 Months');
-    expect(composePlanName({ durationMonths: 12, exam: 'Exam X', groupKey: 'target_year', targetYear: 2027, bundles: ['Board Y'] })).toBe(
-      'Topper Exam X 2027 + Board Y',
-    );
+    expect(
+      composePlanName({
+        durationMonths: 12,
+        exam: 'Exam X',
+        groupKey: 'target_year',
+        targetYear: 2027,
+        bundles: ['Board Y'],
+      }),
+    ).toBe('Topper Exam X 2027 + Board Y');
     expect(composePlanName({ durationMonths: 0, exam: '', groupKey: 'class' })).toBe('Basic');
-    expect(composePlanName({ durationMonths: 1, exam: 'Board Y', groupKey: 'class', bundles: ['A', 'B'] })).toBe('Topper Board Y + A + B Monthly');
+    expect(composePlanName({ durationMonths: 1, exam: 'Board Y', groupKey: 'class', bundles: ['A', 'B'] })).toBe(
+      'Topper Board Y + A + B Monthly',
+    );
     // display_name wins; a combo without `bundled` names the variant's bundle options.
     const [named, fallback] = toPlans(
-      [apiPlan({ price_id: 1, display_name: 'From server' }), apiPlan({ price_id: 2, duration_months: 12, is_combo: true })],
+      [
+        apiPlan({ price_id: 1, display_name: 'From server' }),
+        apiPlan({ price_id: 2, duration_months: 12, is_combo: true }),
+      ],
       { exam: 'Exam X', groupKey: 'target_year', targetYear: 2027, bundles: ['Board Y'] },
       NOW,
     );
@@ -137,8 +148,25 @@ describe('plan names and cards', () => {
     expect(groupKeyOf(null)).toBe('class');
     expect(bundleOptionTitles(variant({ bundle_options: [{ exam_id: 1, title: 'Board Y' }] }))).toEqual(['Board Y']);
     expect(
-      bundleOptionTitles(variant({ plans: [apiPlan({ bundled: [{ exam_id: 1, exam_title: 'Board Y', class_id: 11, class_title: 'Class 11' }] })] })),
+      bundleOptionTitles(
+        variant({
+          plans: [apiPlan({ bundled: [{ exam_id: 1, exam_title: 'Board Y', class_id: 11, class_title: 'Class 11' }] })],
+        }),
+      ),
     ).toEqual(['Board Y']);
+  });
+
+  it('marks a crash Topper that would move the student to another plan', () => {
+    const [basic, topper] = toPlans(
+      [
+        apiPlan({ price_id: 1, duration_months: 0, price: 0, cost_price: 0 }),
+        apiPlan({ price_id: 2, switches_plan: true }),
+      ],
+      { oneTime: true },
+      NOW,
+    );
+    expect(basic!.switchesPlan).toBe(false);
+    expect(topper!.switchesPlan).toBe(true);
   });
 
   it('bills an academic plan against the months left to the exam', () => {
@@ -160,11 +188,13 @@ describe('plan names and cards', () => {
   });
 
   it('sorts class titles and title-cases upper-case names only', () => {
-    expect(sortedClassTitles([variant({ class_title: 'Dropper' }), variant({ class_title: 'CLASS 12' }), variant({ class_title: 'CLASS 9' })])).toEqual([
-      'CLASS 9',
-      'CLASS 12',
-      'Dropper',
-    ]);
+    expect(
+      sortedClassTitles([
+        variant({ class_title: 'Dropper' }),
+        variant({ class_title: 'CLASS 12' }),
+        variant({ class_title: 'CLASS 9' }),
+      ]),
+    ).toEqual(['CLASS 9', 'CLASS 12', 'Dropper']);
     expect(titleCase('CLASS 9')).toBe('Class 9');
     expect(titleCase('Class 9th')).toBe('Class 9th');
   });
@@ -172,21 +202,40 @@ describe('plan names and cards', () => {
   it('merges variants of the same target year and keeps a variant without one', () => {
     const years = yearVariants(
       [
-        variant({ variant_id: 'b', target_year: 2028, plans: [apiPlan({ price_id: 1 })], bundle_options: [{ exam_id: 1, title: 'Board Y' }] }),
-        variant({ variant_id: 'c', target_year: 2028, has_combo: true, plans: [apiPlan({ price_id: 2, is_combo: true })], bundle_options: [{ exam_id: 1, title: 'Board Y' }] }),
+        variant({
+          variant_id: 'b',
+          target_year: 2028,
+          plans: [apiPlan({ price_id: 1 })],
+          bundle_options: [{ exam_id: 1, title: 'Board Y' }],
+        }),
+        variant({
+          variant_id: 'c',
+          target_year: 2028,
+          has_combo: true,
+          plans: [apiPlan({ price_id: 2, is_combo: true })],
+          bundle_options: [{ exam_id: 1, title: 'Board Y' }],
+        }),
         variant({ variant_id: 'a', target_year: 2027, plans: [apiPlan({ price_id: 3 })] }),
         variant({ variant_id: 'none', plans: [apiPlan({ price_id: 4 })] }),
       ],
       'Exam X',
     );
     expect(years.map((year) => year.variant_id)).toEqual(['year-2027', 'year-2028', 'none']);
-    expect(years[1]).toMatchObject({ variant_label: 'Exam X 2028', has_combo: true, bundle_options: [{ exam_id: 1, title: 'Board Y' }] });
+    expect(years[1]).toMatchObject({
+      variant_label: 'Exam X 2028',
+      has_combo: true,
+      bundle_options: [{ exam_id: 1, title: 'Board Y' }],
+    });
     expect(years[1]!.plans).toHaveLength(2);
   });
 
   it('labels a target-year card by its academic plan or June of the year', () => {
-    expect(variantValidityLabel(variant({ plans: [apiPlan({ duration_months: 12, exam_date: '2027-05-03' })] }), NOW)).toBe('Till 3 May 2027');
-    expect(variantValidityLabel(variant({ target_year: 2028, plans: [apiPlan({ duration_months: 1 })] }), NOW)).toBe('Till June 2028');
+    expect(
+      variantValidityLabel(variant({ plans: [apiPlan({ duration_months: 12, exam_date: '2027-05-03' })] }), NOW),
+    ).toBe('Till 3 May 2027');
+    expect(variantValidityLabel(variant({ target_year: 2028, plans: [apiPlan({ duration_months: 1 })] }), NOW)).toBe(
+      'Till June 2028',
+    );
     expect(variantValidityLabel(variant({}), NOW)).toBe('');
   });
 
@@ -200,12 +249,32 @@ describe('plan names and cards', () => {
       ],
       {},
       NOW,
-    ) as [ReturnType<typeof toPlans>[number], ReturnType<typeof toPlans>[number], ReturnType<typeof toPlans>[number], ReturnType<typeof toPlans>[number]];
-    expect(priceSection([free, monthly, six, annual]).rows[0]!.values).toEqual(['Free', '₹500 / 30 days', '₹2,400 / 6 months', '₹3,600 / year']);
+    ) as [
+      ReturnType<typeof toPlans>[number],
+      ReturnType<typeof toPlans>[number],
+      ReturnType<typeof toPlans>[number],
+      ReturnType<typeof toPlans>[number],
+    ];
+    expect(priceSection([free, monthly, six, annual]).rows[0]!.values).toEqual([
+      'Free',
+      '₹500 / 30 days',
+      '₹2,400 / 6 months',
+      '₹3,600 / year',
+    ]);
     expect(priceSection([free]).rows[1]!.values).toEqual(['Forever']);
     // The comparison table heads each column with the plan's name (display_name, else the same rule).
-    expect([free, monthly, six, annual].map((plan) => plan.name)).toEqual(['Basic', 'Topper Monthly', 'Topper 6 Months', 'Topper Academic']);
-    expect([free, monthly, six, annual].map(tierPill)).toEqual(['Basic plan', 'Monthly plan', '6 Months plan', 'Annual plan']);
+    expect([free, monthly, six, annual].map((plan) => plan.name)).toEqual([
+      'Basic',
+      'Topper Monthly',
+      'Topper 6 Months',
+      'Topper Academic',
+    ]);
+    expect([free, monthly, six, annual].map(tierPill)).toEqual([
+      'Basic plan',
+      'Monthly plan',
+      '6 Months plan',
+      'Annual plan',
+    ]);
     expect([free, monthly, annual].map(priceCadence)).toEqual(['no payment', 'per month', 'one-time']);
     expect(columnEyebrow(free)).toBe('Essential');
     expect(columnEyebrow({ ...six, badge: null })).toBe('Topper');
@@ -250,7 +319,14 @@ describe('plan api normalisers', () => {
     expect(isPlanCategory(null)).toBe(false);
     expect(classLabel('CLASS 12', 'PCB')).toBe('Class 12 PCB');
     expect(classLabel('Dropper')).toBe('Dropper');
-    const odd = toPurchase({ purchase_id: 'x', status: 'CANCELLED', duration_months: 3, courses: 'none', remaining_days: null, tier: 'nope' });
+    const odd = toPurchase({
+      purchase_id: 'x',
+      status: 'CANCELLED',
+      duration_months: 3,
+      courses: 'none',
+      remaining_days: null,
+      tier: 'nope',
+    });
     expect(odd).toMatchObject({
       purchaseId: 0,
       status: 'cancelled',
@@ -269,7 +345,10 @@ describe('plan api normalisers', () => {
       displayName: 'From server',
       category: 'board',
     });
-    expect(toPurchase({ has_pending_plan: 1, pending_start_date: null })).toMatchObject({ hasPendingPlan: true, pendingStartDate: null });
+    expect(toPurchase({ has_pending_plan: 1, pending_start_date: null })).toMatchObject({
+      hasPendingPlan: true,
+      pendingStartDate: null,
+    });
   });
 });
 
@@ -290,7 +369,19 @@ describe('plansApi (v4 billing)', () => {
               stream_name: null,
               target_year: 2027,
               has_combo: 1,
-              plans: [{ price_id: 1, plan_id: 2, plan_title: 'NEET', duration_months: 12, price: '3999.00', cost_price: 9999, exam_date: '2027-05-03', is_combo: 1, is_active_plan: false }],
+              plans: [
+                {
+                  price_id: 1,
+                  plan_id: 2,
+                  plan_title: 'NEET',
+                  duration_months: 12,
+                  price: '3999.00',
+                  cost_price: 9999,
+                  exam_date: '2027-05-03',
+                  is_combo: 1,
+                  is_active_plan: false,
+                },
+              ],
             },
           ],
         });
@@ -298,10 +389,24 @@ describe('plansApi (v4 billing)', () => {
     );
     const catalog = await plansApi.catalog(neet, 20);
     expect(classId).toBe('20');
-    expect(catalog).toMatchObject({ examId: neet.examId, examKey: 'neet-ug', title: 'NEET UG', category: 'competitive', slug: neet.slug });
-    expect(catalog.variants[0]).toMatchObject({ target_year: 2027, has_combo: true, plans: [{ price: 3999, is_combo: true, is_active_plan: false }] });
+    expect(catalog).toMatchObject({
+      examId: neet.examId,
+      examKey: 'neet-ug',
+      title: 'NEET UG',
+      category: 'competitive',
+      slug: neet.slug,
+    });
+    expect(catalog.variants[0]).toMatchObject({
+      target_year: 2027,
+      has_combo: true,
+      plans: [{ price: 3999, is_combo: true, is_active_plan: false }],
+    });
     server.use(http.get(billingUrl(cbse, '/catalog'), () => billingOk({})));
-    await expect(plansApi.catalog({ ...cbse, examSlice: 'cbse' })).resolves.toMatchObject({ examKey: 'cbse', category: 'board', variants: [] });
+    await expect(plansApi.catalog({ ...cbse, examSlice: 'cbse' })).resolves.toMatchObject({
+      examKey: 'cbse',
+      category: 'board',
+      variants: [],
+    });
   });
 
   it('reads feature limits (null and negative = unlimited) and coupons', async () => {
@@ -334,15 +439,29 @@ describe('plansApi (v4 billing)', () => {
           : billingOk(quoteData(body.price_id, 499, body.coupon_code ? 10 : 0, body.coupon_code ?? null));
       }),
     );
-    await expect(plansApi.quote(cbse, 2, null)).resolves.toMatchObject({ basePrice: 499, gstAmount: 89.82, totalAmount: 588.82, amountPaise: 58882, coupon: null });
-    await expect(plansApi.quote(cbse, 2, 'SAVE10')).resolves.toMatchObject({ discountAmount: 49.9, totalAmount: 529.94, coupon: { code: 'SAVE10', discountPercentage: 10 } });
+    await expect(plansApi.quote(cbse, 2, null)).resolves.toMatchObject({
+      basePrice: 499,
+      gstAmount: 89.82,
+      totalAmount: 588.82,
+      amountPaise: 58882,
+      coupon: null,
+    });
+    await expect(plansApi.quote(cbse, 2, 'SAVE10')).resolves.toMatchObject({
+      discountAmount: 49.9,
+      totalAmount: 529.94,
+      coupon: { code: 'SAVE10', discountPercentage: 10 },
+    });
     await expect(plansApi.quote(cbse, 2, 'BAD')).rejects.toMatchObject({
       status: 400,
       code: 'INVALID_COUPON',
       message: 'This coupon is not valid for this plan',
       details: { reason: 'wrong_duration' },
     });
-    expect(bodies).toEqual([{ price_id: 2 }, { price_id: 2, coupon_code: 'SAVE10' }, { price_id: 2, coupon_code: 'BAD' }]);
+    expect(bodies).toEqual([
+      { price_id: 2 },
+      { price_id: 2, coupon_code: 'SAVE10' },
+      { price_id: 2, coupon_code: 'BAD' },
+    ]);
   });
 
   it('creates orders, verifies (200 paid / 202 pending), reads order status and records failures', async () => {
@@ -367,8 +486,14 @@ describe('plansApi (v4 billing)', () => {
   });
 
   it('rejects a refused order with the server code and message', async () => {
-    server.use(http.post(billingUrl(cbse, '/orders'), () => billingError(409, 'PLAN_ALREADY_ACTIVE', 'Plan already active')));
-    await expect(plansApi.createOrder(cbse, { priceId: 2, coupon: null })).rejects.toMatchObject({ status: 409, code: 'PLAN_ALREADY_ACTIVE', message: 'Plan already active' });
+    server.use(
+      http.post(billingUrl(cbse, '/orders'), () => billingError(409, 'PLAN_ALREADY_ACTIVE', 'Plan already active')),
+    );
+    await expect(plansApi.createOrder(cbse, { priceId: 2, coupon: null })).rejects.toMatchObject({
+      status: 409,
+      code: 'PLAN_ALREADY_ACTIVE',
+      message: 'Plan already active',
+    });
   });
 
   it('extends, cancels and lists with empty bodies', async () => {
@@ -393,7 +518,9 @@ describe('plansApi (v4 billing)', () => {
   it('checks referral codes', async () => {
     let applied: unknown = null;
     server.use(
-      http.get(`${API}/api/v4/referral/status`, () => HttpResponse.json({ success: false, data: { alreadyReferred: true } })),
+      http.get(`${API}/api/v4/referral/status`, () =>
+        HttpResponse.json({ success: false, data: { alreadyReferred: true } }),
+      ),
       http.post(`${API}/api/v4/referral/validate`, () => HttpResponse.json({ success: true, data: { valid: false } })),
       http.post(`${API}/api/v4/referral/apply`, async ({ request }) => {
         applied = await request.json();

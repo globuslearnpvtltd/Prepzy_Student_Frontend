@@ -50,7 +50,9 @@ export function SubmitDialog({
           <Alert tone="info">Written answers are evaluated when you submit. This can take up to a minute.</Alert>
         )}
         {!!error && (
-          <Alert tone="danger">{userMessage(error, "We couldn't submit. Your answers are saved — please try again.")}</Alert>
+          <Alert tone="danger">
+            {userMessage(error, "We couldn't submit. Your answers are saved — please try again.")}
+          </Alert>
         )}
         <DialogFooter>
           <DialogClose asChild>
@@ -82,8 +84,8 @@ export function SubmittingScreen({ written }: { written: boolean }) {
               Well Done! Your answers are <span className="text-brand">submitted</span>
             </h2>
             <p className="text-foreground-muted text-sm">
-              Answers are being <span className="text-success font-semibold">Evaluated</span>. Results will be
-              available shortly.
+              Answers are being <span className="text-success font-semibold">Evaluated</span>. Results will be available
+              shortly.
             </p>
             <div className="bg-brand-25 w-full rounded-[14px] p-4 text-left text-sm">
               <p className="font-semibold">Soon, you will see:</p>
@@ -97,7 +99,9 @@ export function SubmittingScreen({ written }: { written: boolean }) {
         ) : (
           <>
             <h2 className="text-xl font-bold">Submitting your test</h2>
-            <p className="text-foreground-muted text-sm">Please wait while we save your answers and calculate your score.</p>
+            <p className="text-foreground-muted text-sm">
+              Please wait while we save your answers and calculate your score.
+            </p>
           </>
         )}
       </div>
@@ -129,7 +133,11 @@ export function CompletedDialog({ summary, action }: { summary: SubmitSummary; a
   ];
   return (
     <Dialog open>
-      <DialogContent className="bg-canvas text-center" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+      <DialogContent
+        className="bg-canvas text-center"
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         <div className="bg-surface flex flex-col items-center gap-3 rounded-[22px] p-6 shadow-sm">
           <CircleCheck aria-hidden className="text-success-450 size-10" />
           <DialogTitle>Test Completed!</DialogTitle>

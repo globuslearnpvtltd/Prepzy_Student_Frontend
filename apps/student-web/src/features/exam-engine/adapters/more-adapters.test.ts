@@ -19,7 +19,12 @@ const boardQuestion = {
   ],
   sub_questions: [],
 };
-const neetQuestion = { question_id: 1, question_text: 'Q', options: [{ option_id: 5, text: 'A' }], status: 'not_visited' };
+const neetQuestion = {
+  question_id: 1,
+  question_text: 'Q',
+  options: [{ option_id: 5, text: 'A' }],
+  status: 'not_visited',
+};
 const submitStats = {
   total_questions: 1,
   total_marks: 4,
@@ -40,7 +45,10 @@ describe.each(BOARD_TYPES)('board %s adapter', (type) => {
     server.use(
       http.post(`${base}/sets/31/attempts`, async ({ request }) => {
         bodies.start = await request.json();
-        return HttpResponse.json({ success: true, data: { attempt_id: 61, set_id: 31, time_left: 600, questions: [boardQuestion] } });
+        return HttpResponse.json({
+          success: true,
+          data: { attempt_id: 61, set_id: 31, time_left: 600, questions: [boardQuestion] },
+        });
       }),
       http.put(`${base}/attempts/61`, async ({ request }) => {
         bodies.save = await request.json();
@@ -81,7 +89,9 @@ describe.each(BOARD_TYPES)('board %s adapter', (type) => {
     const snapshot = withAnswer(session.initial, '1', { kind: 'option', optionId: '11' });
 
     await adapter.save(session, snapshot, cbse);
-    expect(bodies.save).toEqual({ answers: [{ question_id: 1, status: 'saved', selected_answer: { text: '11', images: [] } }] });
+    expect(bodies.save).toEqual({
+      answers: [{ question_id: 1, status: 'saved', selected_answer: { text: '11', images: [] } }],
+    });
 
     const outcome = await adapter.submit(session, snapshot, cbse);
     expect(outcome).toEqual({
@@ -115,7 +125,14 @@ describe.each(COMPETITIVE_TYPES)('competitive %s adapter', (type, setId) => {
         bodies.push(await request.json());
         return HttpResponse.json({
           success: true,
-          data: { attempt_id: 61, set_id: Number(setId), status: 'in_progress', name: 'Cell biology · Set 1', time_left: 120, questions: [neetQuestion] },
+          data: {
+            attempt_id: 61,
+            set_id: Number(setId),
+            status: 'in_progress',
+            name: 'Cell biology · Set 1',
+            time_left: 120,
+            questions: [neetQuestion],
+          },
         });
       }),
       http.put(`${base}/attempts/61`, async ({ request }) => {

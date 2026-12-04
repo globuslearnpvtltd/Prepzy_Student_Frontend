@@ -41,7 +41,11 @@ export function ReportProblem({ questionId, questionHtml }: { questionId: string
   return (
     <>
       <div className="flex justify-end">
-        <button type="button" onClick={() => setOpen(true)} className="text-danger-600 flex items-center gap-2.5 text-sm">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="text-danger-600 flex items-center gap-2.5 text-sm"
+        >
           <TriangleAlert aria-hidden className="size-4" />
           <span className="underline">Report a problem</span>
         </button>
@@ -64,7 +68,10 @@ export function ReportProblem({ questionId, questionHtml }: { questionId: string
                   type="button"
                   aria-pressed={section === s}
                   onClick={() => setSection(s)}
-                  className={cx('rounded-full border px-3 py-1.5 text-xs', section === s ? 'border-brand-600 bg-brand-75' : 'border-border')}
+                  className={cx(
+                    'rounded-full border px-3 py-1.5 text-xs',
+                    section === s ? 'border-brand-600 bg-brand-75' : 'border-border',
+                  )}
                 >
                   {s}
                 </button>
@@ -99,9 +106,19 @@ export function ReportProblem({ questionId, questionHtml }: { questionId: string
                   <ImagePlus aria-hidden className="text-foreground-muted size-6" />
                 )}
               </label>
-              <input id={fileId} type="file" accept="image/*" className="sr-only" onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
+              <input
+                id={fileId}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+              />
               {image && (
-                <button type="button" onClick={() => setImage(null)} className="text-danger-600 mt-1 flex items-center gap-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setImage(null)}
+                  className="text-danger-600 mt-1 flex items-center gap-1 text-xs"
+                >
                   <X aria-hidden className="size-3" /> Remove screenshot
                 </button>
               )}

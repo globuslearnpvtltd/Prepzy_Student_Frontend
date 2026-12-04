@@ -16,5 +16,11 @@ export const metadata: Metadata = { title: { default: 'Partners', template: '%s 
  * `--font-partner` is re-declared here, where the Source Sans variable exists, so `font-partner` resolves to it.
  */
 export default function PartnersLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${sourceSans.variable} bg-partner-canvas min-h-dvh [--font-partner:var(--font-source-sans),'Source_Sans_3',sans-serif]`}>{children}</div>;
+  return (
+    <div
+      className={`${sourceSans.variable} bg-partner-canvas min-h-dvh [--font-partner:var(--font-source-sans),'Source_Sans_3',sans-serif]`}
+    >
+      {children}
+    </div>
+  );
 }

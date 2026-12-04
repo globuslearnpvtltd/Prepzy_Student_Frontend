@@ -2,7 +2,12 @@ import { Source_Sans_3 } from 'next/font/google';
 import { AccountFrame } from '@/shared/layout/exam-shell';
 
 /** Labels and values of the plan cards and invoice tables (design token `font-partner`). */
-const sourceSans = Source_Sans_3({ subsets: ['latin'], weight: ['600', '700'], display: 'swap', variable: '--font-source-sans' });
+const sourceSans = Source_Sans_3({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  display: 'swap',
+  variable: '--font-source-sans',
+});
 
 /**
  * Account pages outside any exam (/manage-plans): the header of the student's current exam, no section navigation.

@@ -15,15 +15,25 @@ import {
   type GroupKey,
   type PlanTier,
 } from './catalog';
-import { toOverview, toRefundDetails, toRefundPreview, type Overview, type RefundDetails, type RefundPreview } from './manage-data';
+import {
+  toOverview,
+  toRefundDetails,
+  toRefundPreview,
+  type Overview,
+  type RefundDetails,
+  type RefundPreview,
+} from './manage-data';
 
 type Envelope<T> = { success?: boolean; message?: string; error?: unknown; data?: T };
 
 /** Categories that can be bought. Reference books have no plans (the billing API answers 404 PURCHASE_NOT_AVAILABLE). */
-export type PlanCategory = Extract<ExamCategory, 'board' | 'competitive'>;
+export type PlanCategory = Extract<ExamCategory, 'board' | 'competitive' | 'crash-course'>;
 
 export const isPlanCategory = (category: ExamCategory | null | undefined): category is PlanCategory =>
-  category === 'board' || category === 'competitive';
+  category === 'board' || category === 'competitive' || category === 'crash-course';
+
+/** Crash course Topper is a one-time, non-refundable payment: the order must carry the student's consent. */
+export const needsRefundConsent = (category: ExamCategory | null | undefined) => category === 'crash-course';
 
 /** v4 billing routes of an exam (catalog, quote, orders, purchases, payments …). Same shape as assessmentsApiBase. */
 export const billingApiBase = (exam: ExamRef): string => `/api/v4/billing/${exam.category}/${exam.examId}`;
@@ -36,7 +46,8 @@ export const PAYMENT_SERVICE_DOWN = 'The payment service is unavailable right no
  * service unavailable" note for 502 PAYMENT_PROVIDER_ERROR, else the fallback.
  */
 export function billingMessage(error: unknown, fallback: string): string {
-  if (isApiError(error) && (error.code === 'PAYMENT_PROVIDER_ERROR' || error.code === 'PAYMENTS_NOT_CONFIGURED')) return PAYMENT_SERVICE_DOWN;
+  if (isApiError(error) && (error.code === 'PAYMENT_PROVIDER_ERROR' || error.code === 'PAYMENTS_NOT_CONFIGURED'))
+    return PAYMENT_SERVICE_DOWN;
   return userMessage(error, fallback);
 }
 
@@ -45,7 +56,8 @@ const num = (value: unknown) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
 };
-const numOrNull = (value: unknown) => (value == null || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null);
+const numOrNull = (value: unknown) =>
+  value == null || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
 const flag = (value: unknown) => value === true || num(value) === 1;
 const data = <T>(body: Envelope<T> | undefined): Partial<T> => (assertOk(body ?? {}) as Envelope<T>).data ?? {};
 
@@ -127,7 +139,9 @@ const toPurchaseStatus = (value: unknown): PurchaseStatus => {
 
 const toCategory = (value: unknown): ExamCategory | null => {
   const lower = text(value).toLowerCase();
-  return lower === 'board' || lower === 'competitive' || lower === 'reference' ? lower : null;
+  return lower === 'board' || lower === 'competitive' || lower === 'crash-course' || lower === 'reference'
+    ? lower
+    : null;
 };
 
 const toTier = (value: unknown): PlanTier | null => {
@@ -235,6 +249,7 @@ function toApiPlan(raw: Record<string, unknown>): ApiPlan {
     display_name: text(raw.display_name) || null,
     tier: toTier(raw.tier),
     bundled: toBundled(raw.bundled),
+    ...(raw.switches_plan === true ? { switches_plan: true } : {}),
   };
 }
 
@@ -264,10 +279,9 @@ function toVariant(raw: Record<string, unknown>): ApiVariant {
 export const plansApi = {
   /** Plans on sale for an exam; `classId` narrows it to one class (the welcome pricing sheet). */
   async catalog(exam: ExamRef & { examSlice?: string }, classId?: number | null): Promise<CatalogExam> {
-    const body = await apiClient.get<Envelope<{ exam?: Record<string, unknown>; variants?: Record<string, unknown>[] }>>(
-      `${billingApiBase(exam)}/catalog`,
-      { params: { class_id: classId ?? undefined } },
-    );
+    const body = await apiClient.get<
+      Envelope<{ exam?: Record<string, unknown>; variants?: Record<string, unknown>[] }>
+    >(`${billingApiBase(exam)}/catalog`, { params: { class_id: classId ?? undefined } });
     const payload = data(body);
     const examKey = text(payload.exam?.exam_key) || exam.examSlice || '';
     const category = toCategory(payload.exam?.category) ?? exam.category;
@@ -286,7 +300,9 @@ export const plansApi = {
 
   /** null = unlimited (a negative legacy value is treated the same way). */
   async featureLimits(exam: ExamRef): Promise<FeatureLimit[]> {
-    const body = await apiClient.get<Envelope<{ features?: Record<string, unknown>[] }>>(`${billingApiBase(exam)}/feature-limits`);
+    const body = await apiClient.get<Envelope<{ features?: Record<string, unknown>[] }>>(
+      `${billingApiBase(exam)}/feature-limits`,
+    );
     const cap = (value: unknown) => (value == null || num(value) < 0 ? null : num(value));
     return (data(body).features ?? []).map((f) => ({
       name: text(f.feature_name),
@@ -298,7 +314,9 @@ export const plansApi = {
   },
 
   async coupons(exam: ExamRef): Promise<Coupon[]> {
-    const body = await apiClient.get<Envelope<{ coupons?: Record<string, unknown>[] }>>(`${billingApiBase(exam)}/coupons`);
+    const body = await apiClient.get<Envelope<{ coupons?: Record<string, unknown>[] }>>(
+      `${billingApiBase(exam)}/coupons`,
+    );
     return (data(body).coupons ?? []).map((c) => ({
       code: text(c.coupon_code),
       description: text(c.description),
@@ -315,10 +333,18 @@ export const plansApi = {
     return toQuote(data(body));
   },
 
-  async createOrder(exam: ExamRef, input: { priceId: number; coupon: string | null }): Promise<Order> {
+  /**
+   * `acceptNonRefundable`: the student ticked "I understand this is a one-time, non-refundable payment" (crash course
+   * orders are refused without it).
+   */
+  async createOrder(
+    exam: ExamRef,
+    input: { priceId: number; coupon: string | null; acceptNonRefundable?: boolean },
+  ): Promise<Order> {
     const body = await apiClient.post<Envelope<Record<string, unknown>>>(`${billingApiBase(exam)}/orders`, {
       price_id: input.priceId,
       ...(input.coupon ? { coupon_code: input.coupon } : {}),
+      ...(input.acceptNonRefundable ? { accept_non_refundable: true } : {}),
     });
     const order = data(body);
     return {
@@ -331,7 +357,11 @@ export const plansApi = {
   },
 
   /** Server-side signature and capture check. 'pending' (HTTP 202) means Razorpay hasn't captured it yet. */
-  async verify(exam: ExamRef, orderId: string, payment: { payment_id: string; signature: string }): Promise<OrderStatus> {
+  async verify(
+    exam: ExamRef,
+    orderId: string,
+    payment: { payment_id: string; signature: string },
+  ): Promise<OrderStatus> {
     const body = await apiClient.post<Envelope<{ status?: string }>>(
       `${billingApiBase(exam)}/orders/${encodeURIComponent(orderId)}/verify`,
       payment,
@@ -341,7 +371,9 @@ export const plansApi = {
 
   /** Pending recovery: the server reconciles the order with Razorpay and answers its status. */
   async orderStatus(exam: ExamRef, orderId: string): Promise<OrderStatus> {
-    const body = await apiClient.get<Envelope<{ status?: string }>>(`${billingApiBase(exam)}/orders/${encodeURIComponent(orderId)}`);
+    const body = await apiClient.get<Envelope<{ status?: string }>>(
+      `${billingApiBase(exam)}/orders/${encodeURIComponent(orderId)}`,
+    );
     return toOrderStatus(data(body).status);
   },
 
@@ -363,23 +395,35 @@ export const plansApi = {
   },
 
   /** Coupon-only extension. Without a purchase the server picks the newest eligible plan of this exam. */
-  async extend(exam: ExamRef, code: string, purchaseId?: number | null): Promise<{ months: number | null; expiryDate: string | null }> {
-    const body = await apiClient.post<Envelope<{ months?: number; expiry_date?: string }>>(`${billingApiBase(exam)}/extensions`, {
-      coupon_code: code,
-      ...(purchaseId ? { purchase_id: purchaseId } : {}),
-    });
+  async extend(
+    exam: ExamRef,
+    code: string,
+    purchaseId?: number | null,
+  ): Promise<{ months: number | null; expiryDate: string | null }> {
+    const body = await apiClient.post<Envelope<{ months?: number; expiry_date?: string }>>(
+      `${billingApiBase(exam)}/extensions`,
+      {
+        coupon_code: code,
+        ...(purchaseId ? { purchase_id: purchaseId } : {}),
+      },
+    );
     const result = data(body);
     return { months: result.months ?? null, expiryDate: result.expiry_date ?? null };
   },
 
   async cancel(exam: ExamRef, purchaseId: number, reason?: string): Promise<void> {
-    const body = await apiClient.post<Envelope<unknown>>(`${billingApiBase(exam)}/purchases/${purchaseId}/cancel`, reason ? { reason } : {});
+    const body = await apiClient.post<Envelope<unknown>>(
+      `${billingApiBase(exam)}/purchases/${purchaseId}/cancel`,
+      reason ? { reason } : {},
+    );
     assertOk(body ?? {});
   },
 
   /** Per plan of the exam: the active purchase, else the latest expired one. */
   async purchases(exam: ExamRef): Promise<Purchase[]> {
-    const body = await apiClient.get<Envelope<{ purchases?: Record<string, unknown>[] }>>(`${billingApiBase(exam)}/purchases`);
+    const body = await apiClient.get<Envelope<{ purchases?: Record<string, unknown>[] }>>(
+      `${billingApiBase(exam)}/purchases`,
+    );
     return (data(body).purchases ?? []).map(toPurchase);
   },
 
@@ -387,21 +431,26 @@ export const plansApi = {
 
   /** Active plans of every exam with their invoices, plus the invoices of ended plans. */
   async overview(): Promise<Overview> {
-    const body = await apiClient.get<Envelope<{ active?: Record<string, unknown>[]; expired?: Record<string, unknown>[] }>>(
-      '/api/v4/billing/overview',
-    );
+    const body =
+      await apiClient.get<Envelope<{ active?: Record<string, unknown>[]; expired?: Record<string, unknown>[] }>>(
+        '/api/v4/billing/overview',
+      );
     return toOverview(data(body));
   },
 
   /** What cancelling would do (read only); the exam's cancel endpoint still decides. */
   async refundPreview(purchaseId: number): Promise<RefundPreview> {
-    const body = await apiClient.get<Envelope<Record<string, unknown>>>(`/api/v4/billing/purchases/${purchaseId}/refund-preview`);
+    const body = await apiClient.get<Envelope<Record<string, unknown>>>(
+      `/api/v4/billing/purchases/${purchaseId}/refund-preview`,
+    );
     return toRefundPreview(data(body));
   },
 
   /** The stored refund of the purchase's plan; null when there is none. */
   async refundDetails(purchaseId: number): Promise<RefundDetails | null> {
-    const body = await apiClient.get<Envelope<Record<string, unknown> | null>>(`/api/v4/billing/purchases/${purchaseId}/refund`);
+    const body = await apiClient.get<Envelope<Record<string, unknown> | null>>(
+      `/api/v4/billing/purchases/${purchaseId}/refund`,
+    );
     return toRefundDetails(assertOk(body ?? {}).data ?? null);
   },
 

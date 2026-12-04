@@ -1,4 +1,4 @@
-import { examDesignFor, learnApiBase, type ExamRef } from '@/shared/config/exams';
+import { examDesignFor, learnApiBase, ONBOARDING_CATEGORIES, type ExamRef } from '@/shared/config/exams';
 import { fetchExamCatalog } from '@/shared/hooks/use-exam-catalog';
 import { apiClient } from '@/shared/lib/api-client';
 import { assertOk, unwrapData } from '@/shared/lib/unwrap';
@@ -80,7 +80,7 @@ export const authApi = {
    */
   async examOptions(): Promise<ExamOption[]> {
     return (await fetchExamCatalog())
-      .filter((exam) => exam.category !== 'reference')
+      .filter((exam) => ONBOARDING_CATEGORIES.includes(exam.category))
       .map((exam) => ({
         examId: exam.examId,
         name: exam.name,

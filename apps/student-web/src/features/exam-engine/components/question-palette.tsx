@@ -34,7 +34,10 @@ export function StatusLegend({
   return (
     <ul
       aria-label="Summary"
-      className={cx('bg-surface grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-neutral-100 p-6 shadow-sm', className)}
+      className={cx(
+        'bg-surface grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-neutral-100 p-6 shadow-sm',
+        className,
+      )}
     >
       {legend.map(({ status, label }) => (
         <li key={status} className="flex items-center gap-3 text-[13px] leading-4 text-neutral-800">

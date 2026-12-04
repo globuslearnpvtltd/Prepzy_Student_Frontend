@@ -13,7 +13,8 @@ const STALE = 5 * 60_000;
 
 export const planKeys = {
   all: ['plans'] as const,
-  catalog: (exam: ExamRef, classId?: number | null) => ['plans', 'catalog', exam.category, exam.examId, classId ?? null] as const,
+  catalog: (exam: ExamRef, classId?: number | null) =>
+    ['plans', 'catalog', exam.category, exam.examId, classId ?? null] as const,
   limits: (exam: ExamRef) => ['plans', 'limits', exam.category, exam.examId] as const,
   coupons: (exam: ExamRef) => ['plans', 'coupons', exam.category, exam.examId] as const,
   quote: (exam: ExamRef, priceId: number, coupon: string | null) =>
@@ -38,25 +39,42 @@ const combineCatalogs = (results: UseQueryResult<CatalogExam>[]) => ({
   errors: results.map((result) => result.error ?? null),
 });
 
-/** The purchasable exams of GET /api/v4/exams (plan categories only), with the app's route of each when it has one. */
+/**
+ * The purchasable exams of GET /api/v4/exams: every active exam of a plan category (one the app can sell), with the
+ * app's route of each when it has pages (an exam_slice that can't be a URL still sells; it just has no route).
+ * `others` = the active exams the app can't sell yet (a category without billing support): the purchase page lists
+ * them too, as "Plans coming soon", so a new exam never silently disappears.
+ */
 export function usePlanExams() {
   const examList = useExamCatalog();
-  const exams = useMemo<PlanExam[]>(
-    () =>
-      (examList.data ?? []).flatMap((entry) => {
-        // Every board / competitive exam has pages: the registry's short slug, else its exam_slice (examDesignFor).
+  const { exams, others } = useMemo(() => {
+    const sellable: PlanExam[] = [];
+    const unsellable: { examId: number; name: string; category: string }[] = [];
+    for (const entry of examList.data ?? []) {
+      if (isPlanCategory(entry.category)) {
         const design = examDesignFor(entry);
-        if (!isPlanCategory(entry.category) || !design) return [];
-        return [{ examId: entry.examId, category: entry.category, examSlice: entry.examSlice, name: entry.name, slug: design.slug }];
-      }),
-    [examList.data],
-  );
-  return { exams, query: examList };
+        sellable.push({
+          examId: entry.examId,
+          category: entry.category,
+          examSlice: entry.examSlice,
+          name: entry.name,
+          slug: design?.slug ?? null,
+        });
+      } else {
+        unsellable.push({ examId: entry.examId, name: entry.name, category: entry.category });
+      }
+    }
+    return { exams: sellable, others: unsellable };
+  }, [examList.data]);
+  return { exams, others, query: examList };
 }
 
 /** Does an ?exam= value name this exam? It may be the exam id, its slice or its app route. */
 export const namesExam = (value: string, exam: Pick<PlanExam, 'examId' | 'examSlice' | 'slug'>) =>
-  value === String(exam.examId) || value === exam.examSlice || value === exam.slug || findExam(value)?.examSlice === exam.examSlice;
+  value === String(exam.examId) ||
+  value === exam.examSlice ||
+  value === exam.slug ||
+  findExam(value)?.examSlice === exam.examSlice;
 
 /** The ?exam= value that names an exam on the purchase page: its app route, else its slice. */
 export const examParamOf = (exam: Pick<PlanExam, 'examSlice' | 'slug'>) => exam.slug ?? exam.examSlice;
@@ -65,7 +83,11 @@ export const examParamOf = (exam: Pick<PlanExam, 'examSlice' | 'slug'>) => exam.
  * The exam the common purchase page (/purchase) sells: the one ?exam= names (none when it names no purchasable
  * exam, so the student picks one), else the remembered exam, else the first purchasable exam.
  */
-export function pickPlanExam(exams: readonly PlanExam[], param: string | null, remembered: string | null): PlanExam | null {
+export function pickPlanExam(
+  exams: readonly PlanExam[],
+  param: string | null,
+  remembered: string | null,
+): PlanExam | null {
   if (param) return exams.find((exam) => namesExam(param, exam)) ?? null;
   return exams.find((exam) => remembered !== null && exam.slug === remembered) ?? exams[0] ?? null;
 }
@@ -86,12 +108,18 @@ export function useCheckoutExam() {
  * (its card is disabled).
  */
 export function useCatalogs(primary: ExamRef | null) {
-  const { exams, query: examList } = usePlanExams();
+  const { exams, others, query: examList } = usePlanExams();
   const catalogs = useQueries({
-    queries: exams.map((exam) => ({ queryKey: planKeys.catalog(exam), queryFn: () => plansApi.catalog(exam), staleTime: STALE })),
+    queries: exams.map((exam) => ({
+      queryKey: planKeys.catalog(exam),
+      queryFn: () => plansApi.catalog(exam),
+      staleTime: STALE,
+    })),
     combine: combineCatalogs,
   });
-  const primaryIndex = primary ? exams.findIndex((exam) => exam.examId === primary.examId && exam.category === primary.category) : -1;
+  const primaryIndex = primary
+    ? exams.findIndex((exam) => exam.examId === primary.examId && exam.category === primary.category)
+    : -1;
   const error = examList.error ?? (primaryIndex >= 0 ? catalogs.errors[primaryIndex] : null) ?? null;
   const settled = examList.isSuccess && !catalogs.pending;
   const data = useMemo<CatalogExam[] | undefined>(
@@ -113,7 +141,7 @@ export function useCatalogs(primary: ExamRef | null) {
         : undefined,
     [settled, catalogs.data, exams],
   );
-  return { data, exams, isPending: !error && !settled, isError: !!error, error };
+  return { data, exams, others, isPending: !error && !settled, isError: !!error, error };
 }
 
 /** Limits only fill the comparison table, so a failure just leaves the price rows. */
@@ -162,7 +190,8 @@ export function useActivePlanName(exam: ExamConfig, plan: ActivePlan | null | un
   if (!plan) return null;
   // The purchase of this plan and length: the active one, else the pending one, else the latest.
   const own = (purchases.data ?? []).filter(
-    (purchase) => purchase.planId === plan.planId && purchase.durationMonths === plan.durationMonths && purchase.displayName,
+    (purchase) =>
+      purchase.planId === plan.planId && purchase.durationMonths === plan.durationMonths && purchase.displayName,
   );
   const purchase = own.find((p) => p.status === 'active') ?? own.find((p) => p.status === 'pending') ?? own[0];
   return purchase?.displayName ?? planName(plan, exam, catalog.data);

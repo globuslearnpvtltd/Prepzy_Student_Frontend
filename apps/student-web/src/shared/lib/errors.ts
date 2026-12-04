@@ -36,8 +36,11 @@ export class ApiError extends Error {
 export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError;
 
 /** A message that is safe to show to the user. */
-/** Server errors whose message is written for students (others may describe internals, so they get the fallback). */
-const USER_FACING_SERVER_ERRORS = new Set(['OTP_DELIVERY_FAILED', 'DATABASE_UNAVAILABLE']);
+/**
+ * Server errors whose message is written for students (others may describe internals, so they get the fallback).
+ * CRASH_COURSE_NOT_READY: the crash course tables aren't created yet ("… not set up yet").
+ */
+const USER_FACING_SERVER_ERRORS = new Set(['OTP_DELIVERY_FAILED', 'DATABASE_UNAVAILABLE', 'CRASH_COURSE_NOT_READY']);
 
 export function userMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (isApiError(error)) {

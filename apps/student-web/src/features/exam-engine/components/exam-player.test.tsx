@@ -47,7 +47,9 @@ function mockNeetPaper(onSubmit: (body: unknown) => void) {
         },
       }),
     ),
-    http.put(`${API}/api/v4/assessments/competitive/2/mock/attempts/61`, () => HttpResponse.json({ success: true, data: { attempt_id: 61 } })),
+    http.put(`${API}/api/v4/assessments/competitive/2/mock/attempts/61`, () =>
+      HttpResponse.json({ success: true, data: { attempt_id: 61 } }),
+    ),
     http.post(`${API}/api/v4/assessments/competitive/2/mock/attempts/61/submit`, async ({ request }) => {
       onSubmit(await request.json());
       return HttpResponse.json({ success: true, data: { attempt_id: 77 } });
@@ -72,7 +74,10 @@ describe('ExamPlayer', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Mark for review' })[0]!);
 
     const palette = screen.getAllByRole('navigation', { name: 'Questions' })[0]!;
-    expect(within(palette).getByRole('button', { name: 'Question 1, answered' })).toHaveAttribute('data-status', 'answered');
+    expect(within(palette).getByRole('button', { name: 'Question 1, answered' })).toHaveAttribute(
+      'data-status',
+      'answered',
+    );
     const second = within(palette).getByRole('button', { name: 'Question 2, marked for review' });
     expect(second).toHaveAttribute('aria-current', 'step');
     expect(second).toHaveAttribute('data-status', 'marked');
@@ -83,7 +88,9 @@ describe('ExamPlayer', () => {
     expect(dialog).toHaveTextContent('1 are still unanswered');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
 
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/neet/tests/mock/result/77'), { timeout: 3000 });
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/neet/tests/mock/result/77'), {
+      timeout: 3000,
+    });
     expect(onSubmit).toHaveBeenCalledWith({
       class_id: 20,
       answers: [
@@ -187,7 +194,10 @@ describe('ResultContent', () => {
     expect(screen.getByLabelText('Score 3 out of 8')).toBeInTheDocument();
     expect(screen.getByText('Q1')).toBeInTheDocument();
     const palette = screen.getByRole('navigation', { name: 'Questions' });
-    expect(within(palette).getByRole('button', { name: 'Question 1, correct' })).toHaveAttribute('data-status', 'correct');
+    expect(within(palette).getByRole('button', { name: 'Question 1, correct' })).toHaveAttribute(
+      'data-status',
+      'correct',
+    );
     await userEvent.click(within(palette).getByRole('button', { name: 'Question 2, incorrect' }));
     expect(screen.getByText('Q2')).toBeInTheDocument();
     expect(screen.getByText('Picked').closest('li')).toHaveAttribute('data-result', 'incorrect');

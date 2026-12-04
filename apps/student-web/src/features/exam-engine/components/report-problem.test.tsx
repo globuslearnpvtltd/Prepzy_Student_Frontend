@@ -16,7 +16,9 @@ describe('report a problem', () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithProviders(<ReportProblem questionId="12" questionHtml="<p>State Gauss law.</p>" />, { exam: testExam('cbse') });
+    renderWithProviders(<ReportProblem questionId="12" questionHtml="<p>State Gauss law.</p>" />, {
+      exam: testExam('cbse'),
+    });
     await user.click(screen.getByRole('button', { name: 'Report a problem' }));
     expect(await screen.findByRole('dialog', { name: 'Report a Problem !' })).toHaveTextContent('State Gauss law.');
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
@@ -24,7 +26,10 @@ describe('report a problem', () => {
     await user.type(screen.getByLabelText('Describe the issue'), 'Marks look wrong');
     // A screenshot shows a preview and can be removed (jsdom can't stream File bodies to MSW, so the
     // multipart body is checked without it).
-    await user.upload(screen.getByLabelText('Upload Screenshot (optional)'), new File(['x'], 'shot.png', { type: 'image/png' }));
+    await user.upload(
+      screen.getByLabelText('Upload Screenshot (optional)'),
+      new File(['x'], 'shot.png', { type: 'image/png' }),
+    );
     expect(screen.getByAltText('Screenshot preview')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Remove screenshot/ }));
     await user.click(screen.getByRole('button', { name: 'Submit' }));

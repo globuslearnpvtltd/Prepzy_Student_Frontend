@@ -20,11 +20,26 @@ vi.mock('@/shared/config/env', async (importOriginal) => {
 });
 
 const page = (slug: string, examId: number, category: 'board' | 'competitive'): ExamConfig =>
-  ({ slug, examSlice: slug, label: slug.toUpperCase(), category, testTypes: [], theme: category, onboarding: { kind: 'choose-class' }, examId }) as ExamConfig;
+  ({
+    slug,
+    examSlice: slug,
+    label: slug.toUpperCase(),
+    category,
+    testTypes: [],
+    theme: category,
+    onboarding: { kind: 'choose-class' },
+    examId,
+  }) as ExamConfig;
 const icse = page('icse', 7, 'board');
 const jee = page('jee', 9, 'competitive');
 
-const plan = (price_id: number, duration_months: number, price: number, display_name: string, extra: Record<string, unknown> = {}) => ({
+const plan = (
+  price_id: number,
+  duration_months: number,
+  price: number,
+  display_name: string,
+  extra: Record<string, unknown> = {},
+) => ({
   price_id,
   plan_id: 100 + price_id,
   plan_title: 'ignored',
@@ -92,6 +107,7 @@ function handlers() {
           { exam_id: 7, exam_name: 'ICSE', exam_slice: 'icse', category: 'board' },
           { exam_id: 9, exam_name: 'JEE', exam_slice: 'jee', category: 'competitive' },
           { exam_id: 11, exam_name: 'Reference', exam_slice: 'ref', category: 'reference' },
+          { exam_id: 12, exam_name: 'Prepzy Advantage', exam_slice: 'prepzy-advantage', category: 'prepzy-advantage' },
         ],
       }),
     ),
@@ -105,7 +121,9 @@ function handlers() {
       const { price_id } = (await request.json()) as { price_id: number };
       return billingOk(quoteData(price_id, price_id === 92 ? 999 : 799));
     }),
-    http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: { account_id: 1, class: 10 } })),
+    http.get(`${API}/api/v4/student/account`, () =>
+      HttpResponse.json({ success: true, data: { account_id: 1, class: 10 } }),
+    ),
   ];
 }
 
@@ -134,16 +152,25 @@ describe('a new board and competitive exam (DB rows only)', () => {
       ...handlers(),
       http.post(billingUrl(jee, '/orders'), async ({ request }) => {
         order = await request.json();
-        return billingOk({ order_id: 'order_j', status: 'created', amount_paise: 117882, currency: 'INR', key_id: 'k' }, 201);
+        return billingOk(
+          { order_id: 'order_j', status: 'created', amount_paise: 117882, currency: 'INR', key_id: 'k' },
+          201,
+        );
       }),
-      http.post(billingUrl(jee, '/orders/order_j/verify'), () => billingOk({ order_id: 'order_j', status: 'paid', purchase: {} })),
+      http.post(billingUrl(jee, '/orders/order_j/verify'), () =>
+        billingOk({ order_id: 'order_j', status: 'paid', purchase: {} }),
+      ),
     );
     renderWithProviders(<Checkout />);
 
-    // The student's class 10 of the page's exam is preselected; the reference exam has no card.
+    // The student's class 10 of the page's exam is preselected; exams the app can't sell yet are listed, disabled.
     expect(await screen.findByRole('button', { name: /^Topper ICSE Academic$/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^ICSE ?Prepare for your board exams/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: /Reference/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^ICSE ?Prepare for your board exams/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: /^Reference ?Plans coming soon/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Prepzy Advantage ?Plans coming soon/ })).toBeDisabled();
     expect(await screen.findByRole('row', { name: /Final Mock Exam/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Class 11' }));
     expect(screen.getByRole('button', { name: 'Class 11' })).toHaveAttribute('aria-pressed', 'true');
@@ -156,10 +183,11 @@ describe('a new board and competitive exam (DB rows only)', () => {
     expect(screen.getByText('Target year')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^JEE 2027/ })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('switch', { name: 'Add ICSE' }));
-    expect(within(screen.getByRole('list', { name: 'Your plan includes' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'JEE 2027',
-      'ICSE · Class 11 PCM',
-    ]);
+    expect(
+      within(screen.getByRole('list', { name: 'Your plan includes' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['JEE 2027', 'ICSE · Class 11 PCM']);
     await userEvent.click(screen.getByRole('button', { name: /^Topper JEE \+ ICSE Monthly$/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Includes ICSE')).toBeInTheDocument();
@@ -181,33 +209,73 @@ describe('a new board and competitive exam (DB rows only)', () => {
     server.use(...handlers());
     renderWithProviders(<Checkout />);
     expect(await screen.findByText('Target year')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^JEE ?Prepare for your entrance exam/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^JEE ?Prepare for your entrance exam/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(screen.getByRole('button', { name: /^ICSE ?Prepare/ })).toHaveAttribute('aria-pressed', 'false');
     navigation.searchParams = new URLSearchParams();
   });
 
-  it('manages the new exams\' plans on the common page, named by the API, acting on each plan\'s own exam', async () => {
+  it("manages the new exams' plans on the common page, named by the API, acting on each plan's own exam", async () => {
     let extended: unknown = null;
     server.use(
       http.get(overviewUrl, () =>
         billingOk({
           active: [
             overviewPlanDto({
-              exam_id: 9, exam_name: 'JEE', exam_slice: 'jee', category: 'competitive', group_key: 'target_year',
-              class_id: 30, class_title: 'JEE', target_year: 2027, scope_label: 'JEE 2027', purchase_id: 5, plan_id: 92,
-              plan_name: 'Topper JEE + ICSE Monthly', cancel_falls_back_to_basic: true,
-              history: [overviewHistoryDto({ plan_id: 92, invoice_number: 'J-1', plan_name: 'Topper JEE + ICSE Monthly' })],
+              exam_id: 9,
+              exam_name: 'JEE',
+              exam_slice: 'jee',
+              category: 'competitive',
+              group_key: 'target_year',
+              class_id: 30,
+              class_title: 'JEE',
+              target_year: 2027,
+              scope_label: 'JEE 2027',
+              purchase_id: 5,
+              plan_id: 92,
+              plan_name: 'Topper JEE + ICSE Monthly',
+              cancel_falls_back_to_basic: true,
+              history: [
+                overviewHistoryDto({ plan_id: 92, invoice_number: 'J-1', plan_name: 'Topper JEE + ICSE Monthly' }),
+              ],
             }),
             overviewPlanDto({
-              exam_id: 7, exam_name: 'ICSE', exam_slice: 'icse', class_id: 10, class_title: 'Class 10', scope_label: 'Class 10',
-              purchase_id: 6, plan_id: 70, plan_name: 'Basic ICSE', tier: 'basic', duration_months: 0, paid_amount: 0,
-              is_free: true, expiry_date: null, history: [],
+              exam_id: 7,
+              exam_name: 'ICSE',
+              exam_slice: 'icse',
+              class_id: 10,
+              class_title: 'Class 10',
+              scope_label: 'Class 10',
+              purchase_id: 6,
+              plan_id: 70,
+              plan_name: 'Basic ICSE',
+              tier: 'basic',
+              duration_months: 0,
+              paid_amount: 0,
+              is_free: true,
+              expiry_date: null,
+              history: [],
             }),
           ],
           expired: [
             {
-              ...overviewHistoryDto({ payment_history_id: 400, plan_id: 71, invoice_number: 'I-400', plan_name: 'Topper ICSE Monthly', purchase_status: 'expired', ended_on: '2026-05-01T00:00:00.000Z' }),
-              exam_id: 7, exam_name: 'ICSE', exam_slice: 'icse', category: 'board', group_key: 'class', class_title: 'Class 11', scope_label: 'Class 11 PCM',
+              ...overviewHistoryDto({
+                payment_history_id: 400,
+                plan_id: 71,
+                invoice_number: 'I-400',
+                plan_name: 'Topper ICSE Monthly',
+                purchase_status: 'expired',
+                ended_on: '2026-05-01T00:00:00.000Z',
+              }),
+              exam_id: 7,
+              exam_name: 'ICSE',
+              exam_slice: 'icse',
+              category: 'board',
+              group_key: 'class',
+              class_title: 'Class 11',
+              scope_label: 'Class 11 PCM',
             },
           ],
         }),

@@ -6,8 +6,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActivePlan } from '@/features/auth';
 import type { ExamConfig } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
-import { ApiError } from '@/shared/lib/errors';
-import { buildSolvePayload, solverApi, type BankTab, type ConceptCard, type SolverMessage, type Sources, type TutorRequest } from './api';
+import { ApiError, userMessage } from '@/shared/lib/errors';
+import {
+  buildSolvePayload,
+  shortSubject,
+  solverApi,
+  type SolvePayload,
+  type SolverSubject,
+  type BankTab,
+  type ConceptCard,
+  type SolverMessage,
+  type Sources,
+  type TutorRequest,
+} from './api';
 import { useSolver } from './store';
 
 export const solverKeys = {
@@ -57,6 +68,52 @@ export function useDoubtHistory(exam: ExamConfig, enabled: boolean) {
 }
 
 /**
+ * Asking your own doubt (typed, a photo or handwriting): reads the photo, checks the question is about the subject,
+ * then hands it to `onSolve`. Used by the solver's Ask step.
+ */
+export function useAskDoubt(exam: ExamConfig, subject: SolverSubject | null, onSolve: (payload: SolvePayload) => void) {
+  const [busy, setBusy] = useState<null | 'reading' | 'checking'>(null);
+  const [error, setError] = useState<string | null>(null);
+  const subjectName = subject ? shortSubject(subject.title) : 'Subject';
+  const ask = async (text: string, image: File | null) => {
+    setError(null);
+    try {
+      let display = text;
+      let problem = text;
+      let images: string[] = [];
+      if (image) {
+        setBusy('reading');
+        const read = await solverApi.extractQuestion(exam, image);
+        if (!read.text && !text) {
+          setError("We couldn't read a question in that picture. Please try again or type it.");
+          return;
+        }
+        display = [read.text, text].filter(Boolean).join('\n');
+        problem = display;
+        const diagrams = read.diagrams.filter((d) => d.description);
+        if (diagrams.length)
+          problem += `\n\nDiagrams:\n${diagrams.map((d, i) => `Diagram ${i + 1}: ${d.description}`).join('\n')}`;
+        images = read.diagrams
+          .filter((d) => d.base64)
+          .map((d) => (d.base64.startsWith('data:') ? d.base64 : `data:image/png;base64,${d.base64}`));
+      }
+      setBusy('checking');
+      const valid = await solverApi.checkQuestion(exam, subject, problem);
+      if (!valid) {
+        setError(`This doesn't look like a valid ${subjectName} problem. Please edit the problem.`);
+        return;
+      }
+      onSolve({ problem, display, images });
+    } catch (cause) {
+      setError(userMessage(cause) || 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  return { ask, busy, error, subjectName };
+}
+
+/**
  * Hands a question to Socrates from another page (chapter PYQs, NCERT questions) and opens the chat,
  * as the previous app's "Solve step by step" did.
  */
@@ -67,7 +124,11 @@ export function useSolveQuestion(exam: ExamConfig) {
     (question: Parameters<typeof buildSolvePayload>[0], subjectName?: string | null) => {
       useSolver
         .getState()
-        .solve(buildSolvePayload(question), subjectName ? { id: 0, title: subjectName.toUpperCase() } : undefined, plan.data?.className ?? null);
+        .solve(
+          buildSolvePayload(question),
+          subjectName ? { id: 0, title: subjectName.toUpperCase() } : undefined,
+          plan.data?.className ?? null,
+        );
       router.push(routes.doubtSolverStep(exam.slug, 'chat'));
     },
     [exam.slug, plan.data?.className, router],
@@ -135,7 +196,10 @@ export function useSolverChat(exam: ExamConfig) {
 
   const ensureChat = useCallback(async () => {
     if (chatIdRef.current) return chatIdRef.current;
-    const id = await solverApi.createChat(exam, { subjectId: subject?.id || null, classId: plan.data?.classId ?? null });
+    const id = await solverApi.createChat(exam, {
+      subjectId: subject?.id || null,
+      classId: plan.data?.classId ?? null,
+    });
     chatIdRef.current = id;
     setChatId(id);
     return id;
@@ -150,7 +214,10 @@ export function useSolverChat(exam: ExamConfig) {
         if (isNew) void loadCards({ ...request, chatId });
         const reply = await solverApi.ask(exam, { ...request, chatId });
         if (!mounted.current || chatIdRef.current !== chatId) return;
-        setMessages((list) => [...list, { id: newId(), fromStudent: false, text: reply.text, images: reply.image ? [reply.image] : [] }]);
+        setMessages((list) => [
+          ...list,
+          { id: newId(), fromStudent: false, text: reply.text, images: reply.image ? [reply.image] : [] },
+        ]);
         if (reply.cardNo !== null) {
           setUnlockedUpTo((n) => Math.max(n, reply.cardNo as number));
           if (!reply.isFirst) setOpenCard(reply.cardNo);
@@ -167,7 +234,10 @@ export function useSolverChat(exam: ExamConfig) {
           setOffline(true);
           setMessages((list) => list.map((m) => (m.id === messageId ? { ...m, failed: true } : m)));
         } else {
-          setMessages((list) => [...list, { id: newId(), fromStudent: false, text: '', images: [], error: true, retryFor: messageId }]);
+          setMessages((list) => [
+            ...list,
+            { id: newId(), fromStudent: false, text: '', images: [], error: true, retryFor: messageId },
+          ]);
         }
       } finally {
         if (mounted.current) setThinking(false);
@@ -215,7 +285,10 @@ export function useSolverChat(exam: ExamConfig) {
     // A photo or a handwritten step can go on its own: the backend reads it as text for Socrates.
     if ((!trimmed && !image) || thinking) return;
     const id = newId();
-    setMessages((list) => [...list, { id, fromStudent: true, text: trimmed, images: image ? [URL.createObjectURL(image)] : [] }]);
+    setMessages((list) => [
+      ...list,
+      { id, fromStudent: true, text: trimmed, images: image ? [URL.createObjectURL(image)] : [] },
+    ]);
     const request = { text: trimmed, className: classNameToSend, subject, images: image ? [image] : undefined };
     retries.current.set(id, request);
     void turn(request, id);
@@ -225,7 +298,11 @@ export function useSolverChat(exam: ExamConfig) {
     const request = retries.current.get(messageId);
     if (!request || thinking) return;
     setOffline(false);
-    setMessages((list) => list.filter((m) => !(m.error && m.retryFor === messageId)).map((m) => (m.id === messageId ? { ...m, failed: false } : m)));
+    setMessages((list) =>
+      list
+        .filter((m) => !(m.error && m.retryFor === messageId))
+        .map((m) => (m.id === messageId ? { ...m, failed: false } : m)),
+    );
     void turn(request, messageId);
   };
 

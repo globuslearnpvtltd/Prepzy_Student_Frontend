@@ -191,7 +191,9 @@ describe('adapters against the API', () => {
             set_id: 4,
             status: 'in_progress',
             time_left: 3600,
-            questions: [{ question_id: 1, question_text: 'Q', options: [{ option_id: 5, text: 'A' }], status: 'not_visited' }],
+            questions: [
+              { question_id: 1, question_text: 'Q', options: [{ option_id: 5, text: 'A' }], status: 'not_visited' },
+            ],
           },
         }),
       ),
@@ -204,7 +206,11 @@ describe('adapters against the API', () => {
     const before = Date.now();
     const session = await adapter.start(neet, '4');
     expect(session.deadline).toBeGreaterThanOrEqual(before + 3_600_000);
-    const result = await adapter.submit(session, withAnswer(session.initial, '1', { kind: 'option', optionId: '5' }), neet);
+    const result = await adapter.submit(
+      session,
+      withAnswer(session.initial, '1', { kind: 'option', optionId: '5' }),
+      neet,
+    );
     expect(result.attemptId).toBe('99');
     expect(submitted).toEqual({ class_id: 20, answers: [{ question_id: 1, selected_option: 5, status: 'answered' }] });
   });
@@ -252,7 +258,7 @@ describe('adapters against the API', () => {
     );
     const adapter = getTestAdapter(cbse.exam, 'mock')!;
     expect(await adapter.listSubjects!(cbse)).toEqual([{ id: '3', title: 'Physics', count: 2 }]);
-    expect(await adapter.listSets!(cbse, "3")).toEqual([
+    expect(await adapter.listSets!(cbse, '3')).toEqual([
       {
         id: '8',
         title: 'Paper 2',

@@ -36,7 +36,10 @@ describe('resolveTestType', () => {
   it("uses a DB-only exam's category defaults (its slice is its URL)", async () => {
     server.use(
       http.get(`${API}/api/v4/exams`, () =>
-        HttpResponse.json({ success: true, data: [{ exam_id: 9, exam_name: 'JEE', exam_slice: 'jee', category: 'competitive' }] }),
+        HttpResponse.json({
+          success: true,
+          data: [{ exam_id: 9, exam_name: 'JEE', exam_slice: 'jee', category: 'competitive' }],
+        }),
       ),
     );
     expect(await resolveTestType('jee', 'dpp')).toBe('dpp');
@@ -88,7 +91,9 @@ describe('reportProblem', () => {
   it('attaches a screenshot', async () => {
     server.use(http.post(`${API}/api/v4/assessments/reports`, () => HttpResponse.json({ success: true })));
     const image = new File(['a'], 'a.png', { type: 'image/png' });
-    expect(await reportProblem({ questionId: '9', section: 'Question', description: 'x', image })).toEqual({ success: true });
+    expect(await reportProblem({ questionId: '9', section: 'Question', description: 'x', image })).toEqual({
+      success: true,
+    });
   });
 });
 
@@ -103,7 +108,11 @@ describe('uploadAnswerImage', () => {
   it('returns the uploaded image, or fails when the backend sends none', async () => {
     server.use(
       http.post(`${API}/api/v4/assessments/answer-images`, () =>
-        HttpResponse.json({ success: true, message: 'Image uploaded', data: { url: 'https://cdn.test/a.png', public_id: 'p1' } }),
+        HttpResponse.json({
+          success: true,
+          message: 'Image uploaded',
+          data: { url: 'https://cdn.test/a.png', public_id: 'p1' },
+        }),
       ),
     );
     const file = new File(['a'], 'a.png', { type: 'image/png' });
@@ -115,9 +124,17 @@ describe('uploadAnswerImage', () => {
 
 describe('transcribeAudio', () => {
   it('returns trimmed text and rejects silence', async () => {
-    server.use(http.post(`${API}/api/v4/chat/transcribe`, () => HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: ' hi ' } })));
+    server.use(
+      http.post(`${API}/api/v4/chat/transcribe`, () =>
+        HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: ' hi ' } }),
+      ),
+    );
     expect(await transcribeAudio(new Blob(['a']))).toBe('hi');
-    server.use(http.post(`${API}/api/v4/chat/transcribe`, () => HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: '  ' } })));
+    server.use(
+      http.post(`${API}/api/v4/chat/transcribe`, () =>
+        HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: '  ' } }),
+      ),
+    );
     await expect(transcribeAudio(new Blob(['a'], { type: 'audio/ogg' }))).rejects.toThrow("couldn't hear anything");
   });
 });
@@ -158,7 +175,11 @@ describe('useVoiceAnswer', () => {
 
   it('records, transcribes on stop and hands back the text', async () => {
     getUserMedia.mockResolvedValue(stream);
-    server.use(http.post(`${API}/api/v4/chat/transcribe`, () => HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: 'photosynthesis' } })));
+    server.use(
+      http.post(`${API}/api/v4/chat/transcribe`, () =>
+        HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: 'photosynthesis' } }),
+      ),
+    );
     const onText = vi.fn();
     const onError = vi.fn();
     const { result } = renderHook(() => useVoiceAnswer(onText, onError));
@@ -176,7 +197,11 @@ describe('useVoiceAnswer', () => {
 
   it('reports transcription failures', async () => {
     getUserMedia.mockResolvedValue(stream);
-    server.use(http.post(`${API}/api/v4/chat/transcribe`, () => HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: '' } })));
+    server.use(
+      http.post(`${API}/api/v4/chat/transcribe`, () =>
+        HttpResponse.json({ success: true, message: 'Audio transcribed', data: { text: '' } }),
+      ),
+    );
     const onError = vi.fn();
     const { result } = renderHook(() => useVoiceAnswer(vi.fn(), onError));
     await act(() => result.current.start());
@@ -288,7 +313,9 @@ describe('useExamAttempt', () => {
 
   it('submits and reports the outcome', async () => {
     const onSubmitted = vi.fn();
-    const { result } = renderHook(() => useExamAttempt(session, fakeAdapter(vi.fn()), context, onSubmitted), { wrapper });
+    const { result } = renderHook(() => useExamAttempt(session, fakeAdapter(vi.fn()), context, onSubmitted), {
+      wrapper,
+    });
     act(() => result.current.submit.mutate());
     await waitFor(() => expect(onSubmitted).toHaveBeenCalledWith({ attemptId: '5' }));
   });

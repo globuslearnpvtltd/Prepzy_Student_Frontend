@@ -10,7 +10,11 @@ import { SectionPlaceholder } from '@/shared/layout/section-placeholder';
 export const metadata: Metadata = { title: 'Learn' };
 
 /** /[exam]/learn/[courseId]/[moduleId] — competitive chapters open on their first step. */
-export default async function ChapterPage({ params }: { params: Promise<{ exam: string; courseId: string; moduleId: string }> }) {
+export default async function ChapterPage({
+  params,
+}: {
+  params: Promise<{ exam: string; courseId: string; moduleId: string }>;
+}) {
   const { exam: slug, courseId, moduleId } = await params;
   const exam = await resolveExam(slug);
   if (!exam) notFound();

@@ -7,9 +7,18 @@ import { API, EXAM_CATALOG, server } from '@/test/server';
 import { navigation } from '@/test/setup';
 import type { Plan } from './catalog';
 import { PaymentFailed, PaymentPending, PaymentSuccess } from './components/checkout/outcome-overlays';
-import { EmptyPlans, ExamCard, MobileActionBar, OptionCard, PlanCard, PlanSkeleton, Switch } from './components/checkout/primitives';
+import {
+  EmptyPlans,
+  ExamCard,
+  MobileActionBar,
+  OptionCard,
+  PlanCard,
+  PlanSkeleton,
+  Switch,
+} from './components/checkout/primitives';
 import { Modal, WarningDialog } from './components/modal';
 import { CheckoutChrome } from './components/plans-chrome';
+import { ReviewStep } from './components/checkout/review-step';
 import { testExam } from '@/test/exams';
 
 vi.mock('@/shared/layout/app-header', () => ({
@@ -53,7 +62,15 @@ describe('payment outcome overlays', () => {
     const onRefresh = vi.fn();
     const onBack = vi.fn();
     const { rerender } = render(
-      <PaymentPending planName="Topper Monthly" transactionId="" planDetails="30-day access" date={DATE} refreshing={false} onRefresh={onRefresh} onBackToDashboard={onBack} />,
+      <PaymentPending
+        planName="Topper Monthly"
+        transactionId=""
+        planDetails="30-day access"
+        date={DATE}
+        refreshing={false}
+        onRefresh={onRefresh}
+        onBackToDashboard={onBack}
+      />,
     );
     const dialog = screen.getByRole('dialog', { name: 'Payment is being processed' });
     expect(within(dialog).getByText('—')).toBeInTheDocument();
@@ -65,7 +82,15 @@ describe('payment outcome overlays', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(onBack).toHaveBeenCalledTimes(1);
     rerender(
-      <PaymentPending planName="Topper Monthly" transactionId="pay_1" planDetails="" date={DATE} refreshing onRefresh={onRefresh} onBackToDashboard={onBack} />,
+      <PaymentPending
+        planName="Topper Monthly"
+        transactionId="pay_1"
+        planDetails=""
+        date={DATE}
+        refreshing
+        onRefresh={onRefresh}
+        onBackToDashboard={onBack}
+      />,
     );
     expect(screen.getByRole('button', { name: /Checking/ })).toBeDisabled();
     expect(screen.getByText('pay_1')).toBeInTheDocument();
@@ -75,7 +100,16 @@ describe('payment outcome overlays', () => {
     const onRetry = vi.fn();
     const onExplore = vi.fn();
     const { rerender, unmount } = render(
-      <PaymentFailed planName="Topper Monthly" transactionId="order_1" planDetails="" date={DATE} reason={null} retrying={false} onRetry={onRetry} onExplorePlans={onExplore} />,
+      <PaymentFailed
+        planName="Topper Monthly"
+        transactionId="order_1"
+        planDetails=""
+        date={DATE}
+        reason={null}
+        retrying={false}
+        onRetry={onRetry}
+        onExplorePlans={onExplore}
+      />,
     );
     expect(screen.getByText(/Nothing was charged/)).toBeInTheDocument();
     expect(screen.getByText(/Attempted on 4 September 2026/)).toBeInTheDocument();
@@ -85,7 +119,16 @@ describe('payment outcome overlays', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onExplore).toHaveBeenCalledTimes(2);
     rerender(
-      <PaymentFailed planName="Topper Monthly" transactionId="order_1" planDetails="" date={DATE} reason="Card declined" retrying onRetry={onRetry} onExplorePlans={onExplore} />,
+      <PaymentFailed
+        planName="Topper Monthly"
+        transactionId="order_1"
+        planDetails=""
+        date={DATE}
+        reason="Card declined"
+        retrying
+        onRetry={onRetry}
+        onExplorePlans={onExplore}
+      />,
     );
     expect(screen.getByText('Card declined')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Opening payment/ })).toBeDisabled();
@@ -97,13 +140,29 @@ describe('payment outcome overlays', () => {
     const onStart = vi.fn();
     const onHome = vi.fn();
     const { rerender } = render(
-      <PaymentSuccess planName="Basic" courseAccess="Class 12" planDetails="" validUntil={null} onStartLearning={onStart} onBackHome={onHome} />,
+      <PaymentSuccess
+        planName="Basic"
+        courseAccess="Class 12"
+        planDetails=""
+        validUntil={null}
+        onStartLearning={onStart}
+        onBackHome={onHome}
+      />,
     );
     expect(screen.getByText('Access activated')).toBeInTheDocument();
     expect(screen.queryByText(/Valid until/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Back to home' }));
     expect(onHome).toHaveBeenCalled();
-    rerender(<PaymentSuccess planName="Topper" courseAccess="Class 12" planDetails="30-day access" validUntil="4 Sept 2026" onStartLearning={onStart} onBackHome={onHome} />);
+    rerender(
+      <PaymentSuccess
+        planName="Topper"
+        courseAccess="Class 12"
+        planDetails="30-day access"
+        validUntil="4 Sept 2026"
+        onStartLearning={onStart}
+        onBackHome={onHome}
+      />,
+    );
     expect(screen.getByText('Valid until 4 Sept 2026')).toBeInTheDocument();
     expect(screen.getByText('30-day access')).toBeInTheDocument();
   });
@@ -139,12 +198,16 @@ describe('checkout primitives', () => {
 
   it('mobile action bar shows GST prices or Free', async () => {
     const onClick = vi.fn();
-    const { rerender } = render(<MobileActionBar label="Topper Monthly" amount={589} strikeAmount={999} cta="Continue" onClick={onClick} />);
+    const { rerender } = render(
+      <MobileActionBar label="Topper Monthly" amount={589} strikeAmount={999} cta="Continue" onClick={onClick} />,
+    );
     expect(screen.getByText('Topper Monthly · incl. GST')).toBeInTheDocument();
     expect(screen.getByText('₹999')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onClick).toHaveBeenCalled();
-    rerender(<MobileActionBar label="Basic" amount={0} strikeAmount={null} cta="Continue" disabled onClick={onClick} />);
+    rerender(
+      <MobileActionBar label="Basic" amount={0} strikeAmount={null} cta="Continue" disabled onClick={onClick} />,
+    );
     expect(screen.getByText('Free')).toBeInTheDocument();
     expect(screen.getByText('Basic')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
@@ -162,7 +225,14 @@ describe('checkout primitives', () => {
     fireEvent.keyDown(card, { key: ' ' });
     fireEvent.keyDown(card, { key: 'a' });
     expect(onSelect).toHaveBeenCalledTimes(2);
-    rerender(<PlanCard plan={plan({ isCurrent: true, badge: { label: 'Current plan', tone: 'current' } })} active onSelect={onSelect} onContinue={onContinue} />);
+    rerender(
+      <PlanCard
+        plan={plan({ isCurrent: true, badge: { label: 'Current plan', tone: 'current' } })}
+        active
+        onSelect={onSelect}
+        onContinue={onContinue}
+      />,
+    );
     // Renewal is blocked: the active plan shows as current, with nothing to continue to.
     expect(screen.getByText('Your current active plan')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Renew|Continue with this plan/ })).toBeNull();
@@ -287,5 +357,37 @@ describe('plans chrome (/purchase)', () => {
     chrome();
     expect(await screen.findByText('header:reference:none')).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent('checkout');
+  });
+});
+
+describe('checkout review step', () => {
+  const review = (chosen: Plan) =>
+    render(
+      <ReviewStep
+        chosen={chosen}
+        plans={[chosen]}
+        scope="Class 10 Crash Course"
+        quote={null}
+        coupon={{ input: '', applied: null, error: '', checking: false }}
+        coupons={[]}
+        busy={false}
+        onBack={() => undefined}
+        onSwitchPlan={() => undefined}
+        onCouponInput={() => undefined}
+        onApplyCoupon={() => undefined}
+        onRemoveCoupon={() => undefined}
+        onPay={() => undefined}
+        nonRefundable
+      />,
+    );
+
+  it('warns before a crash Topper that moves the student to another plan', () => {
+    const { unmount } = review(plan({ name: 'Topper Class 10 Crash Course · 30-day plan', switchesPlan: true }));
+    expect(screen.getByRole('note')).toHaveTextContent('your progress on your current plan is removed');
+    expect(screen.getByLabelText('I understand this is a one-time, non-refundable payment')).not.toBeChecked();
+    unmount();
+
+    review(plan({ name: 'Topper Class 10 Crash Course · 60-day plan' }));
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });

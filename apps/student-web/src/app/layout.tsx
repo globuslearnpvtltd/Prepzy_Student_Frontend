@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Baloo_2, Poppins } from 'next/font/google';
+import { Baloo_2, Noto_Sans, Noto_Serif, Poppins } from 'next/font/google';
 // Component-free entry: this server layout must not pull the client components of the package barrel.
 import { colorValue } from '@prepzy/design-system/runtime';
 import { Analytics } from '@/shared/analytics/analytics';
@@ -21,6 +21,25 @@ const baloo = Baloo_2({
   variable: '--font-baloo',
 });
 
+/**
+ * Crash course pages (design tokens `font-crash-serif` / `font-crash-sans`): Noto Serif headings over Noto Sans. Not
+ * preloaded: only crash course pages use them, so other pages never download them.
+ */
+const notoSerif = Noto_Serif({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-noto-serif',
+});
+const notoSans = Noto_Sans({
+  subsets: ['latin', 'devanagari'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-noto-sans',
+});
+
 export const metadata: Metadata = {
   title: { default: 'Prepzy', template: '%s · Prepzy' },
   description: 'Prepzy — learn, practise and track your exam preparation.',
@@ -40,7 +59,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${poppins.variable} ${baloo.variable}`}>
+    <html lang="en" className={`${poppins.variable} ${baloo.variable} ${notoSerif.variable} ${notoSans.variable}`}>
       <body>
         <Providers>{children}</Providers>
         <Analytics />

@@ -19,7 +19,9 @@ function base({
   return [
     http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: account })),
     http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans } })),
-    http.get(`${API}/api/v4/referral/status`, () => HttpResponse.json({ success: true, data: { alreadyReferred: referred } })),
+    http.get(`${API}/api/v4/referral/status`, () =>
+      HttpResponse.json({ success: true, data: { alreadyReferred: referred } }),
+    ),
   ];
 }
 
@@ -36,9 +38,23 @@ const limitsHandler = http.get(billingUrl(cbse, '/feature-limits'), async () => 
   });
 });
 
-type Row = { price_id?: number; plan_id: number; plan_title: string; duration_months: number; price: number; cost_price: number | null; is_combo?: boolean; is_active_plan?: boolean };
+type Row = {
+  price_id?: number;
+  plan_id: number;
+  plan_title: string;
+  duration_months: number;
+  price: number;
+  cost_price: number | null;
+  is_combo?: boolean;
+  is_active_plan?: boolean;
+};
 /** GET /catalog?class_id= with one variant holding `plans`; asserts the class filter. */
-const catalogFor = (exam: typeof cbse, classId: number, plans: () => Row[] | Response, targetYear: number | null = null) =>
+const catalogFor = (
+  exam: typeof cbse,
+  classId: number,
+  plans: () => Row[] | Response,
+  targetYear: number | null = null,
+) =>
   http.get(billingUrl(exam, '/catalog'), async ({ request }) => {
     expect(new URL(request.url).searchParams.get('class_id')).toBe(String(classId));
     await delay(30);
@@ -55,7 +71,13 @@ const catalogFor = (exam: typeof cbse, classId: number, plans: () => Row[] | Res
           stream_name: null,
           target_year: targetYear,
           has_combo: false,
-          plans: rows.map((row, i) => ({ price_id: i + 1, exam_date: null, is_combo: false, is_active_plan: false, ...row })),
+          plans: rows.map((row, i) => ({
+            price_id: i + 1,
+            exam_date: null,
+            is_combo: false,
+            is_active_plan: false,
+            ...row,
+          })),
         },
       ],
     });
@@ -102,7 +124,18 @@ describe('Welcome', () => {
 
   it('shows the plan end date from the active plan', async () => {
     server.use(
-      ...base({ plans: [{ plan_id: 9, class_id: 12, class_name: 'CLASS 12', duration_months: 1, expiry_date: '2026-07-01', status: 'active' }] }),
+      ...base({
+        plans: [
+          {
+            plan_id: 9,
+            class_id: 12,
+            class_name: 'CLASS 12',
+            duration_months: 1,
+            expiry_date: '2026-07-01',
+            status: 'active',
+          },
+        ],
+      }),
     );
     renderWithProviders(<Welcome />);
     expect((await screen.findAllByText('Ends 01 Jul 2026')).length).toBe(2);
@@ -183,9 +216,31 @@ describe('Welcome', () => {
       ...base(),
       catalogFor(cbse, 12, () => [
         { plan_id: 43, plan_title: 'CLASS 12 PCM', duration_months: 1, price: 1, cost_price: 1 },
-        { plan_id: 44, plan_title: 'CLASS 12', duration_months: 12, price: 3999, cost_price: 9999, display_name: 'Topper CBSE Academic' },
-        { plan_id: 44, plan_title: 'CLASS 12', duration_months: 0, price: 0, cost_price: 0, display_name: 'Basic CBSE' },
-        { plan_id: 44, plan_title: 'CLASS 12', duration_months: 1, price: 499, cost_price: 499, is_active_plan: true, display_name: 'Topper CBSE Monthly' },
+        {
+          plan_id: 44,
+          plan_title: 'CLASS 12',
+          duration_months: 12,
+          price: 3999,
+          cost_price: 9999,
+          display_name: 'Topper CBSE Academic',
+        },
+        {
+          plan_id: 44,
+          plan_title: 'CLASS 12',
+          duration_months: 0,
+          price: 0,
+          cost_price: 0,
+          display_name: 'Basic CBSE',
+        },
+        {
+          plan_id: 44,
+          plan_title: 'CLASS 12',
+          duration_months: 1,
+          price: 499,
+          cost_price: 499,
+          is_active_plan: true,
+          display_name: 'Topper CBSE Monthly',
+        },
       ]),
     );
     renderWithProviders(<Welcome />);
@@ -209,7 +264,18 @@ describe('Welcome', () => {
     navigation.searchParams = new URLSearchParams('exam=neet&class_id=20');
     let calls = 0;
     server.use(
-      ...base({ plans: [{ plan_id: 44, class_id: 20, class_name: 'NEET', duration_months: 1, expiry_date: '2026-07-01', status: 'active' }] }),
+      ...base({
+        plans: [
+          {
+            plan_id: 44,
+            class_id: 20,
+            class_name: 'NEET',
+            duration_months: 1,
+            expiry_date: '2026-07-01',
+            status: 'active',
+          },
+        ],
+      }),
       catalogFor(
         neet,
         20,
@@ -331,8 +397,12 @@ describe('Welcome', () => {
     localStorage.setItem(REFERRAL_CODE_KEY, 'ASHA1');
     server.use(
       ...base(),
-      http.post(`${API}/api/v4/referral/validate`, () => HttpResponse.json({ success: true, data: { valid: true, referrerName: 'Asha', joiningCredit: 50 } })),
-      http.post(`${API}/api/v4/referral/apply`, () => HttpResponse.json({ success: false, message: 'Referral window closed' })),
+      http.post(`${API}/api/v4/referral/validate`, () =>
+        HttpResponse.json({ success: true, data: { valid: true, referrerName: 'Asha', joiningCredit: 50 } }),
+      ),
+      http.post(`${API}/api/v4/referral/apply`, () =>
+        HttpResponse.json({ success: false, message: 'Referral window closed' }),
+      ),
     );
     renderWithProviders(<Welcome />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Referral window closed');

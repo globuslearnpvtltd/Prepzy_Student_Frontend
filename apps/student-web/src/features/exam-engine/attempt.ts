@@ -76,7 +76,9 @@ const imageHtml = (url: string) => `<p><img src="${escapeHtml(url)}" alt="Answer
  */
 export function writtenToHtml(answer: WrittenAnswer): string {
   if (answer.html && answer.html.trim()) {
-    const missing = answer.images.filter((img) => !answer.html!.includes(escapeHtml(img.url)) && !answer.html!.includes(img.url));
+    const missing = answer.images.filter(
+      (img) => !answer.html!.includes(escapeHtml(img.url)) && !answer.html!.includes(img.url),
+    );
     return answer.html + missing.map((img) => imageHtml(img.url)).join('');
   }
   const paragraphs = answer.text

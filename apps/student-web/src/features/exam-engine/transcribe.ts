@@ -9,9 +9,12 @@ import { assertOk } from '@/shared/lib/unwrap';
 export async function transcribeAudio(audio: Blob): Promise<string> {
   const form = new FormData();
   form.append('audio', new File([audio], 'answer.webm', { type: audio.type || 'audio/webm' }));
-  const body = assertOk(await apiClient.post<{ success?: boolean; data?: { text?: string } }>('/api/v4/chat/transcribe', form));
+  const body = assertOk(
+    await apiClient.post<{ success?: boolean; data?: { text?: string } }>('/api/v4/chat/transcribe', form),
+  );
   const text = body.data?.text?.trim();
-  if (!text) throw new ApiError({ status: 422, code: 'NO_SPEECH', message: "We couldn't hear anything. Please try again." });
+  if (!text)
+    throw new ApiError({ status: 422, code: 'NO_SPEECH', message: "We couldn't hear anything. Please try again." });
   return text;
 }
 

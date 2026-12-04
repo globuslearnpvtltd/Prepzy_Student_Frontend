@@ -138,6 +138,8 @@ export interface DoubtHistoryItem {
   subjectId: number | null;
   subjectName: string | null;
   firstMessage: string;
+  /** Socrates' replies so far. */
+  replyCount: number;
 }
 
 /** What the tutor gets (`problem`, with diagram descriptions) and what the student sees in the first bubble. */
@@ -281,6 +283,7 @@ export function toDoubtHistory(body: unknown): DoubtHistoryItem[] {
       subjectId: num(row.subject_id),
       subjectName: str(row.subject_name),
       firstMessage: str(row.first_message) ?? str(row.title) ?? '',
+      replyCount: num(row.reply_count) ?? 0,
     }))
     .filter((item) => item.chatId > 0);
 }

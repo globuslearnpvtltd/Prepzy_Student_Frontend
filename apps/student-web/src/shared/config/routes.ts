@@ -80,7 +80,8 @@ export const routes = {
   diagnosticResult: (exam: string, assessmentId?: string | number) =>
     `/${exam}/diagnostic-result${assessmentId ? `?assessment_id=${assessmentId}` : ''}`,
   /** Review Solutions of a finished diagnostic (competitive exams only). */
-  diagnosticSolutions: (exam: string, assessmentId: string | number) => `/${exam}/diagnostic-solutions?assessment_id=${assessmentId}`,
+  diagnosticSolutions: (exam: string, assessmentId: string | number) =>
+    `/${exam}/diagnostic-solutions?assessment_id=${assessmentId}`,
   referAndEarn: section('refer-and-earn'),
   mockTests: section('mock-tests'),
   pyqLibrary: section('pyq-library'),
@@ -91,11 +92,14 @@ export const routes = {
   mockSets: (exam: string, subjectId: string | number) => `/${exam}/mock-sets/${subjectId}`,
   pyqSets: (exam: string, subjectId: string | number) => `/${exam}/pyq-sets/${subjectId}`,
   /** Syllabus / PYQ trend PDF of a subject of the student's class; without a subject, the subject list. */
-  syllabus: (exam: string, subjectId?: string | number) => `/${exam}/syllabus${subjectId ? `?subject_id=${subjectId}` : ''}`,
-  pyqTrends: (exam: string, subjectId?: string | number) => `/${exam}/pyq-trends${subjectId ? `?subject_id=${subjectId}` : ''}`,
+  syllabus: (exam: string, subjectId?: string | number) =>
+    `/${exam}/syllabus${subjectId ? `?subject_id=${subjectId}` : ''}`,
+  pyqTrends: (exam: string, subjectId?: string | number) =>
+    `/${exam}/pyq-trends${subjectId ? `?subject_id=${subjectId}` : ''}`,
   doubtSolver: section('doubt-solver'),
   /** Ask Socrates: one step of the solver (start options, ask, question bank, the solving chat). */
-  doubtSolverStep: (exam: string, step: 'start' | 'ask' | 'question-bank' | 'chat') => `/${exam}/doubt-solver?step=${step}`,
+  doubtSolverStep: (exam: string, step: 'subject' | 'start' | 'ask' | 'question-bank' | 'chat') =>
+    `/${exam}/doubt-solver?step=${step}`,
   /** Dashboard with the Atlas chat open (previous app's `?atlas=1`). */
   atlas: (exam: string) => `/${exam}/dashboard?atlas=1`,
   /** My Account. `?edit=1` is the edit view, so the browser's back button returns to the account view. */
@@ -119,6 +123,25 @@ export const routes = {
   },
 
   referenceBooks: () => '/reference-books',
+
+  /* ---- crash course (category crash-course; features/crash-course) ---- */
+  /** The full plan (calendar and by subject). Today is the exam's dashboard. */
+  crashPlan: (exam: string) => `/${exam}/plan`,
+  /** A chapter of the plan: its four steps over several days. */
+  crashChapter: (exam: string, planChapterId: string | number) => `/${exam}/chapter/${planChapterId}`,
+  /** A session without a chapter page (papers, subject revision) or opened from a list. */
+  crashSession: (exam: string, sessionId: string | number) => `/${exam}/sessions/${sessionId}`,
+  /** One task (item) of a session: video, notes, questions. */
+  crashItem: (exam: string, sessionId: string | number, itemId: string | number) =>
+    `/${exam}/sessions/${sessionId}/items/${itemId}`,
+  /** "{Subject} done for today": after the last item of a session. */
+  crashSessionDone: (exam: string, sessionId: string | number) => `/${exam}/sessions/${sessionId}/done`,
+  /** "Day n done": after the last session of a day. */
+  crashDayDone: (exam: string, dayNumber: string | number) => `/${exam}/days/${dayNumber}/done`,
+  crashCatchUp: (exam: string) => `/${exam}/catch-up`,
+  crashChapterTests: (exam: string) => `/${exam}/chapter-tests`,
+  /** Marks covered, streak, tests and what the plan leaves out (the phone bar's "Stats"). */
+  crashProgress: (exam: string) => `/${exam}/progress`,
 } as const;
 
 export function isSectionKey(value: string): value is SectionKey {

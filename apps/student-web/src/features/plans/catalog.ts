@@ -34,6 +34,8 @@ export interface ApiPlan {
   tier?: PlanTier | null;
   /** Courses a combo unlocks; empty unless combo. */
   bundled?: BundledCourse[];
+  /** Crash courses: buying this Topper moves the student to another plan and removes their progress on the current one. */
+  switches_plan?: boolean;
 }
 
 export interface ApiVariant {
@@ -97,6 +99,8 @@ export interface Plan {
   bundled: BundledCourse[];
   isFree: boolean;
   isCurrent: boolean;
+  /** Crash courses: paying moves the student to another plan (their progress on the current one is removed). */
+  switchesPlan?: boolean;
 }
 
 export type Cell = string | boolean;
@@ -121,8 +125,11 @@ export function addMonths(months: number, now: Date = new Date()): Date {
 
 /** The exam's month and year as they land in IST, so an exam date never slips a day. */
 function istMonthYear(date: Date) {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric', month: 'numeric' })
-    .formatToParts(date);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(date);
   const part = (type: 'year' | 'month') => Number(parts.find((p) => p.type === type)?.value ?? 0);
   return { year: part('year'), month: part('month') };
 }
@@ -167,7 +174,8 @@ const classNumber = (title: string) => {
 
 /** The catalog's tier, else the one its length implies (an older backend). */
 export const tierOf = (tier: PlanTier | null | undefined, durationMonths: number): PlanTier =>
-  tier ?? (durationMonths === 0 ? 'basic' : durationMonths === 1 ? 'monthly' : durationMonths === 12 ? 'yearly' : 'custom');
+  tier ??
+  (durationMonths === 0 ? 'basic' : durationMonths === 1 ? 'monthly' : durationMonths === 12 ? 'yearly' : 'custom');
 
 /** The tier word(s) of a plan name: "Basic", "Topper Monthly", "Topper", "Topper n Months". */
 export function tierName(tier: PlanTier, durationMonths: number): string {
@@ -178,7 +186,9 @@ export function tierName(tier: PlanTier, durationMonths: number): string {
 }
 
 /** Unique exam titles of a combo's courses, in order. */
-export const bundledTitles = (bundled: BundledCourse[]) => [...new Set(bundled.map((course) => course.exam_title).filter(Boolean))];
+export const bundledTitles = (bundled: BundledCourse[]) => [
+  ...new Set(bundled.map((course) => course.exam_title).filter(Boolean)),
+];
 
 /** How the exam's variants are picked: the catalog's `group_key`, else its category's default (an older backend). */
 export function groupKeyOf(exam: Pick<CatalogExam, 'category' | 'variants'> | null): GroupKey {
@@ -226,11 +236,17 @@ export interface PlanContext {
   /** Bundle titles of the variant, for a combo without `bundled`. */
   bundles?: string[];
   targetYear?: number | null;
+  /**
+   * One-time plans (crash course): `duration_months` only names which plan was bought, so there is no month count, per-day
+   * rate or "n months from today" end; the end date is the catalog's `exam_date` (the access end) when it sends one.
+   */
+  oneTime?: boolean;
 }
 
 export function toPlans(apiPlans: ApiPlan[], context: PlanContext = {}, now: Date = new Date()): Plan[] {
   const paid = apiPlans.filter((plan) => plan.price > 0);
   const longest = paid.length ? Math.max(...paid.map((plan) => plan.duration_months)) : 0;
+  if (context.oneTime) return apiPlans.map((plan) => oneTimePlan(plan, context));
   return apiPlans.map((plan) => {
     const isFree = plan.price === 0;
     const isCurrent = Number(plan.is_active_plan) === 1;
@@ -277,9 +293,45 @@ export function toPlans(apiPlans: ApiPlan[], context: PlanContext = {}, now: Dat
   });
 }
 
+/** A crash course price row as a plan card: Basic (free) or a one-time Topper valid till the access end. */
+function oneTimePlan(plan: ApiPlan, context: PlanContext): Plan {
+  const isFree = plan.price === 0;
+  const end = plan.exam_date ? new Date(plan.exam_date) : null;
+  const validTill = !isFree && end && !Number.isNaN(end.getTime()) ? end : null;
+  return {
+    priceId: plan.price_id,
+    planId: plan.plan_id,
+    name:
+      plan.display_name ||
+      composePlanName({
+        durationMonths: plan.duration_months,
+        exam: context.exam,
+        groupKey: context.groupKey ?? 'class',
+        bundles: [],
+      }),
+    tier: isFree ? 'basic' : 'custom',
+    durationName: isFree ? 'Basic' : 'One-time',
+    badge: Number(plan.is_active_plan) === 1 ? { label: 'Current plan', tone: 'current' } : null,
+    price: plan.price,
+    mrp: plan.cost_price > plan.price ? plan.cost_price : null,
+    saved: Math.max(0, plan.cost_price - plan.price),
+    validTill,
+    validityLabel: isFree ? 'Free' : validTill ? `Till ${formatPlanDate(validTill)}` : 'One-time payment',
+    perDay: null,
+    durationMonths: plan.duration_months,
+    isCombo: false,
+    bundled: [],
+    isFree,
+    isCurrent: Number(plan.is_active_plan) === 1,
+    switchesPlan: plan.switches_plan === true,
+  };
+}
+
 /** Class titles in order 6 → 12. */
 export const sortedClassTitles = (variants: ApiVariant[]) =>
-  [...new Set(variants.map((v) => v.class_title))].sort((a, b) => classNumber(a) - classNumber(b) || a.localeCompare(b));
+  [...new Set(variants.map((v) => v.class_title))].sort(
+    (a, b) => classNumber(a) - classNumber(b) || a.localeCompare(b),
+  );
 
 /**
  * One card per target year: variants of the same `target_year` are merged (their plans, combo flag and bundle
@@ -408,7 +460,8 @@ export const tierPill = (plan: Plan) =>
         ? 'Annual plan'
         : `${plan.durationName} plan`;
 
-export const priceCadence = (plan: Plan) => (plan.isFree ? 'no payment' : plan.durationMonths === 1 ? 'per month' : 'one-time');
+export const priceCadence = (plan: Plan) =>
+  plan.isFree ? 'no payment' : plan.durationMonths === 1 ? 'per month' : 'one-time';
 
 /** Per-day rates are exact only for the monthly plan. */
 export const perDayLabel = (plan: Plan) => `${plan.durationMonths === 1 ? '' : '≈'}${formatInr(plan.perDay ?? 0)}`;
@@ -419,5 +472,15 @@ export const accessLabel = (plan: Plan) =>
 
 export const planHighlights = (plan: Plan, scope: string): string[] =>
   plan.isFree
-    ? [`Core ${scope} lessons and notes`, 'Daily practice with starter limits', 'Atlas AI support, 10 chats a day', 'Upgrade anytime to unlock Topper']
-    : [`Topper access for ${scope}`, 'Full Mock Tests, PYQs & Custom Exams', 'Step-by-step Atlas AI support', '10× higher daily limits'];
+    ? [
+        `Core ${scope} lessons and notes`,
+        'Daily practice with starter limits',
+        'Atlas AI support, 10 chats a day',
+        'Upgrade anytime to unlock Topper',
+      ]
+    : [
+        `Topper access for ${scope}`,
+        'Full Mock Tests, PYQs & Custom Exams',
+        'Step-by-step Atlas AI support',
+        '10× higher daily limits',
+      ];

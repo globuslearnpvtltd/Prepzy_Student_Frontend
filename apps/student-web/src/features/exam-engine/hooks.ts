@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActivePlan } from '@/features/auth';
-import type { TestTypeKey } from '@/shared/config/exams';
+import { testPlayerLook, type TestTypeKey } from '@/shared/config/exams';
 import { useExam } from '@/shared/hooks/use-exam';
 import { getTestAdapter, type TestAdapter } from './adapters';
 import { isAnswered, withAnswer, withMarkToggled, withVisit } from './attempt';
@@ -94,9 +94,9 @@ export function useExamAttempt(
     0,
     session.questions.findIndex((q) => !isAnswered(session.initial.answers[q.id])),
   );
-  // Board papers (previous app's mock exam) count a question as skipped only when the student leaves it blank with
-  // Skip or Save & Next; competitive papers (NTA-style palette) count every question opened as visited.
-  const visitOnArrival = context.exam.category !== 'board';
+  // The board player (previous app's mock exam) counts a question as skipped only when the student leaves it blank with
+  // Skip or Save & Next; the NEET player (NTA-style palette, also crash courses) counts every question opened as visited.
+  const visitOnArrival = testPlayerLook(context.exam.category) === 'competitive';
   const [index, setIndex] = useState(firstOpen);
   const [snapshot, setSnapshot] = useState<AttemptSnapshot>(() => {
     const first = session.questions[firstOpen];

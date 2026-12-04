@@ -53,6 +53,8 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
     { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
     { key: 'custom-exam', label: 'Custom Exam', icon: FilePenLine, href: routes.customTest },
   ],
+  // Crash course: its own sidebar and items (features/crash-course).
+  'crash-course': [],
   reference: [{ key: 'reference-books', label: 'Reference Books', icon: Library, href: () => routes.referenceBooks() }],
 };
 
@@ -86,6 +88,12 @@ export const SECTIONS: Record<ExamCategory, Partial<Record<SectionKey, string>>>
     'doubt-solver': 'Ask Socrates',
     profile: 'My Profile',
     plans: 'My Plans',
+  },
+  'crash-course': {
+    'doubt-solver': 'Ask Socrates',
+    'refer-and-earn': 'Refer & Earn',
+    profile: 'My Profile',
+    plans: 'Manage Plans',
   },
   reference: {},
 };

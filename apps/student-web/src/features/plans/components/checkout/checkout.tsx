@@ -9,7 +9,7 @@ import { examSlugOf, type ExamCategory, type ExamRef } from '@/shared/config/exa
 import { routes } from '@/shared/config/routes';
 import { StatusScreen } from '@/shared/layout/status-screens';
 import { isApiError, userMessage } from '@/shared/lib/errors';
-import { billingMessage, isPlanCategory } from '../../api';
+import { billingMessage, isPlanCategory, needsRefundConsent } from '../../api';
 import {
   accessLabel,
   bundledTitles,
@@ -26,19 +26,39 @@ import {
   type ApiVariant,
   type CatalogExam,
 } from '../../catalog';
-import { examParamOf, quoteQuery, useCatalogs, useCheckoutExam, useCoupons, useFeatureLimits, useQuote, type PlanExam } from '../../hooks';
+import {
+  examParamOf,
+  quoteQuery,
+  useCatalogs,
+  useCheckoutExam,
+  useCoupons,
+  useFeatureLimits,
+  useQuote,
+  type PlanExam,
+} from '../../hooks';
 import { formatPlanDate } from '../../money';
 import { usePayment } from '../../use-payment';
 import { WarningDialog } from '../modal';
 import { ComparePlans } from './compare-plans';
 import { PaymentFailed, PaymentPending, PaymentSuccess } from './outcome-overlays';
-import { BackButton, EmptyPlans, ExamCard, Eyebrow, MobileActionBar, OptionCard, PlanCard, PlanSkeleton, Switch } from './primitives';
+import {
+  BackButton,
+  EmptyPlans,
+  ExamCard,
+  Eyebrow,
+  MobileActionBar,
+  OptionCard,
+  PlanCard,
+  PlanSkeleton,
+  Switch,
+} from './primitives';
 import { ReviewStep, type CouponState } from './review-step';
 
 /** Card text per category, unless the API names one. Never per exam: a new exam's card comes from GET /api/v4/exams. */
 const CATEGORY_CARD: Partial<Record<ExamCategory, { description: string; icon: ReactNode }>> = {
   board: { description: 'Prepare for your board exams', icon: <BookOpen size={18} /> },
   competitive: { description: 'Prepare for your entrance exam', icon: <GraduationCap size={18} /> },
+  'crash-course': { description: 'Day-by-day plan to your board exam', icon: <CalendarDays size={18} /> },
 };
 
 type AnyExamRef = { examId: number; category: ExamCategory | null };
@@ -50,7 +70,9 @@ const NO_COUPON: CouponState = { input: '', applied: null, error: '', checking: 
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="bg-surface text-plan-ink flex-1">
-      <div className="mx-auto w-full max-w-[1440px] px-5 pt-6 pb-[120px] md:px-8 md:pt-8 lg:pt-10 lg:pb-[72px]">{children}</div>
+      <div className="mx-auto w-full max-w-[1440px] px-5 pt-6 pb-[120px] md:px-8 md:pt-8 lg:pt-10 lg:pb-[72px]">
+        {children}
+      </div>
     </div>
   );
 }
@@ -96,7 +118,10 @@ export function Checkout() {
   const byYear = groupKeyOf(activeExam) === 'target_year';
   // The exam whose billing routes price and sell the selection.
   const billingExam = useMemo(
-    () => (activeExam && isPlanCategory(activeExam.category) ? { category: activeExam.category, examId: activeExam.examId } : null),
+    () =>
+      activeExam && isPlanCategory(activeExam.category)
+        ? { category: activeExam.category, examId: activeExam.examId }
+        : null,
     [activeExam],
   );
   const limits = useFeatureLimits(billingExam);
@@ -124,7 +149,11 @@ export function Checkout() {
         const other = !sameExam(entry, home) && catalog.exams.find((exam) => sameExam(exam, entry));
         if (other) selectExam(other);
         setClassTitle(match.class_title);
-        setVariantId(groupKeyOf(entry) === 'target_year' && match.target_year != null ? `year-${match.target_year}` : match.variant_id);
+        setVariantId(
+          groupKeyOf(entry) === 'target_year' && match.target_year != null
+            ? `year-${match.target_year}`
+            : match.variant_id,
+        );
         return;
       }
     }
@@ -133,7 +162,10 @@ export function Checkout() {
   }, [preselected, catalog.data, catalog.exams, examParam, params, user.data?.classId, selection.exam]);
 
   const classTitles = useMemo(() => sortedClassTitles(activeExam?.variants ?? []), [activeExam]);
-  const years = useMemo(() => (byYear ? yearVariants(activeExam?.variants ?? [], examTitle) : []), [byYear, activeExam, examTitle]);
+  const years = useMemo(
+    () => (byYear ? yearVariants(activeExam?.variants ?? [], examTitle) : []),
+    [byYear, activeExam, examTitle],
+  );
   const activeClass = byYear ? null : (classTitle ?? classTitles[0] ?? null);
   const classVariants = useMemo(
     () => (activeExam?.variants ?? []).filter((variant) => variant.class_title === activeClass),
@@ -154,8 +186,9 @@ export function Checkout() {
       groupKey: variant.group_key ?? (byYear ? 'target_year' : 'class'),
       bundles: bundleTitles,
       targetYear: variant.target_year ?? null,
+      oneTime: needsRefundConsent(activeExam?.category),
     });
-  }, [variant, addBundle, examTitle, byYear, bundleTitles]);
+  }, [variant, addBundle, examTitle, byYear, bundleTitles, activeExam?.category]);
   const sections = useMemo(() => buildSections(plans, limits.data ?? []), [plans, limits.data]);
   const chosen = plans.find((plan) => plan.priceId === priceId) ?? plans[0] ?? null;
   // The server's bill for the chosen paid plan (with the applied coupon): every amount on screen comes from it.
@@ -164,12 +197,19 @@ export function Checkout() {
   // What the plan covers: the variant ("Class 11 PCB", "{exam} 2027") plus the bundled exams of a combo.
   const chosenBundles = chosen?.isCombo ? (chosen.bundled.length ? bundledTitles(chosen.bundled) : bundleTitles) : [];
   const addOnLabel = bundleTitles.join(' + ');
-  const contextLabel = variant ? [label, ...(addBundle ? (chosenBundles.length ? chosenBundles : bundleTitles) : [])].join(' + ') : '';
+  const contextLabel = variant
+    ? [label, ...(addBundle ? (chosenBundles.length ? chosenBundles : bundleTitles) : [])].join(' + ')
+    : '';
   const scope = contextLabel || examTitle;
   // Chips of a combo: the variant itself, then each course the combo unlocks.
   const comboPlan = plans.find((plan) => plan.isCombo && plan.bundled.length > 0) ?? null;
   const chips = comboPlan
-    ? [label, ...comboPlan.bundled.map((course) => [course.exam_title, titleCase(course.class_title)].filter(Boolean).join(' · '))]
+    ? [
+        label,
+        ...comboPlan.bundled.map((course) =>
+          [course.exam_title, titleCase(course.class_title)].filter(Boolean).join(' · '),
+        ),
+      ]
     : [label, ...bundleTitles];
 
   const payment = usePayment({
@@ -211,7 +251,12 @@ export function Checkout() {
       await queryClient.fetchQuery(quoteQuery(billingExam, chosen.priceId, value));
       setCoupon({ input: value, applied: value, error: '', checking: false });
     } catch (error) {
-      setCoupon((state) => ({ ...state, applied: null, checking: false, error: billingMessage(error, "Couldn't check that coupon. Try again.") }));
+      setCoupon((state) => ({
+        ...state,
+        applied: null,
+        checking: false,
+        error: billingMessage(error, "Couldn't check that coupon. Try again."),
+      }));
     }
   };
 
@@ -219,7 +264,11 @@ export function Checkout() {
   const quoteError = quote.error;
   useEffect(() => {
     if (!coupon.applied || !isApiError(quoteError) || quoteError.status !== 400) return;
-    setCoupon({ ...NO_COUPON, input: coupon.applied, error: userMessage(quoteError, 'This coupon does not apply to this plan.') });
+    setCoupon({
+      ...NO_COUPON,
+      input: coupon.applied,
+      error: userMessage(quoteError, 'This coupon does not apply to this plan.'),
+    });
   }, [coupon.applied, quoteError]);
 
   /**
@@ -300,6 +349,7 @@ export function Checkout() {
           onApplyCoupon={applyCoupon}
           onRemoveCoupon={() => setCoupon(NO_COUPON)}
           onPay={() => payment.pay(chosen)}
+          nonRefundable={needsRefundConsent(activeExam?.category)}
         />
         {overlays}
       </Shell>
@@ -338,6 +388,18 @@ export function Checkout() {
                   />
                 );
               })}
+              {catalog.others.map((entry) => (
+                // An active exam of a category the app can't sell yet: listed, never hidden.
+                <ExamCard
+                  key={entry.examId}
+                  icon={<BookOpen size={18} />}
+                  label={entry.name}
+                  description="Plans coming soon"
+                  active={false}
+                  disabled
+                  onClick={() => undefined}
+                />
+              ))}
             </div>
           </div>
 
@@ -405,7 +467,9 @@ export function Checkout() {
           {variant?.has_combo && (
             <>
               <div className="mt-4 flex items-center justify-between gap-4">
-                <p className="text-plan-ink m-0 text-[13px] font-semibold">{addOnLabel ? `Add ${addOnLabel}` : 'Add bundled courses'}</p>
+                <p className="text-plan-ink m-0 text-[13px] font-semibold">
+                  {addOnLabel ? `Add ${addOnLabel}` : 'Add bundled courses'}
+                </p>
                 <div className="flex items-center gap-2.5">
                   {addBundle && (
                     <span className="text-plan-save flex items-center gap-1 text-[12px] font-semibold">
@@ -427,13 +491,17 @@ export function Checkout() {
                   <p className="text-plan-violet m-0 text-[13px] font-bold">Your plan includes</p>
                   <ul className="mt-2.5 flex flex-wrap gap-2" aria-label="Your plan includes">
                     {chips.filter(Boolean).map((chip) => (
-                      <li key={chip} className="border-plan-warm-line bg-surface text-plan-warm-text rounded-full border px-3 py-[5px] text-[11px] font-semibold">
+                      <li
+                        key={chip}
+                        className="border-plan-warm-line bg-surface text-plan-warm-text rounded-full border px-3 py-[5px] text-[11px] font-semibold"
+                      >
                         {chip}
                       </li>
                     ))}
                   </ul>
                   <p className="text-plan-warm-text m-0 mt-2.5 text-[11px] leading-4">
-                    Everything listed is included. You&apos;ll land on the {examTitle || 'exam'} dashboard and can switch courses anytime.
+                    Everything listed is included. You&apos;ll land on the {examTitle || 'exam'} dashboard and can
+                    switch courses anytime.
                   </p>
                 </div>
               )}
@@ -473,14 +541,19 @@ export function Checkout() {
             </div>
           )}
           <p className="text-plan-muted mt-1.5 text-[12px]">
-            * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration with the cost
-            of a one-time purchase.
+            * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration with
+            the cost of a one-time purchase.
           </p>
         </div>
       </div>
 
       {plans.length > 0 && (
-        <ComparePlans plans={plans} sections={sections} expanded={allLimits} onToggle={() => setAllLimits((value) => !value)} />
+        <ComparePlans
+          plans={plans}
+          sections={sections}
+          expanded={allLimits}
+          onToggle={() => setAllLimits((value) => !value)}
+        />
       )}
 
       {chosen && (

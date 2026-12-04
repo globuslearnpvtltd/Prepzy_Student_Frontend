@@ -26,6 +26,7 @@ export interface SearchResultLink {
 export const RESULT_LAYOUT: Record<ExamCategory, 'lecture' | 'chapter'> = {
   board: 'lecture',
   competitive: 'chapter',
+  'crash-course': 'lecture',
   reference: 'lecture',
 };
 

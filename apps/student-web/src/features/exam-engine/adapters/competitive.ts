@@ -14,7 +14,14 @@ import {
 import { emptyCounts, num, str, strOrNull, toSubmitSummary, type TestAdapter } from './types';
 
 /** NEET-style papers: MCQ only, review marks, +4/−1 scored by the backend. */
-type RawOption = { option_id: string | number; text?: string; option_text?: string; image?: string | null; option_image?: string | null; is_correct?: unknown };
+type RawOption = {
+  option_id: string | number;
+  text?: string;
+  option_text?: string;
+  image?: string | null;
+  option_image?: string | null;
+  is_correct?: unknown;
+};
 export type RawCompetitiveQuestion = {
   question_id: string | number;
   question_text?: string;
@@ -58,7 +65,11 @@ export function competitiveSnapshot(raws: RawCompetitiveQuestion[]): AttemptSnap
   return snapshot;
 }
 
-export type CompetitiveAnswer = { question_id: string | number; status: string; selected_option: string | number | null };
+export type CompetitiveAnswer = {
+  question_id: string | number;
+  status: string;
+  selected_option: string | number | null;
+};
 
 /** The student's choices by question id: all a save sends (the server keeps the questions). */
 export function toCompetitiveAnswers(raws: RawCompetitiveQuestion[], snapshot: AttemptSnapshot): CompetitiveAnswer[] {
@@ -74,7 +85,11 @@ export function toCompetitiveAnswers(raws: RawCompetitiveQuestion[], snapshot: A
         : snapshot.visited.includes(id)
           ? 'skipped'
           : 'not-visited';
-    return { question_id: raw.question_id, status: TO_BACKEND_STATUS[state], selected_option: chosen?.option_id ?? null };
+    return {
+      question_id: raw.question_id,
+      status: TO_BACKEND_STATUS[state],
+      selected_option: chosen?.option_id ?? null,
+    };
   });
 }
 
@@ -181,7 +196,8 @@ type StartData = {
 export function createCompetitiveAdapter(endpoints: CompetitiveEndpoints): TestAdapter {
   type Context = { setId: string; attemptId: string; raws: RawCompetitiveQuestion[] };
   const typeBase = (exam: ExamRef) => `${assessmentsApiBase(exam)}/${endpoints.testType}`;
-  const attemptUrl = (exam: ExamRef, attemptId: string) => `${typeBase(exam)}/attempts/${encodeURIComponent(attemptId)}`;
+  const attemptUrl = (exam: ExamRef, attemptId: string) =>
+    `${typeBase(exam)}/attempts/${encodeURIComponent(attemptId)}`;
 
   const adapter: TestAdapter = {
     async start({ exam, classId }, setId) {
@@ -278,9 +294,7 @@ export function createDppAdapter(): TestAdapter {
         question_count?: number;
         attempt?: { status?: string; attempt_id?: string | number } | null;
       };
-      const body = assertOk(
-        await apiClient.get<{ data?: Live | null }>(`${assessmentsApiBase(exam)}/dpp/live`),
-      );
+      const body = assertOk(await apiClient.get<{ data?: Live | null }>(`${assessmentsApiBase(exam)}/dpp/live`));
       const live = body.data;
       if (!live?.dpp) return [];
       const submitted = live.attempt?.status === 'submitted' || live.attempt?.status === 'completed';

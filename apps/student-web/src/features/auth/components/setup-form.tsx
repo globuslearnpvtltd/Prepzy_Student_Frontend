@@ -70,9 +70,13 @@ export function SetupForm() {
       queryClient.setQueryData(authKeys.me, student);
       rememberExam(target.slug);
       // Welcome screen first (free Topper month, coupon / referral code), then the dashboard. A new sign-up always
-      // sees it, even on a browser that has shown it before.
-      startWelcomeVisit();
-      router.replace(routes.welcome(target.slug));
+      // sees it, even on a browser that has shown it before. Exams whose sign-up grants no Topper month skip it.
+      if (target.onboarding.kind === 'choose-class' && target.onboarding.welcome === false) {
+        router.replace(routes.dashboard(target.slug));
+      } else {
+        startWelcomeVisit();
+        router.replace(routes.welcome(target.slug));
+      }
       reset();
     },
   });
@@ -224,7 +228,9 @@ function TargetYearSetup({
           ))}
         </div>
       ) : lengths.length === 0 ? (
-        <Alert tone="info">No plans are available for {exam.label} yet. Please choose another exam or check back soon.</Alert>
+        <Alert tone="info">
+          No plans are available for {exam.label} yet. Please choose another exam or check back soon.
+        </Alert>
       ) : (
         <OptionGroup
           aria-label="Target year"

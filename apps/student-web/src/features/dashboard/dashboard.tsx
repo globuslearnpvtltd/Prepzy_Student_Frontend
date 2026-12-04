@@ -3,6 +3,7 @@
 import { cx } from '@prepzy/design-system';
 import type { ComponentType } from 'react';
 import type { ExamCategory } from '@/shared/config/exams';
+import { TodayScreen } from '@/features/crash-course/ui';
 import { ContinueLearning, SubjectListing as MySubjects } from '@/features/learn/ui';
 import { SyllabusCards } from '@/features/syllabus/ui';
 import { useExam } from '@/shared/hooks/use-exam';
@@ -54,6 +55,8 @@ export const DASHBOARD_WIDGETS: Record<ExamCategory, DashboardLayout> = {
       },
     ],
   },
+  // Crash course: Today (plan header, week, today's sessions, catch up, marks, tests, plan card) is one screen.
+  'crash-course': { className: 'w-full', columns: [{ className: 'w-full min-w-0', widgets: [TodayScreen] }] },
   reference: { className: '', columns: [] },
 };
 

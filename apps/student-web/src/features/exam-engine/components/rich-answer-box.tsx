@@ -30,7 +30,10 @@ const iconButton = (state: 'idle' | 'on' | 'recording' = 'idle') =>
   );
 
 /** The editor's state as a WrittenAnswer: HTML for grading, plain text for "answered", images still shown. */
-export function editorAnswer(editor: Pick<Editor, 'getHTML' | 'getText' | 'isEmpty'>, images: UploadedImage[]): WrittenAnswer {
+export function editorAnswer(
+  editor: Pick<Editor, 'getHTML' | 'getText' | 'isEmpty'>,
+  images: UploadedImage[],
+): WrittenAnswer {
   const html = editor.isEmpty ? '' : editor.getHTML();
   const shown = htmlImageUrls(html);
   return { text: editor.getText().trim(), html, images: images.filter((img) => shown.includes(img.url)) };
@@ -197,7 +200,11 @@ export default function RichAnswerBox({ label, value, onChange, inkDraftKey }: R
   const voice = useVoiceAnswer(
     (text) => {
       if (!editor) return;
-      editor.chain().focus('end').insertContent(editor.isEmpty ? text : ` ${text}`).run();
+      editor
+        .chain()
+        .focus('end')
+        .insertContent(editor.isEmpty ? text : ` ${text}`)
+        .run();
     },
     (error) => notify.error(userMessage(error, 'Failed to transcribe audio')),
   );
@@ -214,7 +221,10 @@ export default function RichAnswerBox({ label, value, onChange, inkDraftKey }: R
     <div className="flex flex-col gap-3">
       <div className="border-brand bg-brand-25 relative flex min-h-[220px] flex-col rounded-[14px] border-[1.5px]">
         {editor ? (
-          <EditorContent editor={editor} className={inkOpen ? 'hidden' : 'flex max-h-[420px] flex-1 flex-col overflow-y-auto'} />
+          <EditorContent
+            editor={editor}
+            className={inkOpen ? 'hidden' : 'flex max-h-[420px] flex-1 flex-col overflow-y-auto'}
+          />
         ) : (
           <div aria-busy="true" className={inkOpen ? 'hidden' : 'min-h-[160px] flex-1'} />
         )}
@@ -231,8 +241,8 @@ export default function RichAnswerBox({ label, value, onChange, inkDraftKey }: R
             )}
           >
             <p className="text-foreground-muted px-1 text-xs">
-              Write your answer by hand. <span className="font-semibold">Add to answer</span> puts this page in your answer; use the pen
-              again for another page. You can type as well.
+              Write your answer by hand. <span className="font-semibold">Add to answer</span> puts this page in your
+              answer; use the pen again for another page. You can type as well.
             </p>
             <InkPad
               doc={ink}
@@ -329,11 +339,23 @@ export default function RichAnswerBox({ label, value, onChange, inkDraftKey }: R
             <Camera aria-hidden className="size-4" />
           </button>
         </div>
-        <input ref={gallery} type="file" accept="image/*" multiple hidden onChange={onFile} data-testid="answer-gallery" />
+        <input
+          ref={gallery}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={onFile}
+          data-testid="answer-gallery"
+        />
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
       </div>
       {symbols && !inkOpen && (
-        <div role="group" aria-label="Math symbols" className="border-brand-150 bg-surface flex flex-wrap gap-1.5 rounded-[14px] border p-2">
+        <div
+          role="group"
+          aria-label="Math symbols"
+          className="border-brand-150 bg-surface flex flex-wrap gap-1.5 rounded-[14px] border p-2"
+        >
           {MATH_SYMBOLS.map((symbol) => (
             <button
               key={symbol}

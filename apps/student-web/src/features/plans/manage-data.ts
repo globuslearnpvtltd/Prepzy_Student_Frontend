@@ -89,7 +89,8 @@ const num = (value: unknown) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
 };
-const numOrNull = (value: unknown) => (value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
+const numOrNull = (value: unknown) =>
+  value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
 const textOrNull = (value: unknown) => text(value) || null;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -119,7 +120,9 @@ function examInfo(raw: Raw): PlanExamInfo {
   const examId = numOrNull(raw.exam_id);
   const category = text(raw.category).toLowerCase() as ExamCategory;
   // Any board / competitive exam has pages (registry slug, else its exam_slice).
-  const design = text(raw.exam_slice) ? examDesignFor({ examSlice: text(raw.exam_slice), name: text(raw.exam_name), category }) : null;
+  const design = text(raw.exam_slice)
+    ? examDesignFor({ examSlice: text(raw.exam_slice), name: text(raw.exam_name), category })
+    : null;
   return {
     key: examId === null ? '' : String(examId),
     name: text(raw.exam_name) || design?.label || '',
@@ -135,7 +138,13 @@ const scopeOf = (raw: Raw) => text(raw.scope_label).replace(/^class\b/i, 'Class'
 
 /** The scope with its exam: "{exam} · Class 12 PCB"; a scope that already starts with the exam name stays as is. */
 export const chipFor = (examName: string, scope: string) =>
-  !examName ? scope : !scope ? examName : scope.toLowerCase().startsWith(examName.toLowerCase()) ? scope : `${examName} · ${scope}`;
+  !examName
+    ? scope
+    : !scope
+      ? examName
+      : scope.toLowerCase().startsWith(examName.toLowerCase())
+        ? scope
+        : `${examName} · ${scope}`;
 
 function toHistoryRow(raw: Raw, examKey: string, groupKey: GroupKey, scope: string): HistoryRow {
   const ended = text(raw.ended_on);
@@ -207,7 +216,8 @@ export function toRefundPreview(raw: Raw): RefundPreview {
   const reason = text(raw.reason);
   return {
     canCancel: raw.can_cancel === true,
-    reason: reason === 'free_plan' || reason === 'refund_already_used' || reason === 'refund_window_over' ? reason : null,
+    reason:
+      reason === 'free_plan' || reason === 'refund_already_used' || reason === 'refund_window_over' ? reason : null,
     refundAmount: num(raw.refund_amount),
     refundDeadline: textOrNull(raw.refund_deadline),
   };
@@ -227,10 +237,25 @@ export function toRefundDetails(raw: Raw | null | undefined): RefundDetails | nu
 
 // Razorpay netbanking codes ("BARB_R" = Bank of Baroda retail) for the banks students use most
 const BANK_NAMES: Record<string, string> = {
-  SBIN: 'State Bank of India', HDFC: 'HDFC Bank', ICIC: 'ICICI Bank', UTIB: 'Axis Bank', KKBK: 'Kotak Mahindra Bank',
-  BARB: 'Bank of Baroda', PUNB: 'Punjab National Bank', CNRB: 'Canara Bank', UBIN: 'Union Bank of India',
-  BKID: 'Bank of India', IOBA: 'Indian Overseas Bank', IDIB: 'Indian Bank', YESB: 'Yes Bank', IDFB: 'IDFC FIRST Bank',
-  INDB: 'IndusInd Bank', FDRL: 'Federal Bank', MAHB: 'Bank of Maharashtra', UCBA: 'UCO Bank', CBIN: 'Central Bank of India',
+  SBIN: 'State Bank of India',
+  HDFC: 'HDFC Bank',
+  ICIC: 'ICICI Bank',
+  UTIB: 'Axis Bank',
+  KKBK: 'Kotak Mahindra Bank',
+  BARB: 'Bank of Baroda',
+  PUNB: 'Punjab National Bank',
+  CNRB: 'Canara Bank',
+  UBIN: 'Union Bank of India',
+  BKID: 'Bank of India',
+  IOBA: 'Indian Overseas Bank',
+  IDIB: 'Indian Bank',
+  YESB: 'Yes Bank',
+  IDFB: 'IDFC FIRST Bank',
+  INDB: 'IndusInd Bank',
+  FDRL: 'Federal Bank',
+  MAHB: 'Bank of Maharashtra',
+  UCBA: 'UCO Bank',
+  CBIN: 'Central Bank of India',
 };
 
 // Older rows may still carry the text "null" for an unused field
@@ -291,5 +316,8 @@ export const refundUnit = (plan: ActivePlan) => (plan.groupKey === 'class' ? 'cl
 /** Upgrade / buy target: the common purchase page of the plan's exam, with its class preselected for class plans. */
 export const purchaseHrefFor = (plan: ActivePlan): string | null =>
   plan.exam.slug
-    ? routes.plansPurchase(plan.exam.slug, plan.groupKey === 'class' && plan.classId ? { CLASSID: plan.classId } : undefined)
+    ? routes.plansPurchase(
+        plan.exam.slug,
+        plan.groupKey === 'class' && plan.classId ? { CLASSID: plan.classId } : undefined,
+      )
     : null;

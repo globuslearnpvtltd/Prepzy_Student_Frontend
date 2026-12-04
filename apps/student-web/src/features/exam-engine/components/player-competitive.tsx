@@ -85,7 +85,14 @@ export function CompetitiveBreadcrumb({
 
 function Timer({ secondsLeft, className }: { secondsLeft: number; className?: string }) {
   return (
-    <span role="timer" className={cx('text-brand flex items-center gap-2 text-md font-bold tabular-nums', secondsLeft < 300 && 'text-danger', className)}>
+    <span
+      role="timer"
+      className={cx(
+        'text-brand text-md flex items-center gap-2 font-bold tabular-nums',
+        secondsLeft < 300 && 'text-danger',
+        className,
+      )}
+    >
       <Clock aria-hidden className="size-5" />
       <span className="sr-only">Time left </span>
       {formatDuration(secondsLeft, true)}
@@ -93,17 +100,37 @@ function Timer({ secondsLeft, className }: { secondsLeft: number; className?: st
   );
 }
 
-/** NEET-style player (previous app's NEETComponents/ExamComponents). */
-export function CompetitivePlayer({ session, attempt, question, secondsLeft, counts, home, onSubmit, onExit, onNext }: ExamPlayerLayout) {
+/**
+ * NEET-style player (previous app's NEETComponents/ExamComponents). Also the crash course's player: its board papers'
+ * written, case-based and other multipart questions use the same answer boxes as the board player, and papers that
+ * mix question types show each question's type and marks under "Question n".
+ */
+export function CompetitivePlayer({
+  session,
+  attempt,
+  question,
+  secondsLeft,
+  counts,
+  home,
+  onSubmit,
+  onExit,
+  onNext,
+}: ExamPlayerLayout) {
   const [statusOpen, setStatusOpen] = useState(false);
   const { index } = attempt;
+  const mixed = session.questions.some((q) => q.kind !== 'mcq');
   const marked = attempt.snapshot.marked.includes(question.id);
   // As in the previous app, the open question only turns "not answered" once the student leaves it.
   const statuses = session.questions.map((q, i) => {
     const status = statusOf(q.id, attempt.snapshot);
     return i === index && status === 'skipped' ? 'not-visited' : status;
   });
-  const legendCounts = { marked: counts.marked, answered: counts.answered, 'not-visited': counts['not-visited'], skipped: counts.skipped };
+  const legendCounts = {
+    marked: counts.marked,
+    answered: counts.answered,
+    'not-visited': counts['not-visited'],
+    skipped: counts.skipped,
+  };
   const select = (i: number) => {
     attempt.goTo(i);
     setStatusOpen(false);
@@ -115,7 +142,11 @@ export function CompetitivePlayer({ session, attempt, question, secondsLeft, cou
 
   const actions = (
     <>
-      <button type="button" onClick={attempt.skip} className="text-brand text-sm font-semibold max-lg:bg-surface max-lg:h-12 max-lg:flex-1 max-lg:rounded-full max-lg:shadow-sm">
+      <button
+        type="button"
+        onClick={attempt.skip}
+        className="text-brand max-lg:bg-surface text-sm font-semibold max-lg:h-12 max-lg:flex-1 max-lg:rounded-full max-lg:shadow-sm"
+      >
         Skip Question
       </button>
       <div className="contents lg:flex lg:items-center lg:gap-4">
@@ -123,11 +154,22 @@ export function CompetitivePlayer({ session, attempt, question, secondsLeft, cou
           type="button"
           aria-pressed={marked}
           onClick={toggleMark}
-          className={cx(pill, 'border-neutral-150 bg-surface text-foreground border max-lg:h-12 max-lg:flex-1 lg:min-w-[206px]', marked && 'border-brand text-brand')}
+          className={cx(
+            pill,
+            'border-neutral-150 bg-surface text-foreground border max-lg:h-12 max-lg:flex-1 lg:min-w-[206px]',
+            marked && 'border-brand text-brand',
+          )}
         >
           {marked ? 'Marked for review' : 'Mark for review'}
         </button>
-        <button type="button" onClick={onNext} className={cx(pill, 'bg-brand text-on-brand hover:bg-brand-hover max-lg:order-last max-lg:h-12 max-lg:w-full')}>
+        <button
+          type="button"
+          onClick={onNext}
+          className={cx(
+            pill,
+            'bg-brand text-on-brand hover:bg-brand-hover max-lg:order-last max-lg:h-12 max-lg:w-full',
+          )}
+        >
           {/* Previous app: the last question's button submits. */}
           {index === attempt.total - 1 ? 'Submit' : 'Save & Next'}
         </button>
@@ -153,16 +195,18 @@ export function CompetitivePlayer({ session, attempt, question, secondsLeft, cou
 
       {/* Phones: timer + submit, a scrolling palette and the status sheet */}
       <div className="flex items-center justify-between gap-4 lg:hidden">
-        {secondsLeft !== null && (
-          <Timer secondsLeft={secondsLeft} className={cx(card, 'text-foreground h-12 px-4')} />
-        )}
+        {secondsLeft !== null && <Timer secondsLeft={secondsLeft} className={cx(card, 'text-foreground h-12 px-4')} />}
         <button type="button" onClick={onSubmit} className={cx(pill, 'bg-brand text-on-brand h-12 px-10')}>
           Submit Test
         </button>
       </div>
       <div className="flex flex-col gap-2 lg:hidden">
         <QuestionGrid statuses={statuses} legend={TEST_LEGEND} current={index} onSelect={select} layout="row" />
-        <button type="button" onClick={() => setStatusOpen(true)} className="text-brand flex items-center gap-2 self-end text-sm font-semibold">
+        <button
+          type="button"
+          onClick={() => setStatusOpen(true)}
+          className="text-brand flex items-center gap-2 self-end text-sm font-semibold"
+        >
           <ListChecks aria-hidden className="size-4" />
           View Status
         </button>
@@ -180,6 +224,7 @@ export function CompetitivePlayer({ session, attempt, question, secondsLeft, cou
           <QuestionView
             key={question.id}
             look="competitive"
+            showMarks={mixed}
             question={question}
             number={index + 1}
             answer={attempt.snapshot.answers[question.id]}
@@ -194,7 +239,9 @@ export function CompetitivePlayer({ session, attempt, question, secondsLeft, cou
         </aside>
       </div>
 
-      <footer className="bg-canvas shadow-bar-up fixed inset-x-0 bottom-0 z-30 flex flex-wrap gap-3 p-4 lg:hidden">{actions}</footer>
+      <footer className="bg-canvas shadow-bar-up fixed inset-x-0 bottom-0 z-30 flex flex-wrap gap-3 p-4 lg:hidden">
+        {actions}
+      </footer>
     </div>
   );
 }

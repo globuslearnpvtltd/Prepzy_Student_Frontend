@@ -118,15 +118,17 @@ describe('board player', () => {
     expect(screen.queryByRole('heading', { name: /Your answers are submitted/ })).not.toBeInTheDocument();
     expect(within(done).getByLabelText('Score 3 out of 4')).toBeInTheDocument();
     expect(done).toHaveTextContent('Partially Correct');
-    expect(onSubmit).toHaveBeenCalledWith(
-      {
-        class_id: 12,
-        answers: [
-          { question_id: 1, status: 'skipped', selected_answer: { text: null, images: [] } },
-          { question_id: 2, status: 'saved', selected_answer: { text: '<p>Flux equals charge over epsilon</p>', images: [] } },
-        ],
-      },
-    );
+    expect(onSubmit).toHaveBeenCalledWith({
+      class_id: 12,
+      answers: [
+        { question_id: 1, status: 'skipped', selected_answer: { text: null, images: [] } },
+        {
+          question_id: 2,
+          status: 'saved',
+          selected_answer: { text: '<p>Flux equals charge over epsilon</p>', images: [] },
+        },
+      ],
+    });
     await userEvent.click(within(done).getByRole('button', { name: 'View result' }));
     expect(navigation.replace).toHaveBeenCalledWith('/cbse/tests/mid/result/42');
   });
@@ -153,20 +155,36 @@ describe('board player', () => {
   });
 
   it('shows a question listed twice in a session only once, with paper-wide numbers in the side panel', async () => {
-    const short = (id: number) => ({ question_id: id, question_type: 'short_answer', question_text: `Short ${id}`, marks: 2, sub_questions: [] });
+    const short = (id: number) => ({
+      question_id: id,
+      question_type: 'short_answer',
+      question_text: `Short ${id}`,
+      marks: 2,
+      sub_questions: [],
+    });
     server.use(
       http.get(`${API}/api/v4/student/plans/active`, () =>
-        HttpResponse.json({ success: true, data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', status: 'active' }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', status: 'active' }] },
+        }),
       ),
       http.post(`${API}/api/v4/assessments/board/1/quiz/sets/:setId/attempts`, () =>
-        HttpResponse.json({ success: true, data: { attempt_id: 7, time_left: 1800, questions: [short(17), short(26), short(17), short(18)] } }),
+        HttpResponse.json({
+          success: true,
+          data: { attempt_id: 7, time_left: 1800, questions: [short(17), short(26), short(17), short(18)] },
+        }),
       ),
     );
     renderWithProviders(<ExamPlayer testType="quiz" setId="3" />, { exam: cbse });
 
     expect(await screen.findByText('Short 17')).toBeInTheDocument();
     const panel = screen.getAllByRole('navigation', { name: 'Questions' })[0]!;
-    expect(within(panel).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Question 1', 'Question 2', 'Question 3']);
+    expect(
+      within(panel)
+        .getAllByRole('button')
+        .map((b) => b.textContent?.trim()),
+    ).toEqual(['Question 1', 'Question 2', 'Question 3']);
   });
 
   it('uploads a photo of a written answer', async () => {
@@ -293,9 +311,13 @@ describe('board player', () => {
     expect(skipped()).toHaveTextContent('1');
 
     await userEvent.click(screen.getByRole('button', { name: 'Finish Quiz' }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Submit your test?' })).getByRole('button', { name: 'Submit' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Submit your test?' })).getByRole('button', { name: 'Submit' }),
+    );
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    const { answers } = onSubmit.mock.calls[0]![0] as { answers: { question_id: number; status: string; sub_answers?: unknown[] }[] };
+    const { answers } = onSubmit.mock.calls[0]![0] as {
+      answers: { question_id: number; status: string; sub_answers?: unknown[] }[];
+    };
     expect(answers.map((a) => [a.question_id, a.status])).toEqual([
       [7, 'saved'],
       [1, 'skipped'],
@@ -306,5 +328,89 @@ describe('board player', () => {
       { id: 72, selected_answer: { text: null, images: [] } },
       { id: 73, selected_answer: { text: null, images: [] } },
     ]);
+  });
+});
+
+describe('crash course player', () => {
+  it('uses the NEET layout with board question types: marks, written answers and every case part', async () => {
+    const { CRASH_EXAM } = await import('@/test/crash-course');
+    const onSubmit = vi.fn();
+    server.use(
+      http.get(`${API}/api/v4/student/plans/active`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { plans: [{ plan_id: 1, class_id: 31, class_name: 'Class 10', duration_months: 0, status: 'active' }] },
+        }),
+      ),
+      http.post(`${API}/api/v4/assessments/crash-course/9/mock/sets/:setId/attempts`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            attempt_id: 61,
+            time_left: 3600,
+            questions: [
+              ...MCQ_AND_SHORT,
+              {
+                question_id: 7,
+                question_type: 'case_based',
+                question_text: 'Read the case about charges.',
+                marks: 2,
+                sub_questions: [
+                  { id: 71, sub_question_text: 'Define flux.', mark: 1 },
+                  { id: 72, sub_question_text: 'Define field.', mark: 1 },
+                ],
+              },
+            ],
+          },
+        }),
+      ),
+      http.put(`${API}/api/v4/assessments/crash-course/9/mock/attempts/61`, () =>
+        HttpResponse.json({ success: true, data: { attempt_id: 61 } }),
+      ),
+      http.post(`${API}/api/v4/assessments/crash-course/9/mock/attempts/61/submit`, async ({ request }) => {
+        onSubmit(await request.json());
+        return HttpResponse.json({ success: true, data: { attempt_id: 42 } });
+      }),
+    );
+    renderWithProviders(<ExamPlayer testType="mock" setId="5" />, { exam: CRASH_EXAM });
+
+    // NEET look: "Question 1" chip, lettered options, palette, Mark for review; the board player's Finish Quiz is gone.
+    expect(await screen.findByText('SI unit of charge?')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Question 1' })).toBeInTheDocument();
+    expect(screen.getByText('Multiple choice · 1 mark')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Finish Quiz' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Mark for review' })[0]).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /Coulomb/ }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save & Next' })[0]!);
+
+    // A written answer with its marks.
+    expect(await screen.findByText('State Gauss law.')).toBeInTheDocument();
+    expect(screen.getByText(/Short answer · 3 marks/i)).toBeInTheDocument();
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Your answer' }), 'Flux is charge over epsilon');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save & Next' })[0]!);
+
+    // A case based question lists its parts under the passage.
+    expect(await screen.findByText('Read the case about charges.')).toBeInTheDocument();
+    expect(screen.getByText('Define flux.')).toBeInTheDocument();
+    expect(screen.getByText('Define field.')).toBeInTheDocument();
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Answer for part a' }), 'Field lines');
+
+    const palette = screen.getAllByRole('navigation', { name: 'Questions' })[0]!;
+    expect(within(palette).getByRole('button', { name: 'Question 2, answered' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Submit test' })[0]!);
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Submit your test?' })).getByRole('button', { name: 'Submit' }),
+    );
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const { answers } = onSubmit.mock.calls[0]![0] as { answers: { question_id: number; status: string }[] };
+    expect(answers.map((a) => [a.question_id, a.status])).toEqual([
+      [1, 'saved'],
+      [2, 'saved'],
+      [7, 'saved'],
+    ]);
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/cbse-crash-course/tests/mock/result/42'), {
+      timeout: 3000,
+    });
   });
 });

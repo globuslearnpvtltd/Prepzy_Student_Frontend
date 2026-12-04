@@ -62,7 +62,7 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`shrink-0 rounded-full px-[14px] py-[7px] text-[12px] whitespace-nowrap transition-colors ${selected ? 'text-on-brand bg-brand-700 font-semibold' : 'border border-account-outline font-medium text-account-body hover:bg-account-soft'}`}
+      className={`shrink-0 rounded-full px-[14px] py-[7px] text-[12px] whitespace-nowrap transition-colors ${selected ? 'text-on-brand bg-brand-700 font-semibold' : 'border-account-outline text-account-body hover:bg-account-soft border font-medium'}`}
     >
       {children}
     </button>
@@ -164,7 +164,9 @@ export function ManagePlans() {
   const data = overview.data ?? (offline ? snapshot?.data : undefined);
   const status = data ? 'ready' : overview.isPending || overview.isFetching ? 'loading' : 'error';
   const savedAt = overview.data ? null : (snapshot?.savedAt ?? null);
-  const savedTime = savedAt ? new Date(savedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() : null;
+  const savedTime = savedAt
+    ? new Date(savedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()
+    : null;
 
   const active = data?.active ?? [];
   const expired = data?.expired ?? [];
@@ -292,7 +294,8 @@ export function ManagePlans() {
     }
   };
 
-  const isCurrent = (plan: ActivePlan) => !!home && plan.exam.ref?.examId === home.examId && currentPlan?.planId === plan.planId;
+  const isCurrent = (plan: ActivePlan) =>
+    !!home && plan.exam.ref?.examId === home.examId && currentPlan?.planId === plan.planId;
 
   const cardHandlers = (plan: ActivePlan) => ({
     plan,
@@ -334,7 +337,7 @@ export function ManagePlans() {
         type="button"
         onClick={() => router.push(viewPlansHref)}
         disabled={offline}
-        className={`text-on-brand rounded-full bg-brand-700 font-semibold transition-colors hover:bg-account-hover disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+        className={`text-on-brand bg-brand-700 hover:bg-account-hover rounded-full font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
       >
         View plans
       </button>
@@ -351,33 +354,39 @@ export function ManagePlans() {
               <Link href={dashboardHref} aria-label="Back to Dashboard" className="flex shrink-0">
                 <Image src="/illustrations/plans/back-mobile.svg" alt="" width={22} height={22} />
               </Link>
-              <h1 className="m-0 text-[22px] leading-normal font-bold text-account-ink">Manage plans</h1>
+              <h1 className="text-account-ink m-0 text-[22px] leading-normal font-bold">Manage plans</h1>
             </div>
             {status === 'ready' && viewPlansButton('shrink-0 px-[14px] py-[8px] text-[12px]')}
           </div>
-          <p className="m-0 text-[12px] leading-normal text-neutral-550">All your plans in one place. Extend a plan and download invoices.</p>
+          <p className="text-neutral-550 m-0 text-[12px] leading-normal">
+            All your plans in one place. Extend a plan and download invoices.
+          </p>
         </div>
 
         <div className="hidden flex-col gap-[4px] lg:flex">
           <Link href={dashboardHref} className="flex w-fit items-center gap-[6px] no-underline">
             <Image src="/illustrations/plans/back.svg" alt="" width={16} height={16} />
-            <span className="text-[13px] font-semibold text-brand-700">Back to Dashboard</span>
+            <span className="text-brand-700 text-[13px] font-semibold">Back to Dashboard</span>
           </Link>
-          <h1 className="m-0 mt-[8px] text-[24px] leading-normal font-bold text-brand-700">Manage plans</h1>
-          <p className="m-0 text-[13px] leading-normal text-neutral-550">All your plans in one place. Extend a plan and download invoices.</p>
+          <h1 className="text-brand-700 m-0 mt-[8px] text-[24px] leading-normal font-bold">Manage plans</h1>
+          <p className="text-neutral-550 m-0 text-[13px] leading-normal">
+            All your plans in one place. Extend a plan and download invoices.
+          </p>
         </div>
 
         {status === 'loading' && <PlansSkeleton />}
 
-        {status === 'error' && <PlansErrorState onRetry={load} onSupport={() => router.push(supportHref ?? dashboardHref)} />}
+        {status === 'error' && (
+          <PlansErrorState onRetry={load} onSupport={() => router.push(supportHref ?? dashboardHref)} />
+        )}
 
         {status === 'ready' && active.length === 0 && expired.length === 0 && (
-          <div className="bg-surface flex flex-col justify-between gap-[12px] rounded-[20px] border border-manage-card-line p-[24px] sm:flex-row sm:items-center">
-            <p className="m-0 text-[14px] leading-normal text-neutral-550">You don’t have any plans yet.</p>
+          <div className="bg-surface border-manage-card-line flex flex-col justify-between gap-[12px] rounded-[20px] border p-[24px] sm:flex-row sm:items-center">
+            <p className="text-neutral-550 m-0 text-[14px] leading-normal">You don’t have any plans yet.</p>
             {viewPlansHref && (
               <Link
                 href={viewPlansHref}
-                className="text-on-brand w-fit rounded-full bg-brand-700 px-[18px] py-[8px] text-[13px] font-semibold no-underline hover:bg-account-hover"
+                className="text-on-brand bg-brand-700 hover:bg-account-hover w-fit rounded-full px-[18px] py-[8px] text-[13px] font-semibold no-underline"
               >
                 View plans
               </Link>
@@ -387,10 +396,14 @@ export function ManagePlans() {
 
         {status === 'ready' && onlyFree && (
           <>
-            <p className="m-0 text-[11px] leading-normal font-semibold text-neutral-550 lg:hidden">ACTIVE PLANS · {active.length}</p>
+            <p className="text-neutral-550 m-0 text-[11px] leading-normal font-semibold lg:hidden">
+              ACTIVE PLANS · {active.length}
+            </p>
             {active.map(renderCard)}
-            <div className="hidden rounded-[12px] bg-account-soft px-[20px] py-[16px] lg:block">
-              <p className="m-0 text-[12px] leading-normal text-neutral-550">No invoices yet. {active[0]!.name} is free.</p>
+            <div className="bg-account-soft hidden rounded-[12px] px-[20px] py-[16px] lg:block">
+              <p className="text-neutral-550 m-0 text-[12px] leading-normal">
+                No invoices yet. {active[0]!.name} is free.
+              </p>
             </div>
           </>
         )}
@@ -416,7 +429,9 @@ export function ManagePlans() {
               {viewPlansButton('hidden lg:block px-[18px] py-[8px] text-[13px]')}
             </div>
 
-            <p className="m-0 text-[11px] leading-normal font-semibold text-neutral-550">ACTIVE PLANS · {shownActive.length}</p>
+            <p className="text-neutral-550 m-0 text-[11px] leading-normal font-semibold">
+              ACTIVE PLANS · {shownActive.length}
+            </p>
             {shownActive.map(renderCard)}
 
             {shownExpired.length > 0 && (
@@ -495,10 +510,17 @@ export function ManagePlans() {
       )}
 
       {actionError && (
-        <div role="alert" className="fixed bottom-[24px] left-1/2 z-[1200] w-[calc(100%-40px)] max-w-[468px] -translate-x-1/2">
-          <div className="flex items-center gap-[10px] rounded-[14px] bg-account-ink py-[14px] pr-[18px] pl-[16px] shadow-[0px_16px_44px_0px_rgba(31,26,56,0.18)]">
+        <div
+          role="alert"
+          className="fixed bottom-[24px] left-1/2 z-[1200] w-[calc(100%-40px)] max-w-[468px] -translate-x-1/2"
+        >
+          <div className="bg-account-ink flex items-center gap-[10px] rounded-[14px] py-[14px] pr-[18px] pl-[16px] shadow-[0px_16px_44px_0px_rgba(31,26,56,0.18)]">
             <p className="text-on-brand m-0 min-w-0 flex-1 text-[13px] leading-[1.5] font-medium">{actionError}</p>
-            <button type="button" onClick={() => setActionError(null)} className="shrink-0 text-[13px] font-semibold text-account-toast-action">
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="text-account-toast-action shrink-0 text-[13px] font-semibold"
+            >
               Dismiss
             </button>
           </div>

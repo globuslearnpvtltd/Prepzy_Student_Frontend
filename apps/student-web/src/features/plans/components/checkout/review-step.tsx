@@ -22,12 +22,18 @@ function CheckoutSteps({ onBack }: { onBack: () => void }) {
       <span
         className={cx(
           'flex size-[18px] items-center justify-center rounded-full text-[9px] font-bold',
-          state === 'current' ? 'bg-brand text-on-brand' : state === 'done' ? 'border-brand bg-surface border-4' : 'bg-plan-tile text-plan-label',
+          state === 'current'
+            ? 'bg-brand text-on-brand'
+            : state === 'done'
+              ? 'border-brand bg-surface border-4'
+              : 'bg-plan-tile text-plan-label',
         )}
       >
         {state === 'done' ? '' : index}
       </span>
-      <span className={cx('text-[11px]', state === 'todo' ? 'text-plan-label' : 'text-plan-deep font-semibold')}>{label}</span>
+      <span className={cx('text-[11px]', state === 'todo' ? 'text-plan-label' : 'text-plan-deep font-semibold')}>
+        {label}
+      </span>
     </span>
   );
   return (
@@ -145,14 +151,27 @@ function CouponBox({
                   )}
                 >
                   <div className="min-w-0">
-                    <p className={cx('m-0 text-[12px] font-bold', expired ? 'text-plan-label' : 'text-plan-ink')}>{coupon.code}</p>
-                    <p className={cx('m-0 mt-0.5 text-[10px] leading-[14px]', expired ? 'text-plan-strike' : 'text-plan-muted')}>
+                    <p className={cx('m-0 text-[12px] font-bold', expired ? 'text-plan-label' : 'text-plan-ink')}>
+                      {coupon.code}
+                    </p>
+                    <p
+                      className={cx(
+                        'm-0 mt-0.5 text-[10px] leading-[14px]',
+                        expired ? 'text-plan-strike' : 'text-plan-muted',
+                      )}
+                    >
                       {coupon.description}
                     </p>
-                    {label && <p className="text-plan-strike m-0 mt-[3px] text-[9px]">{expired ? `Expired ${label}` : `Valid until ${label}`}</p>}
+                    {label && (
+                      <p className="text-plan-strike m-0 mt-[3px] text-[9px]">
+                        {expired ? `Expired ${label}` : `Valid until ${label}`}
+                      </p>
+                    )}
                   </div>
                   {expired ? (
-                    <span className="bg-plan-tile text-plan-label shrink-0 rounded-[7px] px-2.5 py-[5px] text-[10px] font-semibold">Expired</span>
+                    <span className="bg-plan-tile text-plan-label shrink-0 rounded-[7px] px-2.5 py-[5px] text-[10px] font-semibold">
+                      Expired
+                    </span>
                   ) : isApplied ? (
                     <span className="border-plan-save-line bg-plan-save-soft text-plan-save shrink-0 rounded-[7px] border px-2.5 py-[5px] text-[10px] font-semibold">
                       Applied
@@ -193,6 +212,7 @@ export function ReviewStep({
   onApplyCoupon,
   onRemoveCoupon,
   onPay,
+  nonRefundable = false,
 }: {
   chosen: Plan;
   plans: Plan[];
@@ -208,7 +228,11 @@ export function ReviewStep({
   onApplyCoupon: (code?: string) => void;
   onRemoveCoupon: () => void;
   onPay: () => void;
+  /** One-time, non-refundable purchase (crash course Topper): paying needs the student's tick first. */
+  nonRefundable?: boolean;
 }) {
+  const [accepted, setAccepted] = useState(false);
+  const needsConsent = nonRefundable && !chosen.isFree && !accepted;
   const annual = plans.find((plan) => plan.durationMonths === 12 && !plan.isFree);
   const annualSaving = annual && annual.priceId !== chosen.priceId ? annual.saved : 0;
   // Amounts are the server's quote; nothing is computed here.
@@ -217,12 +241,23 @@ export function ReviewStep({
   const totalSaved = chosen.saved + discount;
   const pay = quote ? `Pay ${formatAmount(quote.totalAmount)}` : 'Pay now';
   const blocked = chosen.isCurrent;
-  const payLabel = busy ? 'Working on it…' : blocked ? 'Current active plan' : chosen.isFree ? 'Activate Basic plan' : pay;
+  const payDisabled = busy || blocked || needsConsent;
+  const payLabel = busy
+    ? 'Working on it…'
+    : blocked
+      ? 'Current active plan'
+      : chosen.isFree
+        ? 'Activate Basic plan'
+        : pay;
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-y-3.5">
-        <button type="button" onClick={onBack} className="text-plan-deep hover:text-plan-ink inline-flex items-center gap-1.5 text-[13px] font-semibold">
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-plan-deep hover:text-plan-ink inline-flex items-center gap-1.5 text-[13px] font-semibold"
+        >
           <ArrowLeft aria-hidden size={14} strokeWidth={2.4} />
           Back
         </button>
@@ -230,8 +265,12 @@ export function ReviewStep({
       </div>
 
       <div className="border-plan-line from-plan-tile via-plan-panel to-plan-tile-active mt-5 rounded-lg border bg-linear-100 px-[22px] py-[22px] md:px-7 md:py-[26px]">
-        <h1 className="text-plan-ink text-2xl leading-[1.15] font-extrabold tracking-[-0.02em] md:text-[29px]">You&apos;re almost there! 🌟</h1>
-        <p className="text-plan-muted mt-2 text-[13px]">Complete your payment to unlock full access and start cracking your exams.</p>
+        <h1 className="text-plan-ink text-2xl leading-[1.15] font-extrabold tracking-[-0.02em] md:text-[29px]">
+          You&apos;re almost there! 🌟
+        </h1>
+        <p className="text-plan-muted mt-2 text-[13px]">
+          Complete your payment to unlock full access and start cracking your exams.
+        </p>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
@@ -256,7 +295,9 @@ export function ReviewStep({
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-brand text-[26px] leading-none font-extrabold md:text-[30px]">{formatInr(chosen.price)}</p>
+                <p className="text-brand text-[26px] leading-none font-extrabold md:text-[30px]">
+                  {formatInr(chosen.price)}
+                </p>
                 <p className="text-plan-label mt-1.5 text-[11px]">{priceCadence(chosen)}</p>
               </div>
             </div>
@@ -274,7 +315,11 @@ export function ReviewStep({
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={onBack} className="text-plan-violet mt-4 text-[12px] font-semibold underline underline-offset-2 hover:opacity-80">
+              <button
+                type="button"
+                onClick={onBack}
+                className="text-plan-violet mt-4 text-[12px] font-semibold underline underline-offset-2 hover:opacity-80"
+              >
                 Change plan
               </button>
             </div>
@@ -287,8 +332,12 @@ export function ReviewStep({
                   <PiggyBank aria-hidden size={17} strokeWidth={2} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-plan-save-deep m-0 text-[13px] font-bold">Annual plan saves {formatInr(annualSaving)} till your exam</p>
-                  <p className="text-plan-muted m-0 mt-0.5 text-[11px]">Lock in 12 months of unlimited preparation for the lowest rate.</p>
+                  <p className="text-plan-save-deep m-0 text-[13px] font-bold">
+                    Annual plan saves {formatInr(annualSaving)} till your exam
+                  </p>
+                  <p className="text-plan-muted m-0 mt-0.5 text-[11px]">
+                    Lock in 12 months of unlimited preparation for the lowest rate.
+                  </p>
                 </div>
               </div>
               <button
@@ -327,28 +376,58 @@ export function ReviewStep({
                     )}
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-brand m-0 text-[22px] leading-none font-extrabold md:text-2xl" data-testid="order-total">
+                    <p
+                      className="text-brand m-0 text-[22px] leading-none font-extrabold md:text-2xl"
+                      data-testid="order-total"
+                    >
                       {money(quote?.totalAmount)}
                     </p>
                     <p className="text-plan-strike m-0 mt-[5px] text-[9px] tracking-[0.1em] uppercase">incl. GST</p>
                   </div>
                 </div>
-                <CouponBox state={coupon} coupons={coupons} onInput={onCouponInput} onApply={onApplyCoupon} onRemove={onRemoveCoupon} />
+                <CouponBox
+                  state={coupon}
+                  coupons={coupons}
+                  onInput={onCouponInput}
+                  onApply={onApplyCoupon}
+                  onRemove={onRemoveCoupon}
+                />
               </>
             )}
           </div>
+          {chosen.switchesPlan && (
+            <p
+              role="note"
+              className="border-plan-warm-line bg-plan-warm text-plan-ink m-0 mt-3.5 rounded-lg border p-3.5 text-[12px] leading-[18px] font-medium"
+            >
+              This Topper is for a different plan from the one you follow. Paying moves you to it: your progress on your
+              current plan is removed and the new plan starts from today.
+            </p>
+          )}
+          {nonRefundable && !chosen.isFree && (
+            <label className="border-plan-warm-line bg-plan-warm text-plan-ink mt-3.5 flex cursor-pointer items-start gap-2.5 rounded-lg border p-3.5 text-[12px] leading-[18px] font-medium">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+                className="accent-brand mt-0.5 size-4 shrink-0"
+              />
+              I understand this is a one-time, non-refundable payment
+            </label>
+          )}
           <div className="bg-plan-tile mt-3.5 hidden rounded-lg p-4 lg:block">
             <button
               type="button"
               onClick={onPay}
-              disabled={busy || blocked}
+              disabled={payDisabled}
               className="bg-brand text-on-brand hover:bg-brand-800 flex w-full items-center justify-center gap-2 rounded-[10px] px-5 py-3.5 text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-60"
             >
               {payLabel}
               <ArrowRight aria-hidden size={15} strokeWidth={2.4} />
             </button>
             <p className="text-plan-label m-0 mt-2.5 text-center text-[10px]">
-              By paying you agree to the <span className="text-plan-violet font-semibold underline underline-offset-2">Terms</span> and{' '}
+              By paying you agree to the{' '}
+              <span className="text-plan-violet font-semibold underline underline-offset-2">Terms</span> and{' '}
               <span className="text-plan-violet font-semibold underline underline-offset-2">Refund policy</span>.
             </p>
           </div>
@@ -360,7 +439,7 @@ export function ReviewStep({
         amount={chosen.isFree ? 0 : (quote?.totalAmount ?? null)}
         strikeAmount={chosen.isFree ? null : chosen.mrp}
         cta={busy ? 'Working…' : blocked ? 'Current plan' : chosen.isFree ? 'Activate' : pay}
-        disabled={busy || blocked}
+        disabled={payDisabled}
         onClick={onPay}
       />
     </>

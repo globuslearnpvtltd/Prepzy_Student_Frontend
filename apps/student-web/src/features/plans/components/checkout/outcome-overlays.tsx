@@ -95,8 +95,8 @@ export function PaymentPending({
         Payment is being processed
       </h2>
       <p className="text-plan-night-text mx-auto mt-3 max-w-[480px] text-[14px] leading-[22px] md:text-[15px]">
-        Please don&apos;t close this window or hit refresh in your browser. We&apos;re confirming the payment with your bank
-        to finish your enrolment.
+        Please don&apos;t close this window or hit refresh in your browser. We&apos;re confirming the payment with your
+        bank to finish your enrolment.
       </p>
       <Receipt
         label="Enrolled plan"
@@ -125,8 +125,8 @@ export function PaymentPending({
         )}
       </button>
       <p className="text-plan-night-label mt-4 text-[12px] leading-[18px]">
-        Don&apos;t pay again. If the plan doesn&apos;t activate, the amount returns to the same account within 5–7 working
-        days.
+        Don&apos;t pay again. If the plan doesn&apos;t activate, the amount returns to the same account within 5–7
+        working days.
       </p>
     </NightSheet>
   );
@@ -213,18 +213,30 @@ export function PaymentSuccess({
     <div className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[radial-gradient(120%_90%_at_50%_0%,var(--color-plan-violet-deep)_0%,var(--color-plan-night)_45%,var(--color-plan-night-head)_100%)]">
       {confetti}
       <div className="flex min-h-full items-center justify-center px-4 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] sm:px-5 sm:py-10">
-        <div role="dialog" aria-modal="true" aria-labelledby="payment-success-title" className="relative w-full max-w-[520px] text-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-success-title"
+          className="relative w-full max-w-[520px] text-center"
+        >
           <div className="relative mx-auto mb-5 size-[76px] sm:mb-[26px] sm:size-[104px]">
-            <span aria-hidden className="bg-plan-ok absolute -inset-3 rounded-full opacity-60 blur-[20px] sm:-inset-[18px] sm:blur-[26px]" />
+            <span
+              aria-hidden
+              className="bg-plan-ok absolute -inset-3 rounded-full opacity-60 blur-[20px] sm:-inset-[18px] sm:blur-[26px]"
+            />
             <span className="bg-plan-ok relative flex size-full items-center justify-center rounded-full shadow-[0_18px_40px_-18px_rgba(62,164,85,0.9)]">
               <Check aria-hidden strokeWidth={3} className="text-on-brand size-[34px] sm:size-[46px]" />
             </span>
           </div>
-          <h2 id="payment-success-title" className="text-on-brand text-[26px] leading-[1.2] font-bold sm:text-[32px] md:text-[38px]">
+          <h2
+            id="payment-success-title"
+            className="text-on-brand text-[26px] leading-[1.2] font-bold sm:text-[32px] md:text-[38px]"
+          >
             Payment Successful
           </h2>
           <p className="text-plan-night-text mx-auto mt-2.5 max-w-[420px] text-[14px] leading-[1.6] sm:mt-3.5 sm:text-[15px]">
-            Your Prepzy plan is now active. Your learning access is ready — start where you left off, or dive straight in.
+            Your Prepzy plan is now active. Your learning access is ready — start where you left off, or dive straight
+            in.
           </p>
           <div className="border-surface/10 bg-plan-night-panel/80 mt-6 overflow-hidden rounded-lg border text-left backdrop-blur-sm sm:mt-[34px] sm:rounded-[18px]">
             <div className="border-surface/10 bg-plan-night-head/70 flex flex-col gap-3 border-b px-[18px] py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-5">
@@ -239,11 +251,13 @@ export function PaymentSuccess({
             <div className="grid grid-cols-1 gap-4 px-[18px] py-4 sm:grid-cols-2 sm:px-6 sm:py-5">
               <div className="min-w-0">
                 <p className={LABEL}>Course access</p>
-                <p className="text-on-brand mt-1.5 text-[15px] break-words sm:text-md">{courseAccess}</p>
+                <p className="text-on-brand sm:text-md mt-1.5 text-[15px] break-words">{courseAccess}</p>
               </div>
               <div className="min-w-0 sm:text-right">
                 <p className={LABEL}>Plan details</p>
-                <p className="text-on-brand mt-1.5 text-[15px] break-words sm:text-md">{planDetails || 'Access activated'}</p>
+                <p className="text-on-brand sm:text-md mt-1.5 text-[15px] break-words">
+                  {planDetails || 'Access activated'}
+                </p>
                 {validUntil && <p className="text-plan-ok-text mt-1 text-[13px]">Valid until {validUntil}</p>}
               </div>
             </div>

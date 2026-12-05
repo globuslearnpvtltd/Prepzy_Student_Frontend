@@ -473,10 +473,13 @@ export function Checkout() {
               ))}
             </div>
           )}
-          <p className="text-plan-muted mt-1.5 text-[12px]">
-            * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration with the cost
-            of a one-time purchase.
-          </p>
+          {/* Without a monthly plan (Prepzy Advantage) savings are MRP − price, so the note doesn't apply. */}
+          {plans.some((plan) => plan.durationMonths === 1) && (
+            <p className="text-plan-muted mt-1.5 text-[12px]">
+              * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration with the
+              cost of a one-time purchase.
+            </p>
+          )}
         </div>
       </div>
 

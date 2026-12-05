@@ -885,23 +885,47 @@ describe('ExamFrame exam id from the backend', () => {
 });
 
 describe('Prepzy Advantage shell', () => {
-  it('has the icon rail (md+) and the phone tab bar, and no Atlas', async () => {
-    navigation.pathname = '/prepzy-advantage/dashboard';
+  const advantage = () => ({
+    ...examDesignFor({ name: 'Prepzy Advantage', examSlice: 'prepzy-advantage', category: 'prepzy-advantage' })!,
+    examId: 11,
+  });
+
+  it('shows the floating Atlas on the dashboard only (no Ask sheet)', async () => {
+    navigation.pathname = '/prepzy-advantage/my-books';
     server.use(account, plans());
-    const advantage = {
-      ...examDesignFor({ name: 'Prepzy Advantage', examSlice: 'prepzy-advantage', category: 'prepzy-advantage' })!,
-      examId: 11,
-    };
+    const { unmount } = renderWithProviders(
+      <AppChrome>
+        <p>Page</p>
+      </AppChrome>,
+      { exam: advantage() },
+    );
+    await screen.findByText('Page');
+    expect(screen.queryByRole('button', { name: 'Ask Atlas' })).not.toBeInTheDocument();
+    unmount();
+
+    navigation.pathname = '/prepzy-advantage/dashboard';
     renderWithProviders(
       <AppChrome>
         <p>Page</p>
       </AppChrome>,
-      { exam: advantage },
+      { exam: advantage() },
+    );
+    expect(await screen.findByRole('button', { name: 'Ask Atlas' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask a question' })).not.toBeInTheDocument();
+  });
+
+  it('has the icon rail (md+) and the phone tab bar', async () => {
+    navigation.pathname = '/prepzy-advantage/dashboard';
+    server.use(account, plans());
+    renderWithProviders(
+      <AppChrome>
+        <p>Page</p>
+      </AppChrome>,
+      { exam: advantage() },
     );
     await screen.findByText('Page');
     const [rail, tabs, ...others] = screen.getAllByRole('navigation', { name: 'Main' });
     expect(others).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Ask Atlas' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ask a question' })).not.toBeInTheDocument();
     // No drawer button: phones have the tab bar.
     expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument();

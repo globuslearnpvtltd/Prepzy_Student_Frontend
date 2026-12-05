@@ -57,8 +57,8 @@ describe('Today', () => {
       'href',
       '/cbse-crash-course/chapter/55',
     );
-    // phone's big button
-    expect(screen.getByRole('link', { name: 'Continue Science · 2 of 4 videos' })).toHaveAttribute(
+    // phone's big button, as in the design: "Continue · Science"
+    expect(screen.getByRole('link', { name: 'Continue · Science' })).toHaveAttribute(
       'href',
       '/cbse-crash-course/chapter/44',
     );
@@ -127,7 +127,9 @@ describe('Today', () => {
     server.use(http.get(`${BASE}/plan`, () => ok(planPayload())));
     renderCrash(<TodayScreen />);
     await userEvent.click(screen.getAllByRole('button', { name: 'Next week' })[0]!);
-    expect(await screen.findByText(/Week 4 · 21 to 22 Dec/)).toBeInTheDocument();
+    // The whole week, Monday to Sunday, even where the plan has fewer days.
+    expect(await screen.findByText(/Week 4 · 21 to 27 Dec/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Wed 23 Dec: not in your plan')).toBeInTheDocument();
   });
 
   it('counts down before Day 1 and shows Topper', () => {
@@ -148,7 +150,7 @@ describe('Today', () => {
     expect(screen.getByRole('heading', { name: 'Day 1 opens on Fri 1 Jan' })).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('Till 30 Apr 2027')).toBeInTheDocument();
-    expect(screen.getByText('No daily limits. Catch up and previous year exams are open.')).toBeInTheDocument();
+    expect(screen.queryByText(/No daily limits/)).not.toBeInTheDocument();
   });
 
   it('writes the catch-up sentence for students who joined on Day 1', () => {
@@ -297,10 +299,7 @@ describe('Day panel', () => {
     const raw = rawToday();
     const week = {
       ...raw.week,
-      days: [
-        ...raw.week.days.slice(1),
-        { day_number: 21, plan_date: '2026-12-21', state: 'upcoming', done: 0, total: 2 },
-      ],
+      days: [{ day_number: 21, plan_date: '2026-12-21', state: 'upcoming', done: 0, total: 2 }],
     };
     renderCrash(<TodayScreen />, { today: todayData({ week }) });
     await userEvent.click(await screen.findByRole('button', { name: /^Day 21,/ }));
@@ -488,13 +487,13 @@ describe('Chapter page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Maths' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Arithmetic Progressions' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Day 20' })).toHaveAttribute('href', '/cbse-crash-course/dashboard');
-    expect(screen.getByText('Day 17')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Start test: Chapter test' })[0]).toHaveAttribute(
       'href',
       '/cbse-crash-course/sessions/201/items/951',
     );
-    expect(screen.getByLabelText('Notes recap, locked')).toBeInTheDocument();
-    expect(screen.getByText('Opens Day 61')).toBeInTheDocument();
+    // Only today's step (user, 2026-12-05): not the done Day 17 step, not the Day 61 revision.
+    expect(screen.queryByText('Day 17')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Notes recap, locked')).not.toBeInTheDocument();
     const todayList = screen.getByRole('region', { name: 'Today' });
     expect(within(todayList).getByText('You are here')).toBeInTheDocument();
     expect(within(todayList).getByText('Next')).toBeInTheDocument();
@@ -503,8 +502,26 @@ describe('Chapter page', () => {
       'href',
       '/cbse-crash-course/chapter/44',
     );
-    // phone: the done step folds ("All done")
-    await userEvent.click(screen.getByRole('button', { name: 'All done' }));
+  });
+
+  it('opened on another day (catch up), shows the step that is open and not done', async () => {
+    const payload = chapterPayload();
+    const learn = payload.steps[0] as Record<string, unknown>;
+    const other = {
+      ...payload,
+      steps: [
+        { ...learn, state: 'catch_up', items: [item({ session_id: 1, state: 'catch_up' })] },
+        ...payload.steps.slice(1),
+      ],
+      today: {
+        ...payload.today,
+        sessions: payload.today.sessions.filter((s: { session_id: number }) => s.session_id !== 201),
+      },
+    };
+    server.use(http.get(`${BASE}/chapters/55`, () => ok(other)));
+    renderCrash(<ChapterScreen planChapterId="55" />);
+    expect((await screen.findAllByText('Day 17')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Start test: Chapter test' })).not.toBeInTheDocument();
   });
 
   it('offers the next subject on phones once this one has nothing left', async () => {

@@ -36,6 +36,6 @@ jobs:
             # --include=dev: the build needs devDependencies even if NODE_ENV=production on the server
             npm install --include=dev
             cd apps/student-web
-            npm run build
+            npm run build staging
 
             pm2 restart prepzy-frontend

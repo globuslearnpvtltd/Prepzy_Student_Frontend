@@ -44,6 +44,7 @@ export function ChapterScreen({ planChapterId }: { planChapterId: string }) {
   )?.items.find((item) => !item.locked && item.state !== 'done');
   const nextSubject = nextTodaySession(data);
   const done = subjectDoneToday(data, exam.slug);
+  const shown = stepsToShow(data);
 
   return (
     <div className="flex flex-col gap-6 pb-[150px] md:pb-0 xl:flex-row xl:items-start xl:gap-8">
@@ -64,7 +65,7 @@ export function ChapterScreen({ planChapterId }: { planChapterId: string }) {
           />
         )}
         <ol className="m-0 flex list-none flex-col gap-4 p-0">
-          {data.steps.map((step) => (
+          {shown.map((step) => (
             <li key={step.step}>
               <StepCard
                 step={step}
@@ -102,6 +103,20 @@ export function ChapterScreen({ planChapterId }: { planChapterId: string }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Only today's work (user, 2026-12-05): the steps with a session today, each with just today's tasks. Opened for
+ * another day (catch up, the calendar), the step that is open and not done yet; when every step is done, all of them.
+ */
+function stepsToShow(data: ChapterDetail): ChapterStep[] {
+  const todayIds = new Set(data.today.sessions.map((session) => session.sessionId));
+  const today = data.steps
+    .map((step) => ({ ...step, items: step.items.filter((item) => todayIds.has(item.sessionId)) }))
+    .filter((step) => step.items.length > 0);
+  if (today.length > 0) return today;
+  const open = data.steps.find((step) => !step.locked && step.state !== 'done');
+  return open ? [open] : data.steps;
 }
 
 function stepChip(step: ChapterStep): { tone: 'brand' | 'grey'; label: string } | null {

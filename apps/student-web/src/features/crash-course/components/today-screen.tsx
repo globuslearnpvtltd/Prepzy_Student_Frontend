@@ -11,6 +11,8 @@ import {
   dayAndDate,
   dayOfMonth,
   longDate,
+  mondayIndex,
+  planDay,
   sessionDetail,
   sessionKicker,
   shortDate,
@@ -177,17 +179,36 @@ function useWeek(offset: number): { days: WeekTile[]; weekNumber: number; loadin
   return { days, weekNumber, loading: plan.isPending };
 }
 
+/** "2026-12-05" plus `days` (UTC calendar days). */
+const isoPlus = (iso: string, days: number): string => {
+  const date = planDay(iso) ?? new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+/** The whole week (Monday to Sunday) of the given plan days; dates outside the plan have no day (user, 2026-12-05). */
+const weekSlots = (days: WeekTile[]): { date: string; day: WeekTile | null }[] => {
+  const first = days[0];
+  if (!first) return [];
+  const monday = isoPlus(first.planDate, -mondayIndex(first.planDate));
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = isoPlus(monday, i);
+    return { date, day: days.find((day) => day.planDate.slice(0, 10) === date) ?? null };
+  });
+};
+
 function WeekCard() {
   const { exam, today } = useCrash();
   const [offset, setOffset] = useState(0);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const { days, weekNumber, loading } = useWeek(offset);
   const totalWeeks = today.plan.totalWeeks;
-  const first = days[0];
-  const last = days[days.length - 1];
+  const slots = weekSlots(days);
+  const first = slots[0];
+  const last = slots[slots.length - 1];
   const title =
     first && last
-      ? `${offset === 0 ? 'This week' : `Week ${weekNumber}`} · ${dateRange(first.planDate, last.planDate)}`
+      ? `${offset === 0 ? 'This week' : `Week ${weekNumber}`} · ${dateRange(first.date, last.date)}`
       : `Week ${weekNumber}`;
   const arrows = (
     <div className="flex gap-2">
@@ -259,32 +280,37 @@ function WeekCard() {
         <div aria-busy="true" className="bg-crash-track h-[84px] animate-pulse rounded-md" />
       ) : (
         <ol className="m-0 grid list-none grid-cols-7 gap-1 p-0 md:gap-3">
-          {days.map((day) => (
-            <li key={day.dayNumber}>
-              <DayTile day={day} selected={openDay === day.dayNumber} onSelect={() => setOpenDay(day.dayNumber)} />
+          {slots.map(({ date, day }) => (
+            <li key={date}>
+              {day ? (
+                <DayTile day={day} selected={openDay === day.dayNumber} onSelect={() => setOpenDay(day.dayNumber)} />
+              ) : (
+                <OutsideDay date={date} />
+              )}
             </li>
           ))}
         </ol>
       )}
-      <div className="flex items-center justify-between md:hidden">
-        <span
-          className="text-crash-muted flex items-center gap-1 text-[13px]"
-          aria-label={`Week ${weekNumber} of ${totalWeeks}`}
-        >
+      {/* Phones (design 2026-12-05): the week dots, then Full calendar, on one line. */}
+      <div className="flex items-center justify-between gap-3 md:hidden">
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="sr-only">
+            Week {weekNumber} of {totalWeeks}
+          </span>
           {Array.from({ length: totalWeeks }, (_, i) => (
             <span
               key={i}
               aria-hidden
-              className={cx('h-1.5 rounded-full', i + 1 === weekNumber ? 'bg-brand w-4' : 'bg-crash-future w-1.5')}
+              className={cx(
+                'h-1.5 shrink-0 rounded-full',
+                i + 1 === weekNumber ? 'bg-brand w-4' : 'bg-crash-future w-1.5',
+              )}
             />
           ))}
-          <span className="ml-1.5">
-            Week {weekNumber} of {totalWeeks}
-          </span>
         </span>
         <Link
           href={routes.crashPlan(exam.slug)}
-          className="text-brand flex items-center gap-1.5 text-[15px] font-semibold"
+          className="text-brand flex shrink-0 items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap"
         >
           <CalendarDays aria-hidden className="size-4" />
           Full calendar
@@ -308,19 +334,24 @@ function DayTile({ day, selected, onSelect }: { day: WeekTile; selected: boolean
     : partial
       ? 'bg-crash-catch-soft border-crash-catch-soft text-crash-ink'
       : upcoming
-        ? 'bg-crash-chip border-crash-chip text-crash-faint'
-        : 'bg-surface border-crash-line text-crash-ink';
+        ? 'md:bg-crash-chip md:border-crash-chip border-transparent text-crash-faint'
+        : 'md:bg-surface md:border-crash-line border-transparent text-crash-ink';
   // "Day 16 · 1/2" on today and on days part done; a day with nothing done shows just "Day 7".
   const fraction = day.total > 0 && (isToday || (partial && day.done > 0)) ? ` · ${day.done}/${day.total}` : '';
   const icon =
     day.state === 'done' ? (
-      <CircleCheck aria-hidden className="text-crash-done size-6 md:size-8" />
+      <CircleCheck aria-hidden className="text-crash-done size-7 shrink-0" />
     ) : isToday ? (
       <Ring done={day.done} total={day.total || 1} size={28} tone="light" />
     ) : partial ? (
       <Ring done={day.done} total={day.total || 1} size={28} tone="catch" />
     ) : day.state === 'upcoming' ? (
-      <Lock aria-hidden className="text-crash-faint size-4" />
+      <span
+        aria-hidden
+        className="border-crash-faint/40 flex size-7 shrink-0 items-center justify-center rounded-full border max-md:hidden"
+      >
+        <Lock className="text-crash-faint size-3.5" />
+      </span>
     ) : null;
   return (
     <button
@@ -363,6 +394,22 @@ function DayTile({ day, selected, onSelect }: { day: WeekTile; selected: boolean
       </span>
       {icon}
     </button>
+  );
+}
+
+/** A date of the week outside the plan (before Day 1 or after the last day): its date only, not a link. */
+function OutsideDay({ date }: { date: string }) {
+  return (
+    <div
+      aria-label={`${dayAndDate(date)}: not in your plan`}
+      className="md:border-crash-line text-crash-faint flex h-full w-full flex-col items-center gap-1 rounded-[12px] border border-transparent px-1 py-2 md:flex-row md:items-center md:justify-between md:gap-2 md:border-dashed md:px-4 md:py-3"
+    >
+      <span className="flex flex-col items-center md:items-start">
+        <span className="text-[12px] md:text-[14px]">{weekday(date)}</span>
+        <span className="text-[17px] font-semibold md:text-[19px]">{dayOfMonth(date)}</span>
+      </span>
+      <span aria-hidden className="size-7 shrink-0" />
+    </div>
   );
 }
 
@@ -454,8 +501,7 @@ function TodayCard() {
       </ul>
       {current && (
         <Link href={sessionHref(exam, current)} className={buttonClass('primary', 'lg') + ' mt-2 w-full md:hidden'}>
-          {current.itemsDone > 0 ? 'Continue' : 'Start'} {current.subject.name}
-          {current.progressLabel ? ` · ${current.progressLabel}` : ` · ${stepLabel(current.step)}`}
+          {current.itemsDone > 0 ? 'Continue' : 'Start'} · {current.subject.name}
         </Link>
       )}
       <AskFooter short className="border-crash-line mt-2 hidden border-t pt-5 md:flex" />
@@ -497,7 +543,7 @@ function SubjectRow({ session, current }: { session: SessionCard; current: boole
         <>
           <Link
             href={sessionHref(exam, session)}
-            className={cx(buttonClass(current ? 'primary' : 'outline'), 'hidden min-w-[116px] md:inline-flex')}
+            className={cx(buttonClass(current ? 'primary' : 'outline'), 'min-w-[116px] max-md:hidden')}
           >
             {started ? 'Continue' : 'Start'}
           </Link>
@@ -796,9 +842,6 @@ export function PlanCard() {
             </span>
           )}
         </div>
-        <p className="text-crash-muted m-0 text-[15px] leading-6">
-          No daily limits. Catch up and previous year exams are open.
-        </p>
       </Card>
     );
   }

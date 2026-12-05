@@ -1,0 +1,41 @@
+name: Deploy to Staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH into EC2 and deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          command_timeout: 30m
+          script: |
+            # Load Node (nvm) so npm and pm2 are found in this non-interactive shell
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            set -e
+            node -v
+
+            cd /var/www/globuslearn-frontend
+            git fetch origin staging
+            # Switch to the branch and match GitHub exactly (drops edits to tracked files on the server, e.g. package-lock.json; .env files are untouched)
+            git checkout -f -B staging origin/staging
+
+            # --include=dev: the build needs devDependencies even if NODE_ENV=production on the server
+            npm install --include=dev
+            cd apps/student-web
+            npm run build:staging
+
+            pm2 restart prepzy-frontend

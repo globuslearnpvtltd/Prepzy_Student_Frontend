@@ -4,6 +4,7 @@ import { cx } from '@prepzy/design-system';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useMemo } from 'react';
 import { ActivityTracker } from '@/features/activity/ui';
+import { useAtlas } from '@/features/assistant';
 import { AtlasHost } from '@/features/assistant/ui';
 import { CrashChrome } from '@/features/crash-course/ui';
 import { rememberExam, usePurchasedExams } from '@/features/auth';
@@ -11,6 +12,7 @@ import { FeatureRouteGate } from '@/features/feature-access/ui';
 import { ExamLanguageSync } from '@/features/language/ui';
 import { examFromCatalog, type ExamConfig, type ExamDesign } from '@/shared/config/exams';
 import { competitiveChrome } from '@/shared/config/navigation';
+import { routes } from '@/shared/config/routes';
 import { ExamProvider, useExam } from '@/shared/hooks/use-exam';
 import { useExamCatalog } from '@/shared/hooks/use-exam-catalog';
 import { userMessage } from '@/shared/lib/errors';
@@ -86,8 +88,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   }
   if (exam.category === 'prepzy-advantage') {
     // md+: icon rail that widens on hover (Figma 455:1911), the page after the 120px rail. Phones: the bottom tab bar
-    // (Figma Web + Responsive 650:1035), the page above it. No Atlas (user decision 2026-12-01: it has its own Ask
-    // Socrates page).
+    // (Figma Web + Responsive 650:1035), the page above it. Atlas: the CBSE floating Atlas, on the dashboard only.
     // Every Advantage page: the light grey page (neutral-50) under white cards, at every size (user 2026-12-03).
     return (
       <div className="min-h-dvh bg-neutral-50">
@@ -99,6 +100,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
           </main>
         </div>
         <AdvantageBottomBar exam={exam} />
+        <AdvantageAtlas exam={exam} />
       </div>
     );
   }
@@ -116,6 +118,24 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
         <AtlasHost />
       </Suspense>
     </div>
+  );
+}
+
+/**
+ * Prepzy Advantage: the CBSE dashboard Atlas (floating launcher, chat panel, live talk) on the dashboard only (user
+ * 2026-12-05). Leaving the dashboard unmounts it, which hangs up (and saves) a live talk; an open panel is closed so it
+ * doesn't pop up again on the next visit.
+ */
+function AdvantageAtlas({ exam }: { exam: ExamConfig }) {
+  const onDashboard = usePathname() === routes.dashboard(exam.slug);
+  useEffect(() => {
+    if (!onDashboard) useAtlas.getState().close();
+  }, [onDashboard]);
+  if (!onDashboard) return null;
+  return (
+    <Suspense fallback={null}>
+      <AtlasHost />
+    </Suspense>
   );
 }
 

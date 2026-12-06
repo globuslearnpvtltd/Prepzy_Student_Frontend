@@ -22,8 +22,15 @@ export const signupDetailsSchema = z.object({
   partnerTypeId: z.number().int().min(1, 'Please choose what describes you best.'),
   email: z.string().trim().regex(EMAIL_REGEX, 'Please enter a valid email address.'),
   city: z.string().trim().min(1, 'Please enter your city and state.'),
+  /** Partners are 18 or older; for a student under 18, the parent signs up and is the partner. */
+  adultConfirmed: z
+    .boolean()
+    .refine((value) => value, 'Please confirm you are 18 or older.')
+    .transform((): true => true),
+  registeredForChild: z.boolean(),
 });
-export type SignupDetailsValues = z.infer<typeof signupDetailsSchema>;
+export type SignupDetailsFormValues = z.input<typeof signupDetailsSchema>;
+export type SignupDetailsValues = z.output<typeof signupDetailsSchema>;
 
 export const bankDetailsSchema = z.object({
   accountHolderName: z.string().trim().min(1, 'Full legal name is required'),
@@ -42,7 +49,7 @@ export const bankDetailsSchema = z.object({
 export type BankDetailsFormValues = z.input<typeof bankDetailsSchema>;
 export type BankDetailsValues = z.output<typeof bankDetailsSchema>;
 
-/** Amount between the minimum payout and the available balance. */
+/** Amount between the minimum payout and the balance (credited commission; pending commission isn't in it). */
 export function payoutSchema(minimum: number, balance: number) {
   return z.object({
     amount: z
@@ -51,7 +58,7 @@ export function payoutSchema(minimum: number, balance: number) {
       .min(1, 'Enter an amount')
       .refine((value) => Number.isFinite(Number(value)) && Number(value) > 0, 'Enter a valid amount')
       .refine((value) => Number(value) >= minimum, `The minimum payout is ₹${minimum}`)
-      .refine((value) => Number(value) <= balance, 'That is more than your available balance'),
+      .refine((value) => Number(value) <= balance, 'That is more than your balance'),
   });
 }
 export type PayoutValues = { amount: string };

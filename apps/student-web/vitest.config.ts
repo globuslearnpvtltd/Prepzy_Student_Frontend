@@ -10,6 +10,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // The full run puts 116 jsdom files in parallel; on a laptop the longer flows pass alone but go past 5s together.
+    testTimeout: 20_000,
     env: {
       NEXT_PUBLIC_ENV: 'test',
       NEXT_PUBLIC_API_URL: 'http://api.test',

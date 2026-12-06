@@ -23,7 +23,8 @@ if (process.argv.includes('--check')) {
   } catch {
     // missing file counts as out of date
   }
-  if (current !== css) {
+  // Windows checkouts (core.autocrlf) turn LF into CRLF: compare the content, not the line endings.
+  if (current.replace(/\r\n/g, '\n') !== css) {
     console.error('design-system.css is out of date. Run `npm run tokens` and commit the result.');
     process.exit(1);
   }

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { resetWelcomeVisit } from '@/shared/lib/welcome-visit';
 import { server } from './server';
@@ -12,6 +12,11 @@ for (const proto of [Element.prototype, Range.prototype] as { getClientRects?: u
   proto.getBoundingClientRect ??= zeroRect;
 }
 document.elementFromPoint ??= () => null;
+// The ink pad scrolls itself after a stroke near the bottom; jsdom has no element scrolling.
+Element.prototype.scrollBy ??= function scrollBy() {};
+
+// findBy*/waitFor wait 1s by default; under a full parallel run on a laptop the API mocks can answer later than that.
+configure({ asyncUtilTimeout: 5_000 });
 
 // jsdom has no media playback: play() / pause() flip `paused` and fire the events a browser would.
 const playingMedia = new WeakSet<HTMLMediaElement>();

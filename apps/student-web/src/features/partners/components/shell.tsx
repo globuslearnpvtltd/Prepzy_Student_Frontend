@@ -5,9 +5,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { partnerRoutes, type PartnerProfile } from '../api';
-import { arrangement, initials } from '../format';
+import { initials } from '../format';
 import { usePartnerLogout } from '../hooks';
 import { ASSET } from './chrome';
+import { TermsSidebarCard } from './partnership-terms';
 
 export type ShellPage = 'dashboard' | 'payouts' | 'kyc';
 
@@ -47,12 +48,12 @@ export function PartnerLoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Top bar (logo, partner, logout), sidebar navigation with the commission arrangement, and the page. */
+/** Top bar (logo, partner, logout), sidebar navigation with the partnership terms card, and the page. */
 export function PartnerShell({ profile, active, children }: { profile: PartnerProfile; active: ShellPage; children: ReactNode }) {
   const logout = usePartnerLogout();
   return (
     <div className="bg-partner-canvas flex h-screen w-full flex-col font-sans leading-[1.75]">
-      <header className="border-partner-rule bg-neutral-0 flex h-[72px] shrink-0 items-center gap-6 border-b px-6">
+      <header className="border-partner-rule bg-neutral-0 flex h-[72px] shrink-0 items-center gap-6 border-b px-4 sm:px-6">
         <div className="flex items-center gap-4">
           <Image src={`${ASSET}/logo-dark.png`} alt="Prepzy" width={100} height={32} className="h-auto w-[92px] object-contain" />
           <div className="bg-brand-950/15 mt-[4px] h-5 w-px" />
@@ -80,7 +81,7 @@ export function PartnerShell({ profile, active, children }: { profile: PartnerPr
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="border-partner-rule bg-neutral-0 hidden w-[240px] shrink-0 flex-col gap-1.5 border-r p-6 md:flex">
+        <aside className="border-partner-rule bg-neutral-0 hidden w-[240px] shrink-0 flex-col gap-1.5 overflow-y-auto border-r p-6 md:flex">
           <nav className="flex flex-col gap-1.5" aria-label="Partner">
             {NAV.map(({ key, label, href, icon: Icon }) => (
               <Link
@@ -99,23 +100,27 @@ export function PartnerShell({ profile, active, children }: { profile: PartnerPr
             ))}
           </nav>
 
-          <div className="border-partner-amber-line bg-partner-amber-soft mt-auto rounded-lg border p-6">
-            <div className="text-partner-amber text-[10.5px] font-bold tracking-[0.08em] uppercase">Your arrangement</div>
-            <div className="text-brand-950 mt-2 text-[16px] font-bold">{arrangement(profile)}</div>
-            {profile.commissionType === 'percent' && (
-              <div className="text-partner-nav mt-1.5 text-[12px]">
-                Floor ₹{profile.commissionFloor ?? 0} · Cap ₹{profile.commissionCap ?? '—'}
-              </div>
-            )}
-            {profile.typeName && (
-              <span className="border-partner-amber-chip bg-neutral-0 text-partner-amber mt-2.5 inline-block rounded-[6px] border px-2 py-1 text-[10px] font-bold">
-                {profile.typeName}
-              </span>
-            )}
-          </div>
+          <TermsSidebarCard profile={profile} />
         </aside>
 
-        <main className="bg-partner-canvas flex-1 overflow-y-auto p-12">{children}</main>
+        <main className="bg-partner-canvas min-w-0 flex-1 overflow-y-auto px-4 pt-6 pb-12 md:px-12 md:pt-10 md:pb-16">
+          <nav aria-label="Partner pages" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:hidden">
+            {NAV.map(({ key, label, href, icon: Icon }) => (
+              <Link
+                key={key}
+                href={href}
+                aria-current={active === key ? 'page' : undefined}
+                className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap no-underline ${
+                  active === key ? 'bg-brand-700 text-neutral-0' : 'border-partner-border bg-neutral-0 text-partner-nav border'
+                }`}
+              >
+                <Icon size={15} strokeWidth={2} aria-hidden />
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {children}
+        </main>
       </div>
     </div>
   );

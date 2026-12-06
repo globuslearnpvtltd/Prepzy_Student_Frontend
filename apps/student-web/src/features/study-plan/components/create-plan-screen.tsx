@@ -22,6 +22,7 @@ import { createPortal } from 'react-dom';
 import { routes } from '@/shared/config/routes';
 import {
   formatMask,
+  formatHoursMinutes,
   formatPlanDate,
   formatStudyHours,
   infeasibleCopy,
@@ -150,7 +151,16 @@ function PlanTypeStep({
   );
 }
 
-function DailyMinutesStep({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function DailyMinutesStep({
+  value,
+  onChange,
+  formatTime = formatStudyHours,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  /** Competitive (NEET) passes formatHoursMinutes ("1 hr 30 min"). */
+  formatTime?: (minutes: number) => string;
+}) {
   const clamp = (m: number) => Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, m));
   const control = (kind: 'minus' | 'plus') => {
     const disabled = kind === 'minus' ? value <= MIN_MINUTES : value >= MAX_MINUTES;
@@ -184,7 +194,7 @@ function DailyMinutesStep({ value, onChange }: { value: number; onChange: (v: nu
               aria-live="polite"
               className="text-[24px] leading-8 font-bold text-neutral-900 tabular-nums md:text-[34px] md:leading-[50px]"
             >
-              {formatStudyHours(value)}
+              {formatTime(value)}
             </span>
           </div>
           {control('plus')}
@@ -204,7 +214,7 @@ function DailyMinutesStep({ value, onChange }: { value: number; onChange: (v: nu
                   : 'bg-surface border-neutral-150 font-semibold text-neutral-900',
               )}
             >
-              {formatStudyHours(preset)}
+              {formatTime(preset)}
             </button>
           ))}
         </div>
@@ -597,7 +607,7 @@ export function CreatePlanScreen() {
   }
   if (showError) {
     const verdict = create.data && !create.data.feasible ? create.data : { message: null, minPerDay: null };
-    const copy = infeasibleCopy(verdict, minutes);
+    const copy = infeasibleCopy(verdict, minutes, exam.category);
     return (
       <ErrorModal
         body={copy.body}
@@ -696,7 +706,13 @@ export function CreatePlanScreen() {
           {step === 1 && (
             <PlanTypeStep value={planType} allowed={status.data.allowedPlanTypes} onChange={setPlanType} />
           )}
-          {step === 2 && <DailyMinutesStep value={minutes} onChange={setMinutes} />}
+          {step === 2 && (
+            <DailyMinutesStep
+              value={minutes}
+              onChange={setMinutes}
+              formatTime={exam.category === 'competitive' ? formatHoursMinutes : undefined}
+            />
+          )}
           {step === 3 && (
             <TargetDateStep
               value={targetDate}

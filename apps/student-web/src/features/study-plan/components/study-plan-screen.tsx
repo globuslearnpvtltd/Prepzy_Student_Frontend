@@ -13,15 +13,15 @@ import {
   formatDailyTime,
   formatDayHeading,
   formatFinishDate,
+  formatHoursMinutes,
+  formatShortHoursMinutes,
   initialDate,
-  isFutureDay,
   monthCells,
   monthLabel,
   planPercent,
   taskHref,
   toIso,
   toSentenceCase,
-  unlockMessage,
   type PlanDay,
   type PlanTask,
 } from '../api';
@@ -37,11 +37,26 @@ const STATUS_NOTE: Record<string, string> = {
 
 const card = 'border-neutral-150 bg-surface rounded-2xl border shadow-[0px_4px_20px_rgba(0,0,0,0.06)]';
 
-function StatTiles({ chapters, days, minutes }: { chapters: number; days: number; minutes: number }) {
+function StatTiles({
+  chapters,
+  days,
+  minutes,
+  competitive,
+}: {
+  chapters: number;
+  days: number;
+  minutes: number;
+  competitive: boolean;
+}) {
   const tiles = [
     { label: 'Chapters', value: String(chapters), Icon: BookMarked, amber: false },
     { label: 'Study days', value: String(days), Icon: CalendarDays, amber: true },
-    { label: 'Daily Time', value: formatDailyTime(minutes), Icon: Clock, amber: false },
+    {
+      label: 'Daily Time',
+      value: competitive ? formatHoursMinutes(minutes) : formatDailyTime(minutes),
+      Icon: Clock,
+      amber: false,
+    },
   ];
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
@@ -92,10 +107,13 @@ export function MonthCalendar({
   days,
   selected,
   onSelect,
+  competitive = false,
 }: {
   days: PlanDay[];
   selected: string;
   onSelect: (iso: string) => void;
+  /** Competitive (NEET) cells show "1h 30m" instead of "90m". */
+  competitive?: boolean;
 }) {
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const [view, setView] = useState(() => {
@@ -221,7 +239,7 @@ export function MonthCalendar({
                     isSelected ? 'text-on-brand' : 'text-neutral-900/50',
                   )}
                 >
-                  {planDay.totalMinutes}m
+                  {competitive ? formatShortHoursMinutes(planDay.totalMinutes) : `${planDay.totalMinutes}m`}
                 </span>
               )}
             </button>
@@ -365,10 +383,10 @@ function DayPanel({
   const isRest = !!day?.isRestDay;
   const done = !!day?.isCompleted || (list.length > 0 && list.every((t) => t.isCompleted));
   const canComplete = !isRest && list.length > 0 && !done && !tasks.isFetching;
-  // Competitive plans (as the previous NEET app): a future day's tasks can be opened but not completed yet.
+  // Any day can be completed, future days included (competitive too).
   const competitive = exam.category === 'competitive';
-  const locked = competitive && isFutureDay(date);
-  const warnLocked = () => notify.error(unlockMessage(date), { id: 'study-plan-future-day' });
+  // const locked = competitive && isFutureDay(date);
+  // const warnLocked = () => notify.error(unlockMessage(date), { id: 'study-plan-future-day' });
   const onError = competitive ? { onError: (error: unknown) => notify.error(errorText(error), { id: 'study-plan-error' }) } : undefined;
 
   const open = (task: PlanTask) => {
@@ -377,10 +395,9 @@ function DayPanel({
     saveReturnDate(date);
     if (competitive && task.target?.type === 'dpp') openDailyPractice(exam);
     else window.open(href, '_blank', 'noopener');
-    if (task.status === 'todo' && !locked) setTask.mutate({ taskId: task.id, status: 'in_progress' }, onError);
+    if (task.status === 'todo') setTask.mutate({ taskId: task.id, status: 'in_progress' }, onError);
   };
   const toggle = (task: PlanTask) => {
-    if (!task.isCompleted && locked) return warnLocked();
     setTask.mutate(
       { taskId: task.id, status: task.isCompleted ? (task.isStarted ? 'in_progress' : 'todo') : 'completed' },
       onError,
@@ -388,7 +405,6 @@ function DayPanel({
   };
   const finishDay = () => {
     if (!day) return;
-    if (locked) return warnLocked();
     completeDay.mutate(day.dayId, onError);
   };
   const message = (text: string) => (
@@ -502,9 +518,19 @@ export function StudyPlanScreen() {
           {STATUS_NOTE[header.status]}
         </div>
       )}
-      <StatTiles chapters={header.chapterCount} days={header.totalDays} minutes={header.dailyMinutes} />
+      <StatTiles
+        chapters={header.chapterCount}
+        days={header.totalDays}
+        minutes={header.dailyMinutes}
+        competitive={exam.category === 'competitive'}
+      />
       <div className="flex flex-col gap-4 md:gap-6 xl:flex-row xl:items-stretch">
-        <MonthCalendar days={days} selected={date} onSelect={setSelected} />
+        <MonthCalendar
+          days={days}
+          selected={date}
+          onSelect={setSelected}
+          competitive={exam.category === 'competitive'}
+        />
         <div className="flex min-w-0 flex-1 xl:relative">
           <div className="flex w-full xl:absolute xl:inset-0">
             <DayPanel classId={classId!} planId={header.planId} date={date} day={day} exam={exam} />

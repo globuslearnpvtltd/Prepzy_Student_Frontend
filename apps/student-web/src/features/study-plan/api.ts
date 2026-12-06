@@ -277,6 +277,28 @@ export function formatStudyHours(minutes: number): string {
   return `${hours} ${hours === 1 ? 'hr' : 'hrs'}`;
 }
 export const formatDailyTime = (minutes: number) => (minutes < 60 ? `${minutes} min` : formatStudyHours(minutes));
+
+/** Competitive (NEET) study time: "45 min", "1 hr", "1 hr 30 min", "2 hrs 30 min". */
+export function formatHoursMinutes(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total} min`;
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  const label = `${hours} ${hours === 1 ? 'hr' : 'hrs'}`;
+  return rest ? `${label} ${rest} min` : label;
+}
+/** Competitive (NEET) calendar cell: "45m", "1h", "1h 30m". */
+export function formatShortHoursMinutes(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total}m`;
+  const rest = total % 60;
+  return rest ? `${Math.floor(total / 60)}h ${rest}m` : `${Math.floor(total / 60)}h`;
+}
+/** Planner text such as "needs 150 minutes a day" → "needs 2 hrs 30 min a day" (60 minutes and above only). */
+export const humanizeMinutesIn = (text: string) =>
+  text.replace(/\b(\d+(?:\.\d+)?)\s*(?:minutes?|mins?)\b/gi, (match, n: string) =>
+    Number(n) >= 60 ? formatHoursMinutes(Number(n)) : match,
+  );
 /** "Mar 31, 2026" */
 export function formatFinishDate(iso: string): string {
   const date = fromIso(iso);
@@ -386,25 +408,24 @@ export function taskHref(exam: string, task: PlanTask, category: PlanCategory = 
   }
 }
 
-/** A plan day after today (local date): its tasks can't be completed yet (competitive plans). */
-export const isFutureDay = (date: string, today: string = toIso(new Date())) => date > today;
-
-/** "These tasks unlock on 5 Mar. You can complete them on that day." */
-export function unlockMessage(date: string): string {
-  const day = fromIso(date);
-  return `These tasks unlock on ${day.getDate()} ${day.toLocaleDateString('en-GB', { month: 'short' })}. You can complete them on that day.`;
-}
-
 export const toSentenceCase = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : value);
 
-export function infeasibleCopy(verdict: { message: string | null; minPerDay: number | null }, dailyMinutes: number) {
+export function infeasibleCopy(
+  verdict: { message: string | null; minPerDay: number | null },
+  dailyMinutes: number,
+  category: PlanCategory = 'board',
+) {
   const needed = verdict.minPerDay ? Math.ceil(verdict.minPerDay / 30) * 30 : null;
+  // Competitive (NEET): hours and minutes ("2 hrs 30 min"), also inside the planner's own message.
+  const competitive = category === 'competitive';
+  const time = competitive ? formatHoursMinutes : formatStudyHours;
+  const message = verdict.message && competitive ? humanizeMinutesIn(verdict.message) : verdict.message;
   return {
     body:
-      verdict.message ??
+      message ??
       'We cannot create a practical study plan with this information. Please relax your study plan criteria and try again.',
     hint: needed
-      ? `This plan needs about ${formatStudyHours(needed)} a day and you chose ${formatStudyHours(dailyMinutes)}. Add more time per day, or move your completion date later.`
+      ? `This plan needs about ${time(needed)} a day and you chose ${time(dailyMinutes)}. Add more time per day, or move your completion date later.`
       : 'Adjust your topic, timeline, or daily study time so the plan feels more realistic.',
   };
 }

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { track } from '@/shared/analytics/track';
 import { routes } from '@/shared/config/routes';
 import { ApiError } from '@/shared/lib/errors';
+import { CRASH_EXAM } from '@/test/crash-course';
 import { testExam } from '@/test/exams';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
@@ -21,7 +22,18 @@ const tracked = vi.mocked(track);
 const plans = http.get(`${API}/api/v4/student/plans/active`, () =>
   HttpResponse.json({
     success: true,
-    data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', duration_months: 12, status: 'active', expiry_date: '2027-05-01' }] },
+    data: {
+      plans: [
+        {
+          plan_id: 1,
+          class_id: 12,
+          class_name: 'CLASS 12',
+          duration_months: 12,
+          status: 'active',
+          expiry_date: '2027-05-01',
+        },
+      ],
+    },
   }),
 );
 
@@ -43,9 +55,31 @@ const boardTopic = {
 };
 
 const competitiveRows = [
-  { result_name: 'Cell cycle', result_type: 'topic', module_name: 'Cell Division', subject_name: 'NEET-BOTANY', course_id: 3, module_id: 9, anchor_id: 'cell-cycle' },
-  { result_name: 'Cell Division', result_type: 'module', module_name: null, subject_name: 'NEET-BOTANY', course_id: 3, module_id: 9 },
-  { result_name: 'Cell Biology', result_type: 'course', module_name: null, subject_name: 'NEET-BOTANY', course_id: 3, module_id: null },
+  {
+    result_name: 'Cell cycle',
+    result_type: 'topic',
+    module_name: 'Cell Division',
+    subject_name: 'NEET-BOTANY',
+    course_id: 3,
+    module_id: 9,
+    anchor_id: 'cell-cycle',
+  },
+  {
+    result_name: 'Cell Division',
+    result_type: 'module',
+    module_name: null,
+    subject_name: 'NEET-BOTANY',
+    course_id: 3,
+    module_id: 9,
+  },
+  {
+    result_name: 'Cell Biology',
+    result_type: 'course',
+    module_name: null,
+    subject_name: 'NEET-BOTANY',
+    course_id: 3,
+    module_id: null,
+  },
 ];
 
 const found = {
@@ -231,7 +265,10 @@ describe('search button: results panel', () => {
     expect(within(panel).queryByText('Practice & assess')).not.toBeInTheDocument();
 
     fireEvent.click(links[1]!);
-    expect(tracked).toHaveBeenCalledWith('search_result_clicked', expect.objectContaining({ exam_id: 'neet-ug', result_type: 'study_notes', result_position: 2 }));
+    expect(tracked).toHaveBeenCalledWith(
+      'search_result_clicked',
+      expect.objectContaining({ exam_id: 'neet-ug', result_type: 'study_notes', result_position: 2 }),
+    );
   });
 
   it('shows a loading state, then an empty state when nothing matched', async () => {
@@ -248,7 +285,10 @@ describe('search button: results panel', () => {
     expect(await screen.findByText('Finding relevant search results for you...')).toBeInTheDocument();
     release();
     expect(await screen.findByText('No matching lesson found')).toBeInTheDocument();
-    expect(tracked).toHaveBeenCalledWith('search_performed', expect.objectContaining({ results_count: 0, has_results: false }));
+    expect(tracked).toHaveBeenCalledWith(
+      'search_performed',
+      expect.objectContaining({ results_count: 0, has_results: false }),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss search results' }));
     expect(screen.queryByText('No matching lesson found')).not.toBeInTheDocument();
@@ -260,7 +300,10 @@ describe('search button: results panel', () => {
     lectureSearch(cbse, () => {
       calls += 1;
       return calls === 1
-        ? HttpResponse.json({ success: false, code: 'TOO_MANY_REQUESTS', message: 'Too many searches.' }, { status: 429 })
+        ? HttpResponse.json(
+            { success: false, code: 'TOO_MANY_REQUESTS', message: 'Too many searches.' },
+            { status: 429 },
+          )
         : HttpResponse.json({ success: true, data: { result: found } });
     });
     const { box } = renderBox(cbse);
@@ -275,7 +318,9 @@ describe('search button: results panel', () => {
   });
 
   it('a failing search service shows a generic error', async () => {
-    lectureSearch(cbse, () => HttpResponse.json({ success: false, code: 'SEARCH_UNAVAILABLE', message: 'agent down' }, { status: 502 }));
+    lectureSearch(cbse, () =>
+      HttpResponse.json({ success: false, code: 'SEARCH_UNAVAILABLE', message: 'agent down' }, { status: 502 }),
+    );
     const { box } = renderBox(cbse);
     await userEvent.type(box, 'coulomb{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent("Search couldn't finish right now. Please try again.");
@@ -339,8 +384,37 @@ describe('result links and errors', () => {
   });
 
   it('only 4xx messages are shown as they are', () => {
-    expect(searchErrorText(new ApiError({ status: 404, code: 'CLASS_NOT_FOUND', message: 'Choose a class' }))).toBe('Choose a class');
+    expect(searchErrorText(new ApiError({ status: 404, code: 'CLASS_NOT_FOUND', message: 'Choose a class' }))).toBe(
+      'Choose a class',
+    );
     expect(searchErrorText(new ApiError({ status: 0, code: 'TIMEOUT', message: 'slow' }))).toMatch(/couldn't finish/);
     expect(searchErrorText(new Error('boom'))).toMatch(/couldn't finish/);
+  });
+});
+
+describe('SearchBox on a category without search (crash course, user 2026-12-07)', () => {
+  it('never calls the search API; focus or Enter shows the message with a link to the Full calendar', async () => {
+    const called = vi.fn();
+    server.use(
+      http.all(`${API}/api/v4/search/*`, () => {
+        called();
+        return HttpResponse.json({ success: true, data: { suggestions: [] } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<SearchBox exam={CRASH_EXAM} />);
+
+    const box = screen.getByRole('searchbox', { name: 'Search topics' });
+    await user.click(box);
+    expect(screen.getByText("Search isn't part of the crash course")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Full calendar' })).toHaveAttribute('href', '/cbse-crash-course/plan');
+
+    await user.click(screen.getByRole('button', { name: 'Dismiss search results' }));
+    expect(screen.queryByText("Search isn't part of the crash course")).not.toBeInTheDocument();
+
+    await user.type(box, 'physical properties{Enter}');
+    expect(screen.getByText("Search isn't part of the crash course")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(called).not.toHaveBeenCalled();
   });
 });

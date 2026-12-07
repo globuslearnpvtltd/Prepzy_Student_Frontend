@@ -524,6 +524,77 @@ describe('Chapter page', () => {
     expect(screen.queryByRole('link', { name: 'Start test: Chapter test' })).not.toBeInTheDocument();
   });
 
+  it('opened for a past day (?day=, full calendar / catch up): that day’s tasks and subjects, not today’s', async () => {
+    const payload = chapterPayload();
+    const learn = payload.steps[0] as Record<string, unknown>;
+    const pastDay = {
+      ...payload,
+      steps: [
+        {
+          ...learn,
+          state: 'catch_up',
+          locked: false,
+          items: [item({ item_id: 171, session_id: 170, title: 'Summary video - AP', state: 'catch_up' })],
+        },
+        ...payload.steps.slice(1),
+      ],
+    };
+    server.use(
+      http.get(`${BASE}/chapters/55`, () => ok(pastDay)),
+      http.get(`${BASE}/days/17`, () =>
+        ok({
+          day_number: 17,
+          plan_date: '2026-12-17',
+          state: 'catch_up',
+          locked: false,
+          opens_in_days: 0,
+          minutes: 90,
+          sessions: [
+            {
+              ...sessionCard({
+                session_id: 170,
+                day_number: 17,
+                subject: MATHS,
+                state: 'catch_up',
+                chapter: {
+                  plan_chapter_id: 55,
+                  module_id: 505,
+                  course_id: 50,
+                  name: 'AP',
+                  chapter_number: 5,
+                  marks: 8,
+                },
+              }),
+              items: [],
+            },
+            { ...sessionCard({ session_id: 171, day_number: 17, state: 'done' }), items: [] },
+          ],
+        }),
+      ),
+    );
+    navigation.searchParams = new URLSearchParams('day=17');
+    try {
+      renderCrash(<ChapterScreen planChapterId="55" />);
+      expect(await screen.findByRole('link', { name: 'Day 17' })).toHaveAttribute(
+        'href',
+        '/cbse-crash-course/plan?day=17',
+      );
+      expect(screen.getByRole('link', { name: /Summary video - AP/ })).toBeInTheDocument();
+      // Today's chapter test is not shown on Day 17.
+      expect(screen.queryByRole('link', { name: 'Start test: Chapter test' })).not.toBeInTheDocument();
+      const dayList = screen.getByRole('region', { name: 'Day 17' });
+      expect(within(dayList).getByText('You are here')).toBeInTheDocument();
+      expect(within(dayList).getByRole('link', { name: /Science/ })).toHaveAttribute(
+        'href',
+        '/cbse-crash-course/chapter/44?day=17',
+      );
+      expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
+      expect(screen.getByText('Day 17 1 of 2')).toBeInTheDocument();
+    } finally {
+      navigation.searchParams = new URLSearchParams();
+    }
+  });
+
   it('offers the next subject on phones once this one has nothing left', async () => {
     const payload = chapterPayload();
     const done = {
@@ -1267,6 +1338,10 @@ describe('Shell', () => {
       '/cbse-crash-course/doubt-solver',
     );
     expect(within(bar).getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/cbse-crash-course/progress');
+    // The Exam tab is shown but disabled (user, 2026-12-07): not a link to the chapter tests.
+    const examTab = within(bar).getByRole('link', { name: 'Exam (not available)' });
+    expect(examTab).toHaveAttribute('aria-disabled', 'true');
+    expect(examTab).not.toHaveAttribute('href');
     navigation.pathname = '/';
   });
 
@@ -1355,17 +1430,36 @@ describe('Starting the plan and the Topper offer', () => {
   it('offers Topper to a Basic student once a day on the dashboard', async () => {
     const first = renderCrash(<TodayScreen />, { topperOffer: true });
     const dialog = await screen.findByRole('dialog', { name: 'Upgrade to Topper' });
-    expect(dialog).toHaveTextContent('No daily limit on question sets');
-    expect(dialog).toHaveTextContent('One payment, valid till 30 Apr 2027. No refunds.');
+    expect(dialog).toHaveTextContent('Final Over 2027 · Class 10 · you are on Basic');
+    expect(dialog).toHaveTextContent('Your 65-day plan stays as it is.');
+    const table = within(dialog).getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Basic now' })).toBeInTheDocument();
+    const catchUp = within(table).getByRole('row', { name: /Catch up/ });
+    expect(catchUp).toHaveTextContent('Not included');
+    expect(catchUp).toHaveTextContent('All');
+    expect(within(table).getByRole('row', { name: /Ask Socrates/ })).toHaveTextContent('50 a day');
+    expect(dialog).toHaveTextContent('One payment for your 65-day plan · valid till 30 Apr 2027');
     expect(within(dialog).getByRole('link', { name: 'Upgrade to Topper · ₹999' })).toHaveAttribute(
       'href',
       `/purchase?exam=cbse-crash-course&CLASSID=${PROGRAM}`,
     );
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Maybe later' }));
+    expect(dialog).toHaveTextContent('You pay on the next step, where coupons apply.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Not now' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     first.unmount();
 
     // Same day: not again (renderCrash with topperOffer: false would mark it seen; here it was stored by the screen).
+    expect(localStorage.getItem(`prepzy-crash-topper-offer-${CRASH_EXAM.examId}-${PROGRAM}`)).toBe('2026-12-20');
+  });
+
+  it('keeps offering Topper until it is closed, even when the dashboard re-mounts', async () => {
+    const first = renderCrash(<TodayScreen />, { topperOffer: true });
+    expect(await screen.findByRole('dialog', { name: 'Upgrade to Topper' })).toBeInTheDocument();
+    expect(localStorage.getItem(`prepzy-crash-topper-offer-${CRASH_EXAM.examId}-${PROGRAM}`)).toBeNull();
+    first.unmount();
+    renderCrash(<TodayScreen />, { topperOffer: true });
+    const dialog = await screen.findByRole('dialog', { name: 'Upgrade to Topper' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(localStorage.getItem(`prepzy-crash-topper-offer-${CRASH_EXAM.examId}-${PROGRAM}`)).toBe('2026-12-20');
   });
 

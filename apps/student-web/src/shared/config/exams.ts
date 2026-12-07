@@ -138,8 +138,8 @@ export const CATEGORY_DEFAULTS: Record<PageCategory, Pick<ExamDesign, 'testTypes
   'crash-course': {
     testTypes: ['quiz', 'mock', 'pyq', 'practice'],
     theme: 'crash',
-    // Sign-up starts Basic only (no free Topper month); the dashboard offers Topper.
-    onboarding: { kind: 'choose-class', welcome: false },
+    // Sign-up starts Basic only (no free Topper month); the welcome screen shows the crash plan (design 2026-12-07).
+    onboarding: { kind: 'choose-class' },
   },
 };
 

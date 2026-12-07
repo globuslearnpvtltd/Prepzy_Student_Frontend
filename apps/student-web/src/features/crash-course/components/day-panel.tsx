@@ -7,7 +7,7 @@ import type { SessionWithItems } from '../api';
 import { longDate } from '../format';
 import { useCrash, useDay } from '../hooks';
 import { buttonClass, ErrorBlock, Eyebrow, LoadingBlock, Padlock, SubjectIcon } from './kit';
-import { continueHref, sessionHref } from './links';
+import { continueHref, sessionOnDayHref } from './links';
 
 /**
  * A day of the week strip (design 2026-12-02), opened by tapping its tile instead of going to the full calendar: a
@@ -208,7 +208,7 @@ function DayRow({ session, locked, onOpen }: { session: SessionWithItems; locked
     );
   }
   return (
-    <Link href={sessionHref(exam, session)} onClick={onOpen} className="flex items-center gap-3 py-3.5">
+    <Link href={sessionOnDayHref(exam, session)} onClick={onOpen} className="flex items-center gap-3 py-3.5">
       {body}
     </Link>
   );

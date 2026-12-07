@@ -9,7 +9,7 @@ import { useActivePlan } from '@/features/auth';
 import { track } from '@/shared/analytics/track';
 import type { ExamConfig } from '@/shared/config/exams';
 import { ApiError } from '@/shared/lib/errors';
-import { SearchResults, type SearchResultLink } from './search-results';
+import { SEARCH_OFF, SearchOffNotice, SearchResults, type SearchResultLink } from './search-results';
 import { shellApi, shellKeys, type SearchSuggestion, type SuggestionKind } from './shell-api';
 
 export function useDebounced<T>(value: T, delay: number): T {
@@ -34,21 +34,7 @@ export const searchErrorText = (error: unknown) =>
     ? error.message
     : "Search couldn't finish right now. Please try again.";
 
-/**
- * The header's "Search chapters, notes and tests" box (the previous app's Searchbar):
- * - while typing, suggestions from GET /api/v4/search/:category/:examId/suggestions, each with its type. A suggestion
- *   with a link (competitive: course, notes topic, chapter) opens it; one without (board topics) runs the lecture
- *   search for its title and subject, as before.
- * - the arrow button runs the lecture search (POST .../lectures) and shows the results panel (see SearchResults).
- */
-export function SearchBox({
-  exam,
-  onNavigate,
-  className,
-  placeholder = 'Search chapters, notes and tests',
-  action,
-  formClassName = 'border-line h-11 pr-1',
-}: {
+interface SearchBoxProps {
   exam: ExamConfig;
   onNavigate?: () => void;
   className?: string;
@@ -57,7 +43,104 @@ export function SearchBox({
   action?: ReactNode;
   /** Border colour, height and right padding of the box. */
   formClassName?: string;
-}) {
+}
+
+/** The header's search box; categories without search (SEARCH_OFF) get the same box showing a message instead. */
+export function SearchBox(props: SearchBoxProps) {
+  return SEARCH_OFF[props.exam.category] ? <SearchOffBox {...props} /> : <OpenSearchBox {...props} />;
+}
+
+/** The box of a category without search: no API calls; focus or Enter shows the category's message. */
+function SearchOffBox({
+  exam,
+  onNavigate,
+  className,
+  placeholder = 'Search chapters, notes and tests',
+  formClassName = 'border-line h-11 pr-1',
+}: SearchBoxProps) {
+  const [text, setText] = useState('');
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const noticeId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className={cx('relative', className)}>
+      <form
+        role="search"
+        className={cx(
+          'bg-surface focus-within:border-brand flex items-center gap-2.5 rounded-full border pl-4 transition-colors',
+          formClassName,
+        )}
+        onSubmit={(event) => {
+          event.preventDefault();
+          setOpen(true);
+        }}
+      >
+        <Search aria-hidden className="text-foreground-muted size-[18px] shrink-0" />
+        <input
+          type="search"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setOpen(false);
+          }}
+          placeholder={placeholder}
+          aria-label="Search topics"
+          aria-describedby={open ? noticeId : undefined}
+          className="text-foreground placeholder:text-foreground-muted h-full w-full min-w-0 bg-transparent text-[14px] outline-none"
+        />
+        <button
+          type="submit"
+          aria-label="Search"
+          className="bg-brand text-on-brand hover:bg-brand-800 flex size-9 shrink-0 items-center justify-center rounded-full transition-colors"
+        >
+          <ArrowRight aria-hidden className="size-[18px]" />
+        </button>
+      </form>
+      {open && (
+        <SearchOffNotice
+          exam={exam}
+          id={noticeId}
+          onDismiss={() => setOpen(false)}
+          onOpen={() => {
+            setOpen(false);
+            setText('');
+            onNavigate?.();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The header's "Search chapters, notes and tests" box (the previous app's Searchbar):
+ * - while typing, suggestions from GET /api/v4/search/:category/:examId/suggestions, each with its type. A suggestion
+ *   with a link (competitive: course, notes topic, chapter) opens it; one without (board topics) runs the lecture
+ *   search for its title and subject, as before.
+ * - the arrow button runs the lecture search (POST .../lectures) and shows the results panel (see SearchResults).
+ */
+function OpenSearchBox({
+  exam,
+  onNavigate,
+  className,
+  placeholder = 'Search chapters, notes and tests',
+  action,
+  formClassName = 'border-line h-11 pr-1',
+}: SearchBoxProps) {
   const router = useRouter();
   const plan = useActivePlan(exam);
   const classId = plan.data?.classId ?? null;

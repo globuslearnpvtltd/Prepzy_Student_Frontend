@@ -11,7 +11,7 @@ import type { CrashState, FullPlan, PlanDay, PlanDaySession, Subject } from '../
 import { dayAndDate, dayOfMonth, duration, longDate, mondayIndex, monthName, shortDate, stepLabel } from '../format';
 import { useCrash, useDay, usePlan } from '../hooks';
 import { Chip, Eyebrow, ErrorBlock, LoadingBlock, Padlock, SerifTitle, stateTone, SubjectIcon } from './kit';
-import { sessionHref } from './links';
+import { sessionOnDayHref } from './links';
 import { PlanProgress } from './today-screen';
 
 /** The day the calendar opens on: `?day=` when it names a plan day, else today (Day 1 before the start). */
@@ -487,7 +487,7 @@ function DayPanel({ dayNumber, compact }: { dayNumber: number; compact: boolean 
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {detail.sessions.map((session) => (
             <li key={session.sessionId}>
-              <SessionLink href={sessionHref(exam, session)} locked={session.locked} className="flex items-start gap-3">
+              <SessionLink href={sessionOnDayHref(exam, session)} locked={session.locked} className="flex items-start gap-3">
                 <SubjectIcon subject={session.subject} size="sm" tone="muted" />
                 <span className="text-crash-ink min-w-0 flex-1 text-[16px] leading-6">
                   {session.subject.name} · {stepLabel(session.step)}
@@ -525,7 +525,7 @@ function DayPanel({ dayNumber, compact }: { dayNumber: number; compact: boolean 
         {detail.sessions.map((session) => (
           <li key={session.sessionId} className="border-crash-line border-t">
             <SessionLink
-              href={sessionHref(exam, session)}
+              href={sessionOnDayHref(exam, session)}
               locked={session.locked}
               className="flex items-center gap-3 py-3"
             >

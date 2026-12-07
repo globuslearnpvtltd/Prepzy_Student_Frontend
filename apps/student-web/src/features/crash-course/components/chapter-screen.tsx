@@ -3,12 +3,13 @@
 import { cx } from '@prepzy/design-system';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { lockedDayOf, type ChapterDetail, type ChapterStep, type Item, type TodayBarSession } from '../api';
 import { isTestItem, itemAction, stepLabel } from '../format';
-import { useChapter, useCrash } from '../hooks';
+import { useChapter, useCrash, useDay } from '../hooks';
 import { SubjectDonePanel } from './done-screens';
 import { LockedDay } from './locked-day';
 import {
@@ -25,31 +26,69 @@ import {
   SubjectIcon,
 } from './kit';
 
-/** Chapter page (Figma 08–11): the chapter's four steps over several days, today's other subjects, its tests. */
+/**
+ * The day the page shows: today, or a past day it was opened for (`?day=`, from the full calendar, the day panel or
+ * catch up; user, 2026-12-07). Future days are locked, so `?day=` of today or later means today.
+ */
+interface ShownDay {
+  dayNumber: number;
+  isToday: boolean;
+  /** That day's subjects (sessions), for the right column and the phone bar. */
+  sessions: TodayBarSession[];
+}
+
+/** Chapter page (Figma 08–11): the chapter's four steps over several days, the day's other subjects, its tests. */
 export function ChapterScreen({ planChapterId }: { planChapterId: string }) {
   const chapter = useChapter(planChapterId);
-  const { exam } = useCrash();
-  if (chapter.isPending) return <LoadingBlock label="Loading the chapter" />;
+  const asked = Number(useSearchParams().get('day'));
+  const todayNumber = chapter.data?.today.dayNumber ?? 0;
+  const pastDay = Number.isInteger(asked) && asked > 0 && asked < todayNumber ? asked : null;
+  const day = useDay(pastDay);
+  if (chapter.isPending || (pastDay !== null && day.isPending)) return <LoadingBlock label="Loading the chapter" />;
   if (chapter.isError) {
     const locked = lockedDayOf(chapter.error);
     if (locked) return <LockedDay day={locked} />;
     return <ErrorBlock error={chapter.error} onRetry={() => void chapter.refetch()} />;
   }
-  const data = chapter.data;
+  const shownDay: ShownDay =
+    pastDay !== null && day.data
+      ? {
+          dayNumber: pastDay,
+          isToday: false,
+          sessions: day.data.sessions.map((session) => ({
+            sessionId: session.sessionId,
+            subject: session.subject,
+            step: session.step,
+            title: session.title,
+            chapterId: session.chapter?.planChapterId ?? null,
+            state: session.state,
+          })),
+        }
+      : { dayNumber: chapter.data.today.dayNumber, isToday: true, sessions: chapter.data.today.sessions };
+  return <ChapterView data={chapter.data} day={shownDay} />;
+}
+
+function ChapterView({ data, day }: { data: ChapterDetail; day: ShownDay }) {
+  const { exam } = useCrash();
   const { chapter: info } = data;
   const allItems = data.steps.flatMap((step) => step.items);
+  const shown = stepsToShow(data, day);
   const nextItem = (
-    data.steps.find((step) => step.state === 'today' || step.state === 'in_progress') ??
-    data.steps.find((s) => !s.locked && s.state !== 'done')
+    day.isToday
+      ? (data.steps.find((step) => step.state === 'today' || step.state === 'in_progress') ??
+        data.steps.find((s) => !s.locked && s.state !== 'done'))
+      : shown[0]
   )?.items.find((item) => !item.locked && item.state !== 'done');
-  const nextSubject = nextTodaySession(data);
-  const done = subjectDoneToday(data, exam.slug);
-  const shown = stepsToShow(data);
+  const nextSubject = nextDaySession(data, day);
+  const done = day.isToday ? subjectDoneToday(data, exam.slug) : null;
+  const back = day.isToday
+    ? { href: routes.dashboard(exam.slug), label: `Day ${day.dayNumber}` }
+    : { href: `${routes.crashPlan(exam.slug)}?day=${day.dayNumber}`, label: `Day ${day.dayNumber}` };
 
   return (
     <div className="flex flex-col gap-6 pb-[150px] md:pb-0 xl:flex-row xl:items-start xl:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <BackLink href={routes.dashboard(exam.slug)}>Day {data.today.dayNumber}</BackLink>
+        <BackLink href={back.href}>{back.label}</BackLink>
         {/* Titled by the subject (design 2026-12-01); the chapter shows in each task's name. */}
         <SerifTitle as="h1" className="text-[32px] leading-[1.15] md:text-[40px]">
           {info.subject.name}
@@ -79,7 +118,7 @@ export function ChapterScreen({ planChapterId }: { planChapterId: string }) {
       </div>
 
       <aside className="hidden w-[400px] shrink-0 flex-col gap-5 xl:flex">
-        <TodayList data={data} />
+        <DayList data={data} day={day} />
       </aside>
 
       <div className="bg-surface border-crash-line fixed inset-x-0 bottom-0 z-[45] flex flex-col gap-2 border-t px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
@@ -94,27 +133,28 @@ export function ChapterScreen({ planChapterId }: { planChapterId: string }) {
         ) : (
           nextSubject &&
           !done && (
-            <Link href={todayBarHref(exam.slug, nextSubject)} className={buttonClass('primary', 'lg') + ' w-full'}>
+            <Link href={dayBarHref(exam.slug, nextSubject, day)} className={buttonClass('primary', 'lg') + ' w-full'}>
               Next: {nextSubject.subject.name}
             </Link>
           )
         )}
-        <ChapterTodayBar data={data} />
+        <ChapterDayBar data={data} day={day} />
       </div>
     </div>
   );
 }
 
 /**
- * Only today's work (user, 2026-12-05): the steps with a session today, each with just today's tasks. Opened for
- * another day (catch up, the calendar), the step that is open and not done yet; when every step is done, all of them.
+ * Only the day's work (user, 2026-12-05): the steps with a session that day, each with just that day's tasks. The
+ * day is today, or the past day the page was opened for (`?day=`, user 2026-12-07). Opened without a session that
+ * day (catch up from an older link), the step that is open and not done yet; when every step is done, all of them.
  */
-function stepsToShow(data: ChapterDetail): ChapterStep[] {
-  const todayIds = new Set(data.today.sessions.map((session) => session.sessionId));
-  const today = data.steps
-    .map((step) => ({ ...step, items: step.items.filter((item) => todayIds.has(item.sessionId)) }))
+function stepsToShow(data: ChapterDetail, day: ShownDay): ChapterStep[] {
+  const dayIds = new Set(day.sessions.map((session) => session.sessionId));
+  const onDay = data.steps
+    .map((step) => ({ ...step, items: step.items.filter((item) => dayIds.has(item.sessionId)) }))
     .filter((step) => step.items.length > 0);
-  if (today.length > 0) return today;
+  if (onDay.length > 0) return onDay;
   const open = data.steps.find((step) => !step.locked && step.state !== 'done');
   return open ? [open] : data.steps;
 }
@@ -280,15 +320,19 @@ export function ItemRow({ item, items, testOpenUntil }: { item: Item; items: Ite
   );
 }
 
-/** Desktop right column (design 2026-12-01): today's subjects; this one "You are here", the one after it "Next". */
-function TodayList({ data }: { data: ChapterDetail }) {
+/**
+ * Desktop right column (design 2026-12-01): the day's subjects ("Today", or "Day 8" for a past day); this one
+ * "You are here", the one after it "Next".
+ */
+function DayList({ data, day }: { data: ChapterDetail; day: ShownDay }) {
   const { exam } = useCrash();
-  const sessions = data.today.sessions;
+  const sessions = day.sessions;
   if (sessions.length === 0) return null;
   const hereIndex = sessions.findIndex((s) => s.chapterId === data.chapter.planChapterId);
+  const title = day.isToday ? 'Today' : `Day ${day.dayNumber}`;
   return (
-    <Card className="flex flex-col gap-2 p-5" aria-label="Today">
-      <h2 className="text-crash-ink m-0 text-[17px] font-semibold">Today</h2>
+    <Card className="flex flex-col gap-2 p-5" aria-label={title}>
+      <h2 className="text-crash-ink m-0 text-[17px] font-semibold">{title}</h2>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {sessions.map((session, index) => {
           const here = index === hereIndex;
@@ -296,7 +340,7 @@ function TodayList({ data }: { data: ChapterDetail }) {
           return (
             <li key={session.sessionId}>
               <Link
-                href={todayBarHref(exam.slug, session)}
+                href={dayBarHref(exam.slug, session, day)}
                 aria-current={here ? 'page' : undefined}
                 className={cx(
                   'flex items-center gap-3 rounded-[12px] px-3 py-3',
@@ -335,9 +379,9 @@ function subjectDoneToday(data: ChapterDetail, examSlug: string) {
   };
 }
 
-/** Today's subject after this one ("Next: Science"), when there is one. */
-function nextTodaySession(data: ChapterDetail): TodayBarSession | null {
-  const sessions = data.today.sessions;
+/** The day's subject after this one ("Next: Science"), when there is one. */
+function nextDaySession(data: ChapterDetail, day: ShownDay): TodayBarSession | null {
+  const sessions = day.sessions;
   const index = sessions.findIndex((s) => s.chapterId === data.chapter.planChapterId);
   return index >= 0 ? (sessions[index + 1] ?? null) : null;
 }
@@ -353,19 +397,25 @@ const daysLabel = (days: number[]) =>
 const todayBarHref = (exam: string, session: Pick<TodayBarSession, 'chapterId' | 'sessionId'>) =>
   session.chapterId ? routes.crashChapter(exam, session.chapterId) : routes.crashSession(exam, session.sessionId);
 
-/** Phones: "‹ Maths · Today 2 of 3 · Social Science ›" between today's subjects. */
-function ChapterTodayBar({ data }: { data: ChapterDetail }) {
+/** A subject of the shown day: a past day's subject pages open on that day too. */
+const dayBarHref = (exam: string, session: Pick<TodayBarSession, 'chapterId' | 'sessionId'>, day: ShownDay) =>
+  day.isToday || !session.chapterId
+    ? todayBarHref(exam, session)
+    : routes.crashChapter(exam, session.chapterId, day.dayNumber);
+
+/** Phones: "‹ Maths · Today 2 of 3 · Social Science ›" between the day's subjects ("Day 8 2 of 3" for a past day). */
+function ChapterDayBar({ data, day }: { data: ChapterDetail; day: ShownDay }) {
   const { exam } = useCrash();
-  const sessions = data.today.sessions;
+  const sessions = day.sessions;
   const index = sessions.findIndex((s) => s.chapterId === data.chapter.planChapterId);
   if (index < 0) return null;
   const prev = sessions[index - 1];
   const next = sessions[index + 1];
   return (
     <TodayBar
-      label={`Today ${index + 1} of ${sessions.length}`}
-      prev={prev ? { href: todayBarHref(exam.slug, prev), label: prev.subject.name } : null}
-      next={next ? { href: todayBarHref(exam.slug, next), label: next.subject.name } : null}
+      label={`${day.isToday ? 'Today' : `Day ${day.dayNumber}`} ${index + 1} of ${sessions.length}`}
+      prev={prev ? { href: dayBarHref(exam.slug, prev, day), label: prev.subject.name } : null}
+      next={next ? { href: dayBarHref(exam.slug, next, day), label: next.subject.name } : null}
     />
   );
 }

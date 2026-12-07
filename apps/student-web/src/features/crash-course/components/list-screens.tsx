@@ -9,7 +9,7 @@ import type { SessionCard } from '../api';
 import { dayAndDate } from '../format';
 import { useCatchUp, useChapterTests, useCrash } from '../hooks';
 import { buttonClass, Card, Chip, ErrorBlock, Eyebrow, LoadingBlock, Padlock, SerifTitle, SubjectIcon } from './kit';
-import { continueHref, sessionHref } from './links';
+import { continueHref, sessionOnDayHref } from './links';
 import { StreakBars } from './shell';
 import { MarksCard, PlanCard, PlanProgress, RecentTestsCard } from './today-screen';
 
@@ -194,7 +194,7 @@ function CatchUpCard({
           return (
             <li key={session.sessionId} className="border-crash-line border-b last:border-b-0">
               <div className="flex items-center gap-4 py-3.5">
-                <Link href={sessionHref(exam, session)} className="flex min-w-0 flex-1 items-center gap-4">
+                <Link href={sessionOnDayHref(exam, session)} className="flex min-w-0 flex-1 items-center gap-4">
                   <SubjectIcon subject={session.subject} size="sm" tone={tone} />
                   <span className="flex min-w-0 flex-col">
                     <span className="text-crash-ink truncate text-[16px] font-semibold">{session.subject.name}</span>

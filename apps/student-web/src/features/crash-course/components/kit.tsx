@@ -10,19 +10,17 @@ import {
   ClipboardList,
   Dna,
   FileText,
-  FlaskConical,
   Globe,
   Landmark,
   Languages,
   Lock,
   NotebookPen,
-  SquareFunction,
   TestTube,
   Video,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { userMessage } from '@/shared/lib/errors';
 import type { CrashState, ItemType, Subject } from '../api';
 
@@ -148,20 +146,67 @@ export function Ring({
   );
 }
 
-/** Subject icons of the designs (f(x) Maths, flasks Science, globe Social Science, translate for languages). */
-const SUBJECT_ICONS: [RegExp, LucideIcon][] = [
-  [/math/i, SquareFunction],
+type IconComponent = ComponentType<{ className?: string }>;
+
+/** Maths (design 2026-12-07): an italic serif "f(x)". */
+function MathsIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <text
+        x="2.5"
+        y="17.5"
+        fontFamily="var(--font-crash-serif), serif"
+        fontStyle="italic"
+        fontSize="16"
+        fontWeight="500"
+      >
+        f
+      </text>
+      <text x="9.5" y="17" fontFamily="var(--font-crash-sans), sans-serif" fontSize="8.5" fontWeight="700">
+        (x)
+      </text>
+    </svg>
+  );
+}
+
+/** Science (design 2026-12-07): two small blocks over a three-part tray, in the lucide stroke style. */
+function ScienceIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={className}
+    >
+      <rect x="5" y="4" width="5" height="5" rx="1.5" />
+      <rect x="14" y="4" width="5" height="5" rx="1.5" />
+      <rect x="4" y="11.5" width="16" height="8.5" rx="2" />
+      <path d="M9.33 11.5v8.5M14.67 11.5v8.5" />
+    </svg>
+  );
+}
+
+/**
+ * Subject icons of the designs (f(x) Maths, the tray Science, globe Social Science, translate for languages).
+ * Social science is matched before science ("SOCIAL SCIENCE" showed the science icon).
+ */
+const SUBJECT_ICONS: [RegExp, IconComponent][] = [
+  [/math/i, MathsIcon],
   [/physics/i, Atom],
   [/chem/i, TestTube],
   [/bio/i, Dna],
-  [/science/i, FlaskConical],
   [/social|history|geograph|civics/i, Globe],
+  [/science/i, ScienceIcon],
   [/politic|econom/i, Landmark],
   [/english|hindi|sanskrit|language|urdu/i, Languages],
   [/account|business/i, Calculator],
 ];
 
-export function subjectIcon(name: string): LucideIcon {
+export function subjectIcon(name: string): IconComponent {
   return SUBJECT_ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? BookOpen;
 }
 

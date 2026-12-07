@@ -41,6 +41,19 @@ export interface ContinueCourse {
   percent: number;
 }
 
+/** Prepzy Advantage offered to a board student for their class (the "New on Prepzy" popup). */
+export interface AdvantageOffer {
+  /** The Advantage exam's slug (its exam_slice), for the purchase page link. */
+  examSlug: string;
+  classId: number;
+  classTitle: string;
+  streamName: string | null;
+  /** The class is shared from another board (JAC on CBSE classes): "Works with any board, including …". */
+  otherBoard: boolean;
+  subjects: { id: string; name: string; books: string[] }[];
+  plan: { durationMonths: number; price: number; validTill: string | null };
+}
+
 /** Backend exam types of unfinished board papers. */
 export type BoardExamKind = 'mock' | 'pyq' | 'mid_term' | 'final';
 
@@ -135,7 +148,9 @@ export const dashboardApi = {
 
   async competitiveActivity(exam: ExamRef, classId: number): Promise<DayActivity[]> {
     const body = assertOk(
-      await apiClient.get<Envelope<unknown>>(`${dashboardApiBase(exam)}/weekly-activity`, { params: { class_id: classId } }),
+      await apiClient.get<Envelope<unknown>>(`${dashboardApiBase(exam)}/weekly-activity`, {
+        params: { class_id: classId },
+      }),
     );
     return toActivity(body.data);
   },
@@ -169,6 +184,27 @@ export const dashboardApi = {
     }));
   },
 
+  /**
+   * Prepzy Advantage: subjects of the class picked in the class switcher ("N Books · N Chapters"); every plan class's
+   * when `classId` is null. Empty without a plan.
+   */
+  async advantageSubjects(exam: ExamRef, classId: number | null = null): Promise<SubjectOverview[]> {
+    type Raw = { subject_id: number | string; subject_name?: string; book_count?: unknown; chapter_count?: unknown };
+    const body = assertOk(
+      await apiClient.get<Envelope<{ subjects?: Raw[] }>>(`${dashboardApiBase(exam)}/subjects`, {
+        params: { class_id: classId },
+      }),
+    );
+    return (body.data?.subjects ?? [])
+      .map((s) => ({
+        id: String(s.subject_id),
+        name: (s.subject_name ?? '').trim(),
+        courseCount: toNumber(s.book_count),
+        chapterCount: toNumber(s.chapter_count),
+      }))
+      .filter((s) => s.name);
+  },
+
   async continueCourses(exam: ExamRef, classId: number): Promise<ContinueCourse[]> {
     type Raw = {
       course_id: number | string;
@@ -179,7 +215,9 @@ export const dashboardApi = {
       progress_percentage?: unknown;
     };
     const body = assertOk(
-      await apiClient.get<Envelope<{ courses?: Raw[] }>>(`${dashboardApiBase(exam)}/classes/${classId}/continue-courses`),
+      await apiClient.get<Envelope<{ courses?: Raw[] }>>(
+        `${dashboardApiBase(exam)}/classes/${classId}/continue-courses`,
+      ),
     );
     return (body.data?.courses ?? []).map((c) => ({
       courseId: String(c.course_id),
@@ -201,7 +239,9 @@ export const dashboardApi = {
       class_name?: string;
     };
     const body = assertOk(
-      await apiClient.get<Envelope<{ exams?: Raw[] } | Raw[]>>(`${dashboardApiBase(exam)}/classes/${classId}/continue-exams`),
+      await apiClient.get<Envelope<{ exams?: Raw[] } | Raw[]>>(
+        `${dashboardApiBase(exam)}/classes/${classId}/continue-exams`,
+      ),
     );
     const data = body.data;
     const rows = Array.isArray(data) ? data : (data?.exams ?? []);
@@ -249,14 +289,54 @@ export const dashboardApi = {
 
   /** Null when there's no referral summary (the teaser card is hidden, as before). */
   async referralSummary(): Promise<ReferralSummary | null> {
-    const body = await apiClient.get<Envelope<{ balance?: unknown; friendCount?: unknown; tier?: string }>>(
-      '/api/v4/referral/me',
-    );
+    const body =
+      await apiClient.get<Envelope<{ balance?: unknown; friendCount?: unknown; tier?: string }>>('/api/v4/referral/me');
     if (!body?.success || !body.data || Array.isArray(body.data)) return null;
     return {
       balance: toNumber(body.data.balance),
       friendCount: toNumber(body.data.friendCount),
       tier: body.data.tier === 'paid' ? 'paid' : 'free',
+    };
+  },
+
+  /**
+   * Board dashboard "New on Prepzy" popup: Prepzy Advantage for this class, or null when the backend has nothing to
+   * offer (no live paid Advantage plan for the class, no books, or the student already owns it).
+   */
+  async advantageOffer(exam: ExamRef, classId: number): Promise<AdvantageOffer | null> {
+    type Raw = {
+      exam?: { exam_slice?: unknown };
+      class?: { class_id?: unknown; class_title?: unknown; stream_name?: unknown };
+      other_board?: unknown;
+      subjects?: { subject_id?: unknown; subject_name?: unknown; books?: { course_id?: unknown; title?: unknown }[] }[];
+      plan?: { duration_months?: unknown; price?: unknown; valid_till?: unknown };
+    };
+    const body = assertOk(
+      await apiClient.get<Envelope<Raw | null>>(`${dashboardApiBase(exam)}/classes/${classId}/advantage-offer`),
+    );
+    const data = body.data;
+    const examSlug = text(data?.exam?.exam_slice);
+    const subjects = (data?.subjects ?? [])
+      .map((s) => ({
+        id: String(s.subject_id ?? ''),
+        name: text(s.subject_name) ?? '',
+        books: (s.books ?? []).map((b) => text(b.title)?.trim() ?? '').filter(Boolean),
+      }))
+      .filter((s) => s.name && s.books.length);
+    if (!data || !examSlug || !data.plan || !subjects.length) return null;
+    const validTill = text(data.plan.valid_till);
+    return {
+      examSlug,
+      classId: toNumber(data.class?.class_id) || classId,
+      classTitle: text(data.class?.class_title) ?? '',
+      streamName: text(data.class?.stream_name),
+      otherBoard: data.other_board === true,
+      subjects,
+      plan: {
+        durationMonths: toNumber(data.plan.duration_months),
+        price: toNumber(data.plan.price),
+        validTill: validTill && !Number.isNaN(new Date(validTill).getTime()) ? validTill : null,
+      },
     };
   },
 };

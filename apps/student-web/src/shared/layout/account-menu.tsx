@@ -23,12 +23,21 @@ export function initialsOf(student: Pick<Student, 'firstName' | 'lastName'> | un
 export function formatPhone(phone: string | null | undefined): string {
   if (!phone) return '';
   const digits = phone.replace(/\D/g, '');
-  const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits.length === 10 ? digits : null;
+  const local =
+    digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits.length === 10 ? digits : null;
   return local ? `+91 ${local.slice(0, 5)} ${local.slice(5)}` : phone;
 }
 
 /** Orange initials circle (or the profile photo) used by every account button; `dot` adds the red "new" dot. */
-export function Avatar({ student, size = 'md', dot = false }: { student: Student | undefined; size?: 'sm' | 'md' | 'lg'; dot?: boolean }) {
+export function Avatar({
+  student,
+  size = 'md',
+  dot = false,
+}: {
+  student: Student | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  dot?: boolean;
+}) {
   const box = size === 'md' ? 'size-12 text-lg' : size === 'lg' ? 'size-[42px] text-[16px]' : 'size-9 text-sm';
   const face = student?.profilePicture ? (
     // Profile photos come from several CDNs; a plain img avoids listing each in next.config.
@@ -46,7 +55,7 @@ export function Avatar({ student, size = 'md', dot = false }: { student: Student
       <span
         data-testid="account-menu-dot"
         aria-hidden="true"
-        className="border-surface absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 bg-account-logout"
+        className="border-surface bg-account-logout absolute -top-0.5 -right-0.5 size-3 rounded-full border-2"
       />
     </span>
   );
@@ -59,29 +68,31 @@ export function Avatar({ student, size = 'md', dot = false }: { student: Student
 
 export const MENU_SEEN_KEY = 'prepzy:account-menu-seen';
 
-const useMenuSeenStore = create<{ seen: boolean; hydrated: boolean; hydrate: () => void; markSeen: () => void }>((set, get) => ({
-  // Server render and first client render: no dot, so the markup matches; hydrate() then reads the browser's value.
-  seen: true,
-  hydrated: false,
-  hydrate: () => {
-    if (get().hydrated) return;
-    let seen = false;
-    try {
-      seen = localStorage.getItem(MENU_SEEN_KEY) === '1';
-    } catch {
-      // Blocked storage: treat as not seen.
-    }
-    set({ seen, hydrated: true });
-  },
-  markSeen: () => {
-    try {
-      localStorage.setItem(MENU_SEEN_KEY, '1');
-    } catch {
-      // Blocked storage: hidden for this visit only.
-    }
-    set({ seen: true, hydrated: true });
-  },
-}));
+const useMenuSeenStore = create<{ seen: boolean; hydrated: boolean; hydrate: () => void; markSeen: () => void }>(
+  (set, get) => ({
+    // Server render and first client render: no dot, so the markup matches; hydrate() then reads the browser's value.
+    seen: true,
+    hydrated: false,
+    hydrate: () => {
+      if (get().hydrated) return;
+      let seen = false;
+      try {
+        seen = localStorage.getItem(MENU_SEEN_KEY) === '1';
+      } catch {
+        // Blocked storage: treat as not seen.
+      }
+      set({ seen, hydrated: true });
+    },
+    markSeen: () => {
+      try {
+        localStorage.setItem(MENU_SEEN_KEY, '1');
+      } catch {
+        // Blocked storage: hidden for this visit only.
+      }
+      set({ seen: true, hydrated: true });
+    },
+  }),
+);
 
 /** Tests only. */
 export const resetMenuDot = () => useMenuSeenStore.setState({ seen: true, hydrated: false });
@@ -127,7 +138,13 @@ function Row({
       {children}
     </Link>
   ) : (
-    <button type="button" onClick={asMenuItem ? undefined : onSelect} disabled={disabled} aria-label={label} className={classes}>
+    <button
+      type="button"
+      onClick={asMenuItem ? undefined : onSelect}
+      disabled={disabled}
+      aria-label={label}
+      className={classes}
+    >
       {children}
     </button>
   );
@@ -151,7 +168,15 @@ function Row({
   );
 }
 
-function ProfileRow({ home, asMenuItem, onNavigate }: { home: ExamConfig | null; asMenuItem: boolean; onNavigate?: () => void }) {
+function ProfileRow({
+  home,
+  asMenuItem,
+  onNavigate,
+}: {
+  home: ExamConfig | null;
+  asMenuItem: boolean;
+  onNavigate?: () => void;
+}) {
   const user = useCurrentUser();
   const student = user.data;
   const phone = formatPhone(student?.phone);
@@ -159,13 +184,16 @@ function ProfileRow({ home, asMenuItem, onNavigate }: { home: ExamConfig | null;
     <>
       <Avatar student={student} size="lg" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[16px] leading-6 font-semibold text-account-ink">{student?.fullName || 'Student'}</span>
-        {phone && <span className="truncate text-[13px] leading-5 font-normal text-neutral-550">{phone}</span>}
+        <span className="text-account-ink truncate text-[16px] leading-6 font-semibold">
+          {student?.fullName || 'Student'}
+        </span>
+        {phone && <span className="text-neutral-550 truncate text-[13px] leading-5 font-normal">{phone}</span>}
       </span>
       {home && <ChevronRight aria-hidden className="text-brand-700 size-5 shrink-0" />}
     </>
   );
-  const className = 'bg-brand-50 hover:bg-brand-75 focus-visible:bg-brand-75 data-[highlighted]:bg-brand-75 rounded-[16px] p-3';
+  const className =
+    'bg-brand-50 hover:bg-brand-75 focus-visible:bg-brand-75 data-[highlighted]:bg-brand-75 rounded-[16px] p-3';
   if (!home) return <div className={cx(rowClass, className, 'hover:bg-brand-50')}>{body}</div>;
   return (
     <Row
@@ -184,11 +212,15 @@ function MediumBody() {
   const language = useCurrentLanguage();
   return (
     <>
-      <Languages aria-hidden className="size-5 shrink-0 text-account-body" />
+      <Languages aria-hidden className="text-account-body size-5 shrink-0" />
       <span>Medium</span>
-      <span className="rounded-full bg-account-gold-soft px-2 py-0.5 text-[10px] leading-4 font-bold tracking-wide text-account-gold uppercase">New</span>
-      <span className="ml-auto truncate text-[15px] font-normal text-neutral-550">{language ? mediumLabel(language.name).native : ''}</span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-neutral-550" />
+      <span className="bg-account-gold-soft text-account-gold rounded-full px-2 py-0.5 text-[10px] leading-4 font-bold tracking-wide uppercase">
+        New
+      </span>
+      <span className="text-neutral-550 ml-auto truncate text-[15px] font-normal">
+        {language ? mediumLabel(language.name).native : ''}
+      </span>
+      <ChevronRight aria-hidden className="text-neutral-550 size-4 shrink-0" />
     </>
   );
 }
@@ -233,7 +265,7 @@ function LogoutRow({ asMenuItem }: { asMenuItem: boolean }) {
       asMenuItem={asMenuItem}
       disabled={logout.isPending}
       onSelect={() => logout.mutate()}
-      className="text-account-logout hover:bg-danger-50 focus-visible:bg-danger-50 disabled:opacity-60 data-[highlighted]:bg-danger-50"
+      className="text-account-logout hover:bg-danger-50 focus-visible:bg-danger-50 data-[highlighted]:bg-danger-50 disabled:opacity-60"
     >
       <LogOut aria-hidden className="size-5 shrink-0" />
       {logout.isPending ? 'Logging out…' : 'Logout'}
@@ -257,7 +289,7 @@ export function AccountMenuBody({
   extra?: ReactNode;
 }) {
   const owned = useOwnedExams();
-  // Pages without an exam (reference books) open the first owned exam's profile.
+  // Pages without an exam (/manage-plans, /purchase) open the first owned exam's profile.
   const home = exam ?? owned[0]?.exam ?? null;
   return (
     <div className="flex flex-col">
@@ -267,9 +299,9 @@ export function AccountMenuBody({
       </div>
       <div className={divider} />
       <Row asMenuItem={asMenuItems} href={routes.managePlans()} onSelect={onNavigate}>
-        <CreditCard aria-hidden className="size-5 shrink-0 text-account-body" />
+        <CreditCard aria-hidden className="text-account-body size-5 shrink-0" />
         <span>Manage Plans</span>
-        <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-neutral-550" />
+        <ChevronRight aria-hidden className="text-neutral-550 ml-auto size-4 shrink-0" />
       </Row>
       {extra}
       <div className={divider} />
@@ -284,7 +316,10 @@ export function AccountMenu({ exam }: { exam: ExamConfig | null }) {
   const { dot, markSeen } = useMenuDot();
   return (
     <DropdownMenu.Root modal={false} onOpenChange={(open) => open && markSeen()}>
-      <DropdownMenu.Trigger aria-label={dot ? 'Account menu (new: Medium)' : 'Account menu'} className="shrink-0 rounded-full">
+      <DropdownMenu.Trigger
+        aria-label={dot ? 'Account menu (new: Medium)' : 'Account menu'}
+        className="shrink-0 rounded-full"
+      >
         <Avatar student={user.data} dot={dot} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -293,7 +328,7 @@ export function AccountMenu({ exam }: { exam: ExamConfig | null }) {
           sideOffset={12}
           // Opening the medium dialog closes the menu: focus stays with the dialog instead of returning to the avatar.
           onCloseAutoFocus={(event) => useMediumDialog.getState().open && event.preventDefault()}
-          className="bg-surface z-[60] w-[300px] rounded-[20px] border border-account-line p-3 shadow-[0px_16px_44px_0px_rgba(26,23,51,0.12)]"
+          className="bg-surface border-account-line z-[60] w-[300px] rounded-[20px] border p-3 shadow-[0px_16px_44px_0px_rgba(26,23,51,0.12)]"
         >
           <AccountMenuBody exam={exam} asMenuItems />
         </DropdownMenu.Content>

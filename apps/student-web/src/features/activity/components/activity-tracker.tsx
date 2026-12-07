@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useTestContext } from '@/features/exam-engine';
+import { useOptionalExam } from '@/shared/hooks/use-exam';
 import { activityApi } from '../api';
 import { ACTIVITY_TIMING, ActivityTracker as Tracker, tabSessionId } from '../tracker';
 
@@ -18,6 +19,8 @@ const isActivityQuery = (key: readonly unknown[]) =>
 export function ActivityTracker() {
   const { context } = useTestContext();
   const classId = context?.classId ?? null;
+  // The exam on screen: its time is kept apart from another exam's on the same class (Prepzy Advantage vs CBSE).
+  const examId = useOptionalExam()?.examId ?? null;
   const queryClient = useQueryClient();
   const pathname = usePathname();
   const [tracker] = useState(
@@ -26,15 +29,17 @@ export function ActivityTracker() {
         now: () => Date.now(),
         isVisible: () => typeof document === 'undefined' || document.visibilityState === 'visible',
         send: (interval) =>
-          activityApi.track(interval).then(() => queryClient.invalidateQueries({ predicate: (q) => isActivityQuery(q.queryKey) })),
+          activityApi
+            .track(interval)
+            .then(() => queryClient.invalidateQueries({ predicate: (q) => isActivityQuery(q.queryKey) })),
         sendBeacon: activityApi.trackOnLeave,
         sessionId: typeof window === 'undefined' ? 'server' : tabSessionId(),
-      })
+      }),
   );
 
   useEffect(() => {
-    tracker.setClass(classId);
-  }, [tracker, classId]);
+    tracker.setClass(classId, examId);
+  }, [tracker, classId, examId]);
 
   const firstPath = useRef(true);
   useEffect(() => {

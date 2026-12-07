@@ -1,5 +1,6 @@
 // Learning time ("How you fare" hours). Each tab reports the intervals it was visible; the backend stores them and
-// counts the union per India-time day and class, so the same minutes in two tabs, two windows or on a phone and a
+// counts the union per India-time day, class and exam (Prepzy Advantage and CBSE share class ids, so the exam keeps
+// their time apart), so the same minutes in two tabs, two windows or on a phone and a
 // laptop count once. No tab election is needed (the previous app let only one "leader" tab count, which lost the
 // time spent in a second tab while the first was in the background).
 
@@ -22,6 +23,8 @@ export interface ActivityInterval {
   interval_start: string;
   interval_end: string;
   class_id: number;
+  /** The exam on screen (left out when unknown). */
+  exam_id?: number;
 }
 
 export interface TrackerDeps {
@@ -39,16 +42,21 @@ export class ActivityTracker {
   private startedAt: number | null = null;
   private lastTick: number;
   private classId: number | null = null;
+  private examId: number | null = null;
 
   constructor(private readonly deps: TrackerDeps) {
     this.lastTick = deps.now();
   }
 
-  /** The class on screen; time is recorded for it. A change reports the old class's interval first. */
-  setClass(classId: number | null): void {
-    if (classId === this.classId) return;
+  /**
+   * The class (and exam) on screen; time is recorded for them. A change reports the old one's interval first, so
+   * switching from CBSE to Prepzy Advantage on the same class doesn't give one exam the other's minutes.
+   */
+  setClass(classId: number | null, examId: number | null = null): void {
+    if (classId === this.classId && examId === this.examId) return;
     this.close(true);
     this.classId = classId;
+    this.examId = examId;
     this.resume();
   }
 
@@ -98,6 +106,7 @@ export class ActivityTracker {
       interval_start: new Date(start).toISOString(),
       interval_end: new Date(end).toISOString(),
       class_id: this.classId,
+      ...(this.examId ? { exam_id: this.examId } : {}),
     };
     if (leaving) {
       this.deps.sendBeacon(interval);

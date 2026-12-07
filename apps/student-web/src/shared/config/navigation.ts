@@ -7,10 +7,11 @@ import {
   Gift,
   House,
   LayoutDashboard,
-  Library,
   Notebook,
   type LucideIcon,
 } from 'lucide-react';
+import { ProgressIcon } from '@/shared/ui/progress-icon';
+import { SocratesIcon } from '@/shared/ui/socrates-icon';
 import type { ExamCategory, ExamConfig } from './exams';
 import { routes, type SectionKey } from './routes';
 
@@ -38,7 +39,14 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
   board: [
     { key: 'dashboard', label: 'Dashboard', icon: House, href: routes.dashboard, mobile: true },
     { key: 'learn', label: 'Learn', icon: BookOpen, href: routes.learn, lock: 'plan', mobile: true },
-    { key: 'assessments', label: 'Assessments', icon: ClipboardList, href: routes.assessments, lock: 'plan', mobile: true },
+    {
+      key: 'assessments',
+      label: 'Assessments',
+      icon: ClipboardList,
+      href: routes.assessments,
+      lock: 'plan',
+      mobile: true,
+    },
     { key: 'notes', label: 'Notes', icon: FileText, href: routes.notes, lock: 'plan', mobile: true },
     { key: 'study-plan', label: 'Study Plan', icon: CalendarDays, href: routes.studyPlan, lock: 'study-plan' },
     // Referring friends isn't premium content, so it's never locked.
@@ -53,7 +61,17 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
     { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
     { key: 'custom-exam', label: 'Custom Exam', icon: FilePenLine, href: routes.customTest },
   ],
-  reference: [{ key: 'reference-books', label: 'Reference Books', icon: Library, href: () => routes.referenceBooks() }],
+  // Figma "Prepzy Advantage" sidebar: Dashboard, My Books, Custom Test, Progress, Refer & Earn, then Ask Socrates last
+  // (user decision 2026-12-02). Each item is added here once its page exists for this category, so no link opens a
+  // page that can't serve it.
+  'prepzy-advantage': [
+    { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, href: routes.dashboard },
+    { key: 'my-books', label: 'My Books', icon: BookOpen, href: (exam) => routes.myBooks(exam) },
+    { key: 'progress', label: 'Progress', icon: ProgressIcon, href: (exam) => routes.progress(exam) },
+    { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
+    // Ask Socrates is the CBSE doubt solver (full screen, its own header), as on CBSE.
+    { key: 'ask-socrates', label: 'Ask Socrates', icon: SocratesIcon, href: routes.doubtSolver },
+  ],
 };
 
 export function navigationFor(exam: Pick<ExamConfig, 'category'>): readonly NavItem[] {
@@ -87,7 +105,13 @@ export const SECTIONS: Record<ExamCategory, Partial<Record<SectionKey, string>>>
     profile: 'My Profile',
     plans: 'My Plans',
   },
-  reference: {},
+  'prepzy-advantage': {
+    'my-books': 'My Books',
+    'doubt-solver': 'Ask Socrates',
+    'refer-and-earn': 'Refer & Earn',
+    profile: 'My Profile',
+    plans: 'My Plans',
+  },
 };
 
 /**
@@ -103,6 +127,7 @@ export const PORTED_SECTIONS = new Set([
   'doubt-solver',
   'learn',
   'mock-tests',
+  'my-books',
   'notes',
   'plans',
   'profile',

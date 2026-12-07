@@ -12,4 +12,8 @@ export const EXAM_CATALOG = [
 /** Mock backend for tests. Each test adds the handlers it needs with server.use(...). */
 export const server = setupServer(
   http.get(`${API}/api/v4/exams`, () => HttpResponse.json({ success: true, message: 'Exams fetched', data: EXAM_CATALOG })),
+  // Board dashboards ask for the "New on Prepzy" Prepzy Advantage popup: none unless a test offers one.
+  http.get(`${API}/api/v4/dashboard/board/:examId/classes/:classId/advantage-offer`, () =>
+    HttpResponse.json({ success: true, message: 'Advantage offer fetched', data: null }),
+  ),
 );

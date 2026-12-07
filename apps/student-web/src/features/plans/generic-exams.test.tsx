@@ -140,7 +140,7 @@ describe('a new board and competitive exam (DB rows only)', () => {
     );
     renderWithProviders(<Checkout />);
 
-    // The student's class 10 of the page's exam is preselected; the reference exam has no card.
+    // The student's class 10 of the page's exam is preselected; the unknown-category exam has no card.
     expect(await screen.findByRole('button', { name: /^Topper ICSE Academic$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^ICSE ?Prepare for your board exams/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: /Reference/ })).toBeNull();
@@ -174,6 +174,49 @@ describe('a new board and competitive exam (DB rows only)', () => {
     // Every exam has pages by its category: the student lands on the purchased exam's dashboard (its slice as the URL).
     await userEvent.click(screen.getByRole('button', { name: 'Start learning' }));
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/jee/dashboard'));
+  });
+
+  it('sells a Prepzy Advantage exam on the common purchase page: its own card, class-wise plans', async () => {
+    const advantage = page('prepzy-advantage', 12, 'board');
+    const advantageRef = { ...advantage, category: 'prepzy-advantage' } as unknown as ExamConfig;
+    // Before handlers(): MSW uses the first matching handler of a server.use call.
+    server.use(
+      http.get(`${API}/api/v4/exams`, () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            { exam_id: 7, exam_name: 'ICSE', exam_slice: 'icse', category: 'board' },
+            { exam_id: 12, exam_name: 'Prepzy Advantage', exam_slice: 'prepzy-advantage', category: 'prepzy-advantage' },
+          ],
+        }),
+      ),
+      http.get(billingUrl(advantageRef, '/catalog'), () =>
+        billingOk({
+          exam: { exam_id: 12, exam_key: 'prepzy-advantage', title: 'Prepzy Advantage', category: 'prepzy-advantage', exam_date: null },
+          variants: [
+            {
+              ...icseCatalog.variants[0],
+              variant_id: 'class-2',
+              class_id: 2,
+              variant_label: 'Class 10',
+              plans: [plan(844, 0, 0, 'Basic Prepzy Advantage'), plan(845, 1, 499, 'Topper Prepzy Advantage Monthly')],
+            },
+          ],
+        }),
+      ),
+      http.get(billingUrl(advantageRef, '/feature-limits'), () => billingOk(limits)),
+      http.get(billingUrl(advantageRef, '/coupons'), () => billingOk({ coupons: [] })),
+      ...handlers(),
+    );
+    renderWithProviders(<Checkout />);
+
+    const card = await screen.findByRole('button', { name: /^Prepzy Advantage ?Reference books, workbooks and tests/ });
+    await waitFor(() => expect(card).toBeEnabled());
+    await userEvent.click(card);
+    expect(navigation.replace).toHaveBeenCalledWith('/purchase?exam=prepzy-advantage', { scroll: false });
+    expect(screen.getByText('Choose your class')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Topper Prepzy Advantage Monthly$/ })).toBeInTheDocument();
+    noOtherExam();
   });
 
   it('opens a new exam named by its slice in ?exam= on the common /purchase page', async () => {

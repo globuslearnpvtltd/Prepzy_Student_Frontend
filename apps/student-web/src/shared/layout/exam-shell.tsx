@@ -4,14 +4,17 @@ import { cx } from '@prepzy/design-system';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useMemo } from 'react';
 import { ActivityTracker } from '@/features/activity/ui';
+import { useAtlas } from '@/features/assistant';
 import { AtlasHost } from '@/features/assistant/ui';
 import { rememberExam, usePurchasedExams } from '@/features/auth';
 import { ExamLanguageSync } from '@/features/language/ui';
-import { examFromCatalog, REFERENCE, type ExamConfig, type ExamDesign } from '@/shared/config/exams';
+import { examFromCatalog, type ExamConfig, type ExamDesign } from '@/shared/config/exams';
 import { competitiveChrome } from '@/shared/config/navigation';
+import { routes } from '@/shared/config/routes';
 import { ExamProvider, useExam } from '@/shared/hooks/use-exam';
 import { useExamCatalog } from '@/shared/hooks/use-exam-catalog';
 import { userMessage } from '@/shared/lib/errors';
+import { AdvantageBottomBar, AdvantageSidebar } from './advantage-navigation';
 import { AppHeader } from './app-header';
 import { BoardBottomBar, BoardSidebar } from './board-navigation';
 import { CompetitiveSidebar } from './competitive-navigation';
@@ -38,7 +41,9 @@ export function ExamFrame({ design: config, children }: { design: ExamDesign; ch
   else if (catalog.isError) {
     content = <StatusScreen title="We couldn't load your exams" description={userMessage(catalog.error)} />;
   } else if (!fromBackend) {
-    content = <StatusScreen title={`${config.label} isn't available right now`} description="Please try again later." />;
+    content = (
+      <StatusScreen title={`${config.label} isn't available right now`} description="Please try again later." />
+    );
   } else content = <AccessGate exam={exam}>{children}</AccessGate>;
 
   return (
@@ -77,6 +82,24 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
+  if (exam.category === 'prepzy-advantage') {
+    // md+: icon rail that widens on hover (Figma 455:1911), the page after the 120px rail. Phones: the bottom tab bar
+    // (Figma Web + Responsive 650:1035), the page above it. Atlas: the CBSE floating Atlas, on the dashboard only.
+    // Every Advantage page: the light grey page (neutral-50) under white cards, at every size (user 2026-12-03).
+    return (
+      <div className="min-h-dvh bg-neutral-50">
+        <AppHeader exam={exam} category={exam.category} />
+        <AdvantageSidebar exam={exam} />
+        <div className="mx-auto w-full max-w-[1440px] pb-[100px] md:pb-[60px]">
+          <main id="main" className="m-4 max-w-[1300px] md:m-5 md:ml-[140px] bg-red-500">
+            {children}
+          </main>
+        </div>
+        <AdvantageBottomBar exam={exam} />
+        <AdvantageAtlas exam={exam} />
+      </div>
+    );
+  }
   return (
     <div className="bg-surface min-h-dvh">
       <AppHeader exam={exam} category={exam.category} />
@@ -95,6 +118,24 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * Prepzy Advantage: the CBSE dashboard Atlas (floating launcher, chat panel, live talk) on the dashboard only (user
+ * 2026-12-05). Leaving the dashboard unmounts it, which hangs up (and saves) a live talk; an open panel is closed so it
+ * doesn't pop up again on the next visit.
+ */
+function AdvantageAtlas({ exam }: { exam: ExamConfig }) {
+  const onDashboard = usePathname() === routes.dashboard(exam.slug);
+  useEffect(() => {
+    if (!onDashboard) useAtlas.getState().close();
+  }, [onDashboard]);
+  if (!onDashboard) return null;
+  return (
+    <Suspense fallback={null}>
+      <AtlasHost />
+    </Suspense>
+  );
+}
+
+/**
  * Account pages outside any exam (/manage-plans): the header of the student's current exam (the remembered one if the
  * student owns it, else their first exam) and no section navigation, as in the previous app. Competitive mobile keeps
  * its navigation drawer (the header's menu button). Without any owned exam: the header alone.
@@ -109,7 +150,7 @@ export function AccountFrame({ children }: { children: React.ReactNode }) {
   if (!exam) {
     return (
       <div className="bg-canvas min-h-dvh">
-        <AppHeader exam={null} category={REFERENCE.category} />
+        <AppHeader exam={null} category={null} />
         <main id="main">{children}</main>
       </div>
     );
@@ -124,18 +165,6 @@ export function AccountFrame({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </ExamProvider>
-  );
-}
-
-/** Shell for pages outside any exam (reference books): header only, reference theme. */
-export function ReferenceFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <div data-theme={REFERENCE.theme} className="bg-canvas min-h-dvh">
-      <AppHeader exam={null} category={REFERENCE.category} />
-      <main id="main" className="mx-auto w-full max-w-[1220px] px-4 py-6 md:px-8 md:py-10">
-        {children}
-      </main>
-    </div>
   );
 }
 

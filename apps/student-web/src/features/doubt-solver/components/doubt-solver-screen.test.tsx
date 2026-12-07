@@ -17,7 +17,19 @@ const cbse = testExam('cbse');
 const plan = http.get(`${API}/api/v4/student/plans/active`, () =>
   HttpResponse.json({
     success: true,
-    data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', stream_name: 'PCB', duration_months: 12, expiry_date: '2099-01-01', status: 'active' }] },
+    data: {
+      plans: [
+        {
+          plan_id: 1,
+          class_id: 12,
+          class_name: 'CLASS 12',
+          stream_name: 'PCB',
+          duration_months: 12,
+          expiry_date: '2099-01-01',
+          status: 'active',
+        },
+      ],
+    },
   }),
 );
 const book = (id: number, subject: string, title: string, image: string | null = null) => ({
@@ -26,7 +38,9 @@ const book = (id: number, subject: string, title: string, image: string | null =
   textbooks: [{ id: id * 10 + 1, class_name: 'CLASS 12', textbook_name: title, textbook_image: image }],
 });
 const textbooks = (subjects: ReturnType<typeof book>[]) =>
-  http.get(`${API}${learnApiBase(cbse)}/textbooks`, () => HttpResponse.json({ success: true, data: { class_id: 12, subject_courses: subjects } }));
+  http.get(`${API}${learnApiBase(cbse)}/textbooks`, () =>
+    HttpResponse.json({ success: true, data: { class_id: 12, subject_courses: subjects } }),
+  );
 const sixBooks = [
   book(1, 'PHYSICS', 'Physics Part 1', 'https://cdn.test/phy.png'),
   book(2, 'CHEMISTRY', 'Chemistry Part 1'),
@@ -36,15 +50,32 @@ const sixBooks = [
   book(6, 'ECONOMICS', 'Macroeconomics'),
 ];
 
-const physicsBook = { bookId: 11, title: 'Physics Part 1', image: null, subjectId: 1, subjectName: 'PHYSICS', className: 'CLASS 12' };
+const physicsBook = {
+  bookId: 11,
+  title: 'Physics Part 1',
+  image: null,
+  subjectId: 1,
+  subjectName: 'PHYSICS',
+  className: 'CLASS 12',
+};
 const question = { problem: 'Q', display: 'Q', images: [] };
 
 /** An existing chat: restored messages and no concept cards (so the "Ask a new question" card shows). */
 const existingChat = (id: number) => [
   http.get(`${API}${doubtsApiBase(cbse)}/chats/${id}/messages`, () =>
-    HttpResponse.json({ success: true, data: { conversations: [{ message_id: 1, is_student: 1, text: 'Q' }, { message_id: 2, is_student: 0, text: 'Think about forces.' }] } }),
+    HttpResponse.json({
+      success: true,
+      data: {
+        conversations: [
+          { message_id: 1, is_student: 1, text: 'Q' },
+          { message_id: 2, is_student: 0, text: 'Think about forces.' },
+        ],
+      },
+    }),
   ),
-  http.post(`${API}${doubtsApiBase(cbse)}/chats/${id}/concept-cards`, () => HttpResponse.json({ success: true, data: { concept_cards: [], sources: null } })),
+  http.post(`${API}${doubtsApiBase(cbse)}/chats/${id}/concept-cards`, () =>
+    HttpResponse.json({ success: true, data: { concept_cards: [], sources: null } }),
+  ),
 ];
 
 beforeEach(() => {
@@ -104,7 +135,12 @@ describe('DoubtSolverScreen navigation', () => {
   });
 
   it('leaves the question bank to where it was opened from, or to the start, or to change the subject', async () => {
-    server.use(plan, http.get(`${API}/api/v4/learn/courses/11/outline`, () => HttpResponse.json({ success: true, data: { finalList: [] } })));
+    server.use(
+      plan,
+      http.get(`${API}/api/v4/learn/courses/11/outline`, () =>
+        HttpResponse.json({ success: true, data: { finalList: [] } }),
+      ),
+    );
     useSolver.getState().chooseBook(physicsBook);
     navigation.searchParams = new URLSearchParams('step=question-bank&from=ask');
     const { unmount } = renderWithProviders(<DoubtSolverScreen />, { exam: cbse });
@@ -130,7 +166,9 @@ describe('DoubtSolverScreen navigation', () => {
     expect(screen.queryByRole('button', { name: 'Question Bank' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Go back' })[0]!);
-    await userEvent.click(within(screen.getByRole('alertdialog', { name: 'Leave this problem?' })).getByRole('button', { name: 'Stay' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog', { name: 'Leave this problem?' })).getByRole('button', { name: 'Stay' }),
+    );
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(useSolver.getState().problem).not.toBeNull();
 
@@ -215,7 +253,10 @@ describe('DoubtSolverScreen navigation', () => {
         calls += 1;
         return calls === 1
           ? HttpResponse.json({ message: 'down' }, { status: 500 })
-          : HttpResponse.json({ success: true, data: { chats: [{ chat_id: 8, title: 'This doubt', first_message: 'Q' }] } });
+          : HttpResponse.json({
+              success: true,
+              data: { chats: [{ chat_id: 8, title: 'This doubt', first_message: 'Q' }] },
+            });
       }),
     );
     useSolver.setState({ subject: { id: 1, title: 'PHYSICS' }, problem: question, chatId: 8 });
@@ -234,7 +275,9 @@ describe('DoubtSolverScreen navigation', () => {
     expect(useSolver.getState().chatId).toBe(8);
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous doubts' }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Previous doubts' })).getByRole('button', { name: 'New doubt' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Previous doubts' })).getByRole('button', { name: 'New doubt' }),
+    );
     expect(useSolver.getState().problem).toBeNull();
     expect(navigation.replace).toHaveBeenCalledWith('/cbse/doubt-solver');
   });
@@ -245,7 +288,12 @@ describe('DoubtSolverScreen navigation', () => {
       ...existingChat(8),
       ...existingChat(9),
       http.get(`${API}${doubtsApiBase(cbse)}/chats`, () =>
-        HttpResponse.json({ success: true, data: { chats: [{ chat_id: 9, title: 'Older', first_message: 'Find g\n\nDiagrams:\nDiagram 1: a pendulum' }] } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            chats: [{ chat_id: 9, title: 'Older', first_message: 'Find g\n\nDiagrams:\nDiagram 1: a pendulum' }],
+          },
+        }),
       ),
     );
     useSolver.getState().chooseBook(physicsBook);
@@ -255,7 +303,12 @@ describe('DoubtSolverScreen navigation', () => {
     await screen.findByText('Think about forces.');
     await userEvent.click(screen.getByRole('button', { name: 'Previous doubts' }));
     await userEvent.click(await screen.findByRole('button', { name: /Older/ }));
-    expect(useSolver.getState()).toMatchObject({ chatId: 9, subject: { id: 1 }, book: { bookId: 11 }, problem: { display: 'Find g' } });
+    expect(useSolver.getState()).toMatchObject({
+      chatId: 9,
+      subject: { id: 1 },
+      book: { bookId: 11 },
+      problem: { display: 'Find g' },
+    });
     expect(navigation.push).not.toHaveBeenCalled();
   });
 });
@@ -265,12 +318,26 @@ describe('Concept cards on phones', () => {
     server.use(
       plan,
       http.get(`${API}${doubtsApiBase(cbse)}/chats/8/messages`, () =>
-        HttpResponse.json({ success: true, data: { conversations: [{ message_id: 1, is_student: 1, text: 'Q' }, { message_id: 2, is_student: 0, text: 'Think.' }] } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            conversations: [
+              { message_id: 1, is_student: 1, text: 'Q' },
+              { message_id: 2, is_student: 0, text: 'Think.' },
+            ],
+          },
+        }),
       ),
       http.post(`${API}${doubtsApiBase(cbse)}/chats/8/concept-cards`, () =>
         HttpResponse.json({
           success: true,
-          data: { concept_cards: [{ card_no: 1, title: 'Second law', explanation: 'F equals ma', image_url: 'https://cdn.test/d.png' }, { card_no: 2, title: 'Units', explanation: 'Newtons' }], sources: null },
+          data: {
+            concept_cards: [
+              { card_no: 1, title: 'Second law', explanation: 'F equals ma', image_url: 'https://cdn.test/d.png' },
+              { card_no: 2, title: 'Units', explanation: 'Newtons' },
+            ],
+            sources: null,
+          },
         }),
       ),
     );
@@ -354,7 +421,10 @@ describe('SubjectPicker', () => {
   });
 
   it('says when the subjects fail to load', async () => {
-    server.use(plan, http.get(`${API}${learnApiBase(cbse)}/textbooks`, () => HttpResponse.json({ message: 'down' }, { status: 500 })));
+    server.use(
+      plan,
+      http.get(`${API}${learnApiBase(cbse)}/textbooks`, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
+    );
     const handlers = { onNext: vi.fn(), onQuestionBank: vi.fn() };
     const { rerender } = renderWithProviders(picker(0, handlers), { exam: cbse });
     expect(await screen.findByText("Couldn't load your subjects.")).toBeInTheDocument();
@@ -374,7 +444,10 @@ describe('SubjectPicker', () => {
       },
       removeEventListener: vi.fn(),
     };
-    vi.stubGlobal('matchMedia', vi.fn(() => query));
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => query),
+    );
     server.use(plan, textbooks(sixBooks.slice(0, 2)));
     const { unmount } = renderWithProviders(picker(), { exam: cbse });
     const side = await screen.findByRole('button', { name: 'Chemistry, Chemistry Part 1' });

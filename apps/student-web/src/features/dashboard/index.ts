@@ -3,3 +3,5 @@ export { dashboardApi, formatHours, toActivity, weeklyAverage } from './api';
 /** Cards other pages reuse: right column on Learn / Notes, Continue your Assessment on Assessments. */
 export { ContinueAssessment, SolverDiscovery } from './board-widgets';
 export { SyllabusCards } from '@/features/syllabus/ui';
+/** Prepzy Advantage: every subject's card (the "See all" page). */
+export { AdvantageAllSubjects } from './advantage-widgets';

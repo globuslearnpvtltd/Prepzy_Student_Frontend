@@ -37,11 +37,19 @@ export const searchErrorText = (error: unknown) =>
 /**
  * The header's "Search chapters, notes and tests" box (the previous app's Searchbar):
  * - while typing, suggestions from GET /api/v4/search/:category/:examId/suggestions, each with its type. A suggestion
- *   with a link (competitive: course, notes topic, chapter) opens it; one without (board topics) runs the lecture
- *   search for its title and subject, as before.
+ *   with a link (competitive: course, notes topic, chapter; Prepzy Advantage: book, chapter, topic notes) opens it; one
+ *   without (board topics) runs the lecture search for its title and subject, as before.
  * - the arrow button runs the lecture search (POST .../lectures) and shows the results panel (see SearchResults).
  */
-export function SearchBox({ exam, onNavigate, className }: { exam: ExamConfig; onNavigate?: () => void; className?: string }) {
+export function SearchBox({
+  exam,
+  onNavigate,
+  className,
+}: {
+  exam: ExamConfig;
+  onNavigate?: () => void;
+  className?: string;
+}) {
   const router = useRouter();
   const plan = useActivePlan(exam);
   const classId = plan.data?.classId ?? null;
@@ -67,7 +75,8 @@ export function SearchBox({ exam, onNavigate, className }: { exam: ExamConfig; o
   const showingResults = !lectures.isIdle;
 
   const query = useDebounced(text.trim(), 500);
-  const canSuggest = query.length > 0 && !showingResults && (exam.category === 'competitive' || classId !== null);
+  // Board needs the class; competitive searches the whole exam, Prepzy Advantage the whole library without one.
+  const canSuggest = query.length > 0 && !showingResults && (exam.category !== 'board' || classId !== null);
   const suggestions = useQuery({
     queryKey: shellKeys.search(exam.slug, query, classId),
     queryFn: () => shellApi.searchSuggestions(exam, query, classId),

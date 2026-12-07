@@ -13,9 +13,9 @@ import { CheckoutChrome } from './components/plans-chrome';
 import { testExam } from '@/test/exams';
 
 vi.mock('@/shared/layout/app-header', () => ({
-  AppHeader: ({ category, exam }: { category: string; exam: { slug: string } | null }) => (
+  AppHeader: ({ category, exam }: { category: string | null; exam: { slug: string } | null }) => (
     <header>
-      header:{category}:{exam?.slug ?? 'none'}
+      header:{category ?? 'none'}:{exam?.slug ?? 'none'}
     </header>
   ),
 }));
@@ -285,7 +285,7 @@ describe('plans chrome (/purchase)', () => {
 
     server.use(purchased([]));
     chrome();
-    expect(await screen.findByText('header:reference:none')).toBeInTheDocument();
+    expect(await screen.findByText('header:none:none')).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent('checkout');
   });
 });

@@ -114,7 +114,10 @@ const chartCard = 'border-line bg-surface w-full rounded-xl border shadow-lg';
 export function HowYouFare() {
   return (
     <section aria-labelledby="fare-title">
-      <h2 id="fare-title" className="text-neutral-850 mb-2.5 text-[18px] leading-[18px] font-semibold md:text-[24px] md:leading-6">
+      <h2
+        id="fare-title"
+        className="text-neutral-850 mb-2.5 text-[18px] leading-[18px] font-semibold md:text-[24px] md:leading-6"
+      >
         How you fare
       </h2>
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">

@@ -25,7 +25,10 @@ export function GetReadyExam() {
   if (!noPlan) return null;
   return (
     <section aria-labelledby="get-ready" className="flex flex-col gap-2.5">
-      <h2 id="get-ready" className="text-brand text-[18px] leading-[18px] font-semibold md:text-[22px] md:leading-[22px]">
+      <h2
+        id="get-ready"
+        className="text-brand text-[18px] leading-[18px] font-semibold md:text-[22px] md:leading-[22px]"
+      >
         Get Ready For Your Exams
       </h2>
       {papers.isError ? (
@@ -42,14 +45,17 @@ export function GetReadyExam() {
               <span className="relative h-full w-[100px] shrink-0 overflow-hidden rounded-xl md:w-[182px]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- remote paper art from the CMS */}
                 <img src={paper.image ?? PYQ_FALLBACK} alt="" className="size-full object-cover" />
-                <span className="bg-neutral-900/60 absolute inset-0 flex items-center justify-center backdrop-blur-[9.5px]">
+                <span className="absolute inset-0 flex items-center justify-center bg-neutral-900/60 backdrop-blur-[9.5px]">
                   <Lock aria-label="Locked" className="text-on-brand size-9" />
                 </span>
               </span>
               <div className="flex flex-1 flex-col gap-[13px] p-6">
                 <div className="flex gap-2">
                   {[paper.className, paper.year].map((tag) => (
-                    <span key={tag} className="border-brand bg-brand-75 text-brand rounded-md border px-2 py-1.5 text-[8px] leading-2 font-medium md:text-[11px] md:leading-3">
+                    <span
+                      key={tag}
+                      className="border-brand bg-brand-75 text-brand rounded-md border px-2 py-1.5 text-[8px] leading-2 font-medium md:text-[11px] md:leading-3"
+                    >
                       {tag}
                     </span>
                   ))}
@@ -110,13 +116,16 @@ export function ChooseYourPlan() {
         <div className="relative z-10 flex flex-col gap-[18px] md:w-1/2">
           <p className="text-on-brand text-sm leading-6 font-semibold md:text-[20px]">Dear Student,</p>
           <p className="text-on-brand text-sm leading-[22px] md:text-[16px]">
-            To access <strong className="font-semibold">Assessments </strong>features like past papers, mock tests, and performance tracking —{' '}
-            <br />
+            To access <strong className="font-semibold">Assessments </strong>features like past papers, mock tests, and
+            performance tracking — <br />
             <strong className="font-semibold underline">BUY Plan Now.</strong>
           </p>
         </div>
         <div className="relative z-10 mt-0 inline-block md:mt-[18px]">
-          <span aria-hidden className="border-on-brand absolute inset-0 translate-x-1 translate-y-1 rounded-[14px] border-2" />
+          <span
+            aria-hidden
+            className="border-on-brand absolute inset-0 translate-x-1 translate-y-1 rounded-[14px] border-2"
+          />
           <Link
             href={routes.managePlans()}
             className="border-on-brand bg-brand text-on-brand relative flex w-[198px] items-center justify-center rounded-[14px] border-2 px-6 py-2 font-semibold md:h-[54px]"

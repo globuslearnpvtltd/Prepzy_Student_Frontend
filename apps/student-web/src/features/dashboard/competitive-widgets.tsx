@@ -22,7 +22,8 @@ export function NeetWelcome() {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
   const name = user.data?.fullName ?? 'Student';
-  const doctor = user.data?.gender === 'female' ? '/illustrations/neet/doctor-female.svg' : '/illustrations/neet/doctor-male.svg';
+  const doctor =
+    user.data?.gender === 'female' ? '/illustrations/neet/doctor-female.svg' : '/illustrations/neet/doctor-male.svg';
   const dismiss = (
     <button
       type="button"
@@ -52,7 +53,10 @@ export function NeetWelcome() {
         <p className="text-on-brand text-[16px] leading-5 md:text-[20px] md:leading-6">
           Hello<span className="md:hidden">,</span>
         </p>
-        <h1 id="welcome-name" className="text-on-brand text-[22px] leading-[26px] font-bold md:text-[28px] md:leading-8">
+        <h1
+          id="welcome-name"
+          className="text-on-brand text-[22px] leading-[26px] font-bold md:text-[28px] md:leading-8"
+        >
           {name}
         </h1>
         <p className="text-on-brand/75 mt-2 max-w-[190px] text-[12px] leading-[17px] md:mt-3 md:max-w-none md:text-[13px] md:leading-[18px]">
@@ -87,10 +91,16 @@ export function NeetWelcome() {
 
 export function SubjectProgressCards() {
   const { exam } = useDashboardContext();
-  const query = useQuery({ queryKey: ['dashboard', exam.slug, 'subject-progress'], queryFn: () => dashboardApi.competitiveProgress(exam) });
+  const query = useQuery({
+    queryKey: ['dashboard', exam.slug, 'subject-progress'],
+    queryFn: () => dashboardApi.competitiveProgress(exam),
+  });
   return (
     <section aria-labelledby="subject-progress" className="w-full rounded-2xl p-3">
-      <h2 id="subject-progress" className="mb-4 flex h-8 items-center text-[15px] leading-5 font-medium text-neutral-900">
+      <h2
+        id="subject-progress"
+        className="mb-4 flex h-8 items-center text-[15px] leading-5 font-medium text-neutral-900"
+      >
         Subject Progress
       </h2>
       {query.isPending ? (
@@ -109,7 +119,9 @@ export function SubjectProgressCards() {
               >
                 <span className="relative z-10 flex items-start justify-between">
                   <span>
-                    <span className="mb-3 block text-xl leading-tight font-semibold sm:text-[28px] sm:leading-7">{subject.name}</span>
+                    <span className="mb-3 block text-xl leading-tight font-semibold sm:text-[28px] sm:leading-7">
+                      {subject.name}
+                    </span>
                     <span className="flex items-center gap-1.5 text-[14px] leading-[14px]">
                       <span className="font-semibold">
                         {subject.completed}/{subject.total}
@@ -156,7 +168,13 @@ function DppClockIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M5.83496 3.28223V5.83504H8.38777" stroke="currentColor" strokeWidth="1.37" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M5.83496 3.28223V5.83504H8.38777"
+        stroke="currentColor"
+        strokeWidth="1.37"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <circle cx="7.29361" cy="1.64115" r="0.547" fill="currentColor" />
       <circle cx="8.93473" cy="2.73514" r="0.547" fill="currentColor" />
       <circle cx="10.029" cy="4.37625" r="0.547" fill="currentColor" />
@@ -177,8 +195,12 @@ function Countdown() {
       <span className="bg-dpp-timer text-on-brand flex size-8 items-center justify-center rounded-sm sm:size-10">
         <DppClockIcon />
       </span>
-      <span className="flex flex-col justify-center leading-none" role="timer" aria-label={`${left.h} hours ${left.m} minutes left`}>
-        <span className="text-dpp-timer flex text-sm font-bold tabular-nums sm:text-md">
+      <span
+        className="flex flex-col justify-center leading-none"
+        role="timer"
+        aria-label={`${left.h} hours ${left.m} minutes left`}
+      >
+        <span className="text-dpp-timer sm:text-md flex text-sm font-bold tabular-nums">
           <span className="inline-block w-[2ch] text-center">{left.h}</span>
           <span>:</span>
           <span className="inline-block w-[2ch] text-center">{left.m}</span>
@@ -219,7 +241,10 @@ export function TodaysDpp() {
       {/* Header */}
       <div className="flex items-start justify-between gap-2 sm:gap-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <span className="relative hidden size-8 shrink-0 items-center justify-center sm:size-11 md:flex" aria-hidden="true">
+          <span
+            className="relative hidden size-8 shrink-0 items-center justify-center sm:size-11 md:flex"
+            aria-hidden="true"
+          >
             <span className="bg-dpp-dot pointer-events-none absolute bottom-[-3px] left-[-2px] size-1.5 rounded-full sm:bottom-[-6px] sm:left-[-1px] sm:size-2.5" />
             <span className="bg-dpp-dot/80 pointer-events-none absolute top-[-5px] right-[2px] size-1 rounded-full sm:top-[-8px] sm:right-[-4px] sm:size-1.5" />
             <span className="bg-brand/40 pointer-events-none absolute right-[-6px] bottom-[3px] size-[3px] rounded-full sm:right-[-9px] sm:bottom-[8px] sm:size-1" />
@@ -274,7 +299,10 @@ export function TodaysDpp() {
           {!!dpp?.subjects.length && (
             <ul className="mt-1 flex flex-wrap gap-2 sm:mt-3">
               {dpp.subjects.map((subject) => (
-                <li key={subject} className="bg-dpp-chip text-brand rounded-md px-1.5 py-0.5 text-[13px] font-semibold lg:px-3 lg:py-2.5 lg:text-sm">
+                <li
+                  key={subject}
+                  className="bg-dpp-chip text-brand rounded-md px-1.5 py-0.5 text-[13px] font-semibold lg:px-3 lg:py-2.5 lg:text-sm"
+                >
                   {subject}
                 </li>
               ))}
@@ -288,7 +316,7 @@ export function TodaysDpp() {
         href={href}
         aria-disabled={loading || query.isError || undefined}
         className={cx(
-          'bg-brand hover:bg-dpp-hover active:bg-dpp-active text-on-brand mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-1.5 text-md font-bold transition-colors sm:mt-6 sm:py-3',
+          'bg-brand hover:bg-dpp-hover active:bg-dpp-active text-on-brand text-md mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-1.5 font-bold transition-colors sm:mt-6 sm:py-3',
           (loading || query.isError) && 'pointer-events-none cursor-not-allowed opacity-50',
         )}
       >
@@ -307,20 +335,35 @@ export function AskSocrates() {
       aria-labelledby="socrates-title"
       className="from-night-700/80 via-night-800 to-night-900/90 relative flex h-full w-full flex-col justify-center overflow-hidden rounded-[28px] bg-linear-to-br p-4 shadow-lg sm:p-6"
     >
-      <span aria-hidden className="text-on-brand/20 pointer-events-none absolute top-[8%] left-[11%] font-serif text-lg select-none">
+      <span
+        aria-hidden
+        className="text-on-brand/20 pointer-events-none absolute top-[8%] left-[11%] font-serif text-lg select-none"
+      >
         π
       </span>
-      <span aria-hidden className="text-on-brand/15 pointer-events-none absolute top-[32%] left-[6%] text-xs font-semibold select-none">
+      <span
+        aria-hidden
+        className="text-on-brand/15 pointer-events-none absolute top-[32%] left-[6%] text-xs font-semibold select-none"
+      >
         x²
       </span>
-      <span aria-hidden className="bg-surface/40 pointer-events-none absolute top-[58%] left-[4%] size-1 rounded-full" />
+      <span
+        aria-hidden
+        className="bg-surface/40 pointer-events-none absolute top-[58%] left-[4%] size-1 rounded-full"
+      />
       <span aria-hidden className="text-on-brand/10 pointer-events-none absolute top-[9%] right-[38%] select-none">
         △
       </span>
-      <span aria-hidden className="bg-surface/50 pointer-events-none absolute top-[15%] right-[3%] size-1.5 rounded-full" />
+      <span
+        aria-hidden
+        className="bg-surface/50 pointer-events-none absolute top-[15%] right-[3%] size-1.5 rounded-full"
+      />
       <div className="relative grid grid-cols-1 items-center gap-10 md:grid-cols-[1.15fr_0.85fr]">
         <div className="flex w-full flex-col items-start gap-2">
-          <h2 id="socrates-title" className="text-on-brand text-2xl leading-tight font-extrabold sm:text-[40px] sm:leading-[36.72px]">
+          <h2
+            id="socrates-title"
+            className="text-on-brand text-2xl leading-tight font-extrabold sm:text-[40px] sm:leading-[36.72px]"
+          >
             Ask Socrates
           </h2>
           <p className="text-on-brand/75 mt-3 text-[13px] sm:mt-4 sm:text-[14px]">
@@ -328,7 +371,7 @@ export function AskSocrates() {
           </p>
           <Link
             href={routes.doubtSolver(exam.slug)}
-            className="from-accent-300 to-accent-700 text-on-brand mt-6 inline-flex w-full items-center justify-center rounded-[13px] bg-linear-to-b px-6 py-2.5 text-[15px] font-semibold shadow-cta-dark"
+            className="from-accent-300 to-accent-700 text-on-brand shadow-cta-dark mt-6 inline-flex w-full items-center justify-center rounded-[13px] bg-linear-to-b px-6 py-2.5 text-[15px] font-semibold"
           >
             Start Solving
           </Link>
@@ -336,7 +379,9 @@ export function AskSocrates() {
         <div className="relative hidden items-center md:flex" aria-hidden="true">
           <div className="w-full space-y-3">
             <div className="bg-surface/10 ml-auto max-w-[88%] rounded-[18px] rounded-tr-[5px] px-4 py-2.5">
-              <p className="text-on-brand/85 text-[11.5px] leading-snug">A ball is thrown up at 20 m/s. Find the max height it reaches.</p>
+              <p className="text-on-brand/85 text-[11.5px] leading-snug">
+                A ball is thrown up at 20 m/s. Find the max height it reaches.
+              </p>
             </div>
             <div className="from-night-700/90 to-night-800 shadow-cta-dark mr-auto max-w-[92%] rounded-[18px] rounded-tl-[5px] bg-linear-to-br px-4 py-3">
               <div className="mb-2 flex items-center gap-2">

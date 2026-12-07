@@ -340,3 +340,15 @@
     }
   }
 }
+
+/*
+ * Undo MathJax's dialog styles that apply to every link. MathJax 4 injects <style id="MJX-DIALOG-styles"> with
+ * `@media (prefers-color-scheme: dark) { a[href] { color: #86A7F5 } a[href]:visited { color: #DD98E2 } }`, outside
+ * any cascade layer, so in dark mode it beats our layered Tailwind colours (blue links, pink once visited).
+ * Keep this OUTSIDE any @layer: revert-layer then drops both MathJax's rule and this one, and each link falls back
+ * to its Tailwind colour. The extra `html` makes this rule more specific than MathJax's.
+ */
+html a[href],
+html a[href]:visited {
+  color: revert-layer;
+}

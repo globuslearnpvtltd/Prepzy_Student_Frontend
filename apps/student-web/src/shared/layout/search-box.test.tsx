@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { track } from '@/shared/analytics/track';
+import { examDesignFor, type ExamConfig } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { ApiError } from '@/shared/lib/errors';
 import { testExam } from '@/test/exams';
@@ -16,14 +17,35 @@ vi.mock('@/shared/analytics/track', () => ({ track: vi.fn() }));
 
 const cbse = testExam('cbse');
 const neet = testExam('neet');
+const advantage: ExamConfig = {
+  ...examDesignFor({ name: 'Prepzy Advantage', examSlice: 'prepzy-advantage', category: 'prepzy-advantage' })!,
+  examId: 11,
+};
 const tracked = vi.mocked(track);
 
 const plans = http.get(`${API}/api/v4/student/plans/active`, () =>
   HttpResponse.json({
     success: true,
-    data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', duration_months: 12, status: 'active', expiry_date: '2027-05-01' }] },
+    data: {
+      plans: [
+        {
+          plan_id: 1,
+          class_id: 12,
+          class_name: 'CLASS 12',
+          duration_months: 12,
+          status: 'active',
+          expiry_date: '2027-05-01',
+        },
+      ],
+    },
   }),
 );
+
+const advantageRows = [
+  { result_name: '2.3 Addition of Vectors', result_type: 'topic', module_name: 'Physics and Mathematics', subject_name: 'PHYSICS', course_id: 204, module_id: 1587 },
+  { result_name: 'Physics and Mathematics', result_type: 'module', module_name: null, subject_name: 'PHYSICS', course_id: 204, module_id: 1587 },
+  { result_name: 'HC Verma 11', result_type: 'course', module_name: null, subject_name: 'PHYSICS', course_id: 204, module_id: null },
+];
 
 const suggestionsFor = (exam: typeof cbse, rows: Record<string, unknown>[]) =>
   http.get(`${API}/api/v4/search/${exam.category}/${exam.examId}/suggestions`, () =>
@@ -43,9 +65,31 @@ const boardTopic = {
 };
 
 const competitiveRows = [
-  { result_name: 'Cell cycle', result_type: 'topic', module_name: 'Cell Division', subject_name: 'NEET-BOTANY', course_id: 3, module_id: 9, anchor_id: 'cell-cycle' },
-  { result_name: 'Cell Division', result_type: 'module', module_name: null, subject_name: 'NEET-BOTANY', course_id: 3, module_id: 9 },
-  { result_name: 'Cell Biology', result_type: 'course', module_name: null, subject_name: 'NEET-BOTANY', course_id: 3, module_id: null },
+  {
+    result_name: 'Cell cycle',
+    result_type: 'topic',
+    module_name: 'Cell Division',
+    subject_name: 'NEET-BOTANY',
+    course_id: 3,
+    module_id: 9,
+    anchor_id: 'cell-cycle',
+  },
+  {
+    result_name: 'Cell Division',
+    result_type: 'module',
+    module_name: null,
+    subject_name: 'NEET-BOTANY',
+    course_id: 3,
+    module_id: 9,
+  },
+  {
+    result_name: 'Cell Biology',
+    result_type: 'course',
+    module_name: null,
+    subject_name: 'NEET-BOTANY',
+    course_id: 3,
+    module_id: null,
+  },
 ];
 
 const found = {
@@ -122,6 +166,21 @@ describe('suggestions', () => {
     expect(onNavigate).toHaveBeenCalled();
     expect(box).toHaveValue('');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [0, routes.chapterNotes('prepzy-advantage', 204, 1587)],
+    [1, routes.myBook('prepzy-advantage', 204, 1587)],
+    [2, routes.myBook('prepzy-advantage', 204)],
+  ])('prepzy-advantage: library suggestion %i opens its My Books page', async (index, href) => {
+    server.use(suggestionsFor(advantage, advantageRows));
+    const { box } = renderBox(advantage);
+    await userEvent.type(box, 'phys');
+    const options = await screen.findAllByRole('option', {}, { timeout: 2000 });
+    // Book names read "Based on …" on Advantage pages.
+    expect(options[2]).toHaveTextContent(/based on hc verma 11/i);
+    await userEvent.click(options[index]!);
+    expect(navigation.push).toHaveBeenCalledWith(href);
   });
 
   it("board: a topic runs the lecture search for it with its subject and the student's class (as before)", async () => {
@@ -231,7 +290,36 @@ describe('search button: results panel', () => {
     expect(within(panel).queryByText('Practice & assess')).not.toBeInTheDocument();
 
     fireEvent.click(links[1]!);
-    expect(tracked).toHaveBeenCalledWith('search_result_clicked', expect.objectContaining({ exam_id: 'neet-ug', result_type: 'study_notes', result_position: 2 }));
+    expect(tracked).toHaveBeenCalledWith(
+      'search_result_clicked',
+      expect.objectContaining({ exam_id: 'neet-ug', result_type: 'study_notes', result_position: 2 }),
+    );
+  });
+
+  it("prepzy-advantage: the book chapter found, with its notes, workbook and practice test", async () => {
+    const bodies = lectureSearch(
+      advantage,
+      ok({ ...found, lecture_name: '2.3 Addition of Vectors', course_id: 204, module_id: 1587, module_name: 'Physics and Mathematics', score: null, assessments: [] }),
+    );
+    const { box } = renderBox(advantage);
+    await userEvent.type(box, 'vector addition');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    const panel = await screen.findByRole('region', { name: 'Search results' });
+    expect(bodies).toEqual([{ query: 'vector addition', class_id: 12 }]);
+    expect(within(panel).getByText('Physics and Mathematics')).toBeInTheDocument();
+    expect(within(panel).getByText('Topic: 2.3 Addition of Vectors')).toBeInTheDocument();
+    const links = within(panel).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['NotesRead the chapter notes', routes.chapterNotes('prepzy-advantage', 204, 1587)],
+      ['WorkbookSolve the chapter\'s examples', routes.chapterWorkbook('prepzy-advantage', 204, 1587)],
+      ['Practice testTest yourself on the chapter', routes.chapterPractice('prepzy-advantage', 204, 1587)],
+    ]);
+    fireEvent.click(links[1]!);
+    expect(tracked).toHaveBeenCalledWith(
+      'search_result_clicked',
+      expect.objectContaining({ result_type: 'workbook', result_position: 2 }),
+    );
   });
 
   it('shows a loading state, then an empty state when nothing matched', async () => {
@@ -248,7 +336,10 @@ describe('search button: results panel', () => {
     expect(await screen.findByText('Finding relevant search results for you...')).toBeInTheDocument();
     release();
     expect(await screen.findByText('No matching lesson found')).toBeInTheDocument();
-    expect(tracked).toHaveBeenCalledWith('search_performed', expect.objectContaining({ results_count: 0, has_results: false }));
+    expect(tracked).toHaveBeenCalledWith(
+      'search_performed',
+      expect.objectContaining({ results_count: 0, has_results: false }),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss search results' }));
     expect(screen.queryByText('No matching lesson found')).not.toBeInTheDocument();
@@ -260,7 +351,10 @@ describe('search button: results panel', () => {
     lectureSearch(cbse, () => {
       calls += 1;
       return calls === 1
-        ? HttpResponse.json({ success: false, code: 'TOO_MANY_REQUESTS', message: 'Too many searches.' }, { status: 429 })
+        ? HttpResponse.json(
+            { success: false, code: 'TOO_MANY_REQUESTS', message: 'Too many searches.' },
+            { status: 429 },
+          )
         : HttpResponse.json({ success: true, data: { result: found } });
     });
     const { box } = renderBox(cbse);
@@ -275,7 +369,9 @@ describe('search button: results panel', () => {
   });
 
   it('a failing search service shows a generic error', async () => {
-    lectureSearch(cbse, () => HttpResponse.json({ success: false, code: 'SEARCH_UNAVAILABLE', message: 'agent down' }, { status: 502 }));
+    lectureSearch(cbse, () =>
+      HttpResponse.json({ success: false, code: 'SEARCH_UNAVAILABLE', message: 'agent down' }, { status: 502 }),
+    );
     const { box } = renderBox(cbse);
     await userEvent.type(box, 'coulomb{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent("Search couldn't finish right now. Please try again.");
@@ -339,7 +435,9 @@ describe('result links and errors', () => {
   });
 
   it('only 4xx messages are shown as they are', () => {
-    expect(searchErrorText(new ApiError({ status: 404, code: 'CLASS_NOT_FOUND', message: 'Choose a class' }))).toBe('Choose a class');
+    expect(searchErrorText(new ApiError({ status: 404, code: 'CLASS_NOT_FOUND', message: 'Choose a class' }))).toBe(
+      'Choose a class',
+    );
     expect(searchErrorText(new ApiError({ status: 0, code: 'TIMEOUT', message: 'slow' }))).toMatch(/couldn't finish/);
     expect(searchErrorText(new Error('boom'))).toMatch(/couldn't finish/);
   });

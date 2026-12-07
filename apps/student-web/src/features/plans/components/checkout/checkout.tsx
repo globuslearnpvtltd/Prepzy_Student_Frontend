@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarDays, Check, GraduationCap, Target } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, GraduationCap, Library, Target } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { rememberedExam, rememberExam, useCurrentUser } from '@/features/auth';
@@ -39,6 +39,7 @@ import { ReviewStep, type CouponState } from './review-step';
 const CATEGORY_CARD: Partial<Record<ExamCategory, { description: string; icon: ReactNode }>> = {
   board: { description: 'Prepare for your board exams', icon: <BookOpen size={18} /> },
   competitive: { description: 'Prepare for your entrance exam', icon: <GraduationCap size={18} /> },
+  'prepzy-advantage': { description: 'Reference books, workbooks and tests', icon: <Library size={18} /> },
 };
 
 type AnyExamRef = { examId: number; category: ExamCategory | null };
@@ -472,10 +473,13 @@ export function Checkout() {
               ))}
             </div>
           )}
-          <p className="text-plan-muted mt-1.5 text-[12px]">
-            * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration with the cost
-            of a one-time purchase.
-          </p>
+          {/* Without a monthly plan (Prepzy Advantage) savings are MRP − price, so the note doesn't apply. */}
+          {plans.some((plan) => plan.durationMonths === 1) && (
+            <p className="text-plan-muted mt-1.5 text-[12px]">
+              * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration with the
+              cost of a one-time purchase.
+            </p>
+          )}
         </div>
       </div>
 

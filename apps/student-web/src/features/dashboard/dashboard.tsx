@@ -5,6 +5,7 @@ import type { ComponentType } from 'react';
 import type { ExamCategory } from '@/shared/config/exams';
 import { ConceptSpotlight } from '@/features/concept-spotlight';
 import { ContinueLearningRow } from '@/features/my-books';
+import { AdvantageOfferPopup } from './advantage-offer';
 import { AdvantageSubjects, AdvantageWelcome } from './advantage-widgets';
 import { ContinueLearning, SubjectListing as MySubjects } from '@/features/learn/ui';
 import { SyllabusCards } from '@/features/syllabus/ui';
@@ -44,7 +45,8 @@ export const DASHBOARD_WIDGETS: Record<ExamCategory, DashboardLayout> = {
       },
       {
         className: 'flex w-full min-w-0 flex-col gap-5 md:w-[30%]',
-        widgets: [SolverDiscovery, LinkParentCard, ReferEarnTeaser, SyllabusCards],
+        // AdvantageOfferPopup: the "New on Prepzy" Prepzy Advantage popup (a dialog, at most once a day).
+        widgets: [SolverDiscovery, LinkParentCard, ReferEarnTeaser, SyllabusCards, AdvantageOfferPopup],
       },
     ],
   },

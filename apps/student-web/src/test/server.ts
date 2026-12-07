@@ -16,5 +16,9 @@ export const server = setupServer(
   // (features/feature-access; restrictFeatures / restrictFeatures.perClass in src/test/feature-access.ts).
   http.get(`${API}/api/v4/feature-access/:category/:examId`, () =>
     HttpResponse.json({ success: true, message: 'Feature access fetched', data: { restricted: [] } }),
+),
+  // Board dashboards ask for the "New on Prepzy" Prepzy Advantage popup: none unless a test offers one.
+  http.get(`${API}/api/v4/dashboard/board/:examId/classes/:classId/advantage-offer`, () =>
+    HttpResponse.json({ success: true, message: 'Advantage offer fetched', data: null }),
   ),
 );

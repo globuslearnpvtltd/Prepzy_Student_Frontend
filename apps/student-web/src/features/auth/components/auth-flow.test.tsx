@@ -363,7 +363,7 @@ describe('SetupForm', () => {
     expect(navigation.replace).toHaveBeenCalledWith('/welcome?exam=jac2');
   });
 
-  it('signs up for a crash course: picks a program and opens its dashboard (no welcome: no free Topper month)', async () => {
+  it('signs up for a crash course: picks a program and opens the welcome screen (its crash plan card)', async () => {
     useOnboardingStore.getState().startOtp('+919876543210', 'signup');
     useOnboardingStore.getState().selectExam(12, 'CBSE Crash Course');
     let body: Record<string, unknown> = {};
@@ -391,7 +391,6 @@ describe('SetupForm', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Class 10/ }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Continue' })[0]!);
     await waitFor(() => expect(body).toMatchObject({ exam_id: 12, class_id: 31 }));
-    expect(navigation.replace).toHaveBeenCalledWith('/cbse-crash-course/dashboard');
-    expect(navigation.replace).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
+    expect(navigation.replace).toHaveBeenCalledWith('/welcome?exam=cbse-crash-course');
   });
 });

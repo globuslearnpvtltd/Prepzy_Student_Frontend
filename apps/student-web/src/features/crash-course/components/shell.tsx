@@ -6,8 +6,8 @@ import {
   CalendarDays,
   ChartPie,
   ChevronRight,
-  Clock,
   ClipboardList,
+  Clock,
   Crown,
   House,
   PanelLeftClose,
@@ -468,8 +468,9 @@ export function hasOwnBottomBar(pathname: string, examSlug: string): boolean {
 }
 
 /**
- * Phone bottom bar (Figma v3.2): Home (Today) · Learn (the full plan) · Ask (raised; Ask Socrates) · Exam (chapter tests,
- * with papers one tap away) · Stats (marks, streak and tests). Pages with their own sticky bar (chapter, task) cover it.
+ * Phone bottom bar (Figma v3.2): Home (Today) · Learn (the full plan) · Ask (raised; Ask Socrates) · Exam · Stats (marks,
+ * streak and tests). The Exam tab is shown but disabled (user, 2026-12-07): not a link, like the desktop sidebar the
+ * chapter tests list has no entry point. Pages with their own sticky bar (chapter, task) cover it.
  */
 export function CrashBottomBar() {
   const { exam } = useCrash();
@@ -491,13 +492,6 @@ export function CrashBottomBar() {
       icon: BookOpen,
       href: routes.crashPlan(exam.slug),
       match: [routes.crashPlan(exam.slug), `/${exam.slug}/chapter`],
-    },
-    {
-      key: 'exam',
-      label: 'Exam',
-      icon: ClipboardList,
-      href: routes.crashChapterTests(exam.slug),
-      match: [routes.crashChapterTests(exam.slug)],
     },
     {
       key: 'stats',
@@ -545,8 +539,18 @@ export function CrashBottomBar() {
             Ask
           </Link>
         </li>
+        <li className="flex flex-1 justify-center">
+          <span
+            role="link"
+            aria-disabled="true"
+            aria-label="Exam (not available)"
+            className="text-crash-faint flex cursor-not-allowed flex-col items-center gap-1 py-1 text-[12px] font-semibold opacity-60"
+          >
+            <ClipboardList aria-hidden className="size-6" />
+            Exam
+          </span>
+        </li>
         {tab(tabs[2]!)}
-        {tab(tabs[3]!)}
       </ul>
     </nav>
   );

@@ -167,7 +167,8 @@ export const routes = {
   /** The full plan (calendar and by subject). Today is the exam's dashboard. */
   crashPlan: (exam: string) => `/${exam}/plan`,
   /** A chapter of the plan: its four steps over several days. */
-  crashChapter: (exam: string, planChapterId: string | number) => `/${exam}/chapter/${planChapterId}`,
+  crashChapter: (exam: string, planChapterId: string | number, day?: number) =>
+    `/${exam}/chapter/${planChapterId}${day ? `?day=${day}` : ''}`,
   /** A session without a chapter page (papers, subject revision) or opened from a list. */
   crashSession: (exam: string, sessionId: string | number) => `/${exam}/sessions/${sessionId}`,
   /** One task (item) of a session: video, notes, questions. */

@@ -1,7 +1,7 @@
 'use client';
 
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@prepzy/design-system';
-import { Check } from 'lucide-react';
+import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useActivePlan } from '@/features/auth';
@@ -11,6 +11,7 @@ import { TOP_DIALOG, useUpgradeTarget } from '@/shared/layout/limit-dialog';
 import type { ApiError } from '@/shared/lib/errors';
 import { longDateYear, rupees } from '../format';
 import { useCrash, useToday } from '../hooks';
+import { TOPPER_COMPARISON } from '../topper-comparison';
 import { buttonClass } from './kit';
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -110,71 +111,144 @@ export function useCrashUpgrade(exam: ExamConfig) {
   }, [exam.slug, classId, setTarget, view]);
 }
 
+/** The Topper offer: a 448px dialog on desktop, a scrolling bottom sheet on phones (no padding: the body pads itself). */
+const OFFER_CLASS =
+  TOP_DIALOG.className +
+  ' font-crash-sans flex max-h-[92dvh] flex-col gap-0 overflow-y-auto p-0 max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-w-none max-md:transform-none max-md:rounded-none max-md:rounded-t-[24px] max-md:pb-[max(16px,env(safe-area-inset-bottom))] md:max-w-[448px] md:rounded-[20px]';
+
 const offerKey = (examId: number, classId: number) => `prepzy-crash-topper-offer-${examId}-${classId}`;
 
-/** What Topper adds over Basic (same lines as the plan card and the limit sheet). */
-const TOPPER_POINTS = [
-  'No daily limit on question sets',
-  'Catch up on the sessions you missed',
-  'Previous year exams and mock papers',
-] as const;
+/** "Class 10 Crash Course" → "Class 10" for the offer's eyebrow (the exam already says crash course). */
+export const programShortName = (className: string) =>
+  className.replace(/\s*crash course\s*$/i, '').trim() || className;
 
 /**
- * The Topper offer on a Basic student's dashboard (user, 2026-12-04): opens once a day per program (this browser,
- * `localStorage`), "Upgrade to Topper · ₹999" → the common purchase page with the program preselected, "Maybe later"
- * closes it. Topper students never see it.
+ * The Topper offer on a Basic student's dashboard (user, 2026-12-04; design 2026-12-07): opens once a day per program
+ * (this browser, `localStorage`, written when it is closed). Eyebrow "{brand} · {class} · you are on Basic", the Basic vs Topper table, the price
+ * card, "Upgrade to Topper · ₹999" → the common purchase page with the program preselected, "Not now". A dialog with ✕
+ * on desktop, a bottom sheet on phones. Topper students never see it.
  */
 export function TopperOffer() {
-  const { exam, classId, today } = useCrash();
-  const { subscription } = today;
+  const { exam, classId, className, today } = useCrash();
+  const { subscription, plan } = today;
   const basic = subscription.tier === 'basic';
   const key = offerKey(exam.examId, classId);
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  // Shown until the student closes it (✕, Not now, outside, Escape) or taps Upgrade; only then does today count as
+  // seen. Marking it when it opened lost it whenever the dashboard re-mounted at once (e.g. right after sign-up).
   useEffect(() => {
     if (!basic) return;
     try {
       if (localStorage.getItem(key) === today.today) return;
-      localStorage.setItem(key, today.today);
     } catch {
       // Private mode: shown on every visit.
     }
-    setOpen(true);
+    setOpenState(true);
   }, [basic, key, today.today]);
+  const setOpen = (next: boolean) => {
+    if (!next) {
+      try {
+        localStorage.setItem(key, today.today);
+      } catch {
+        // Private mode: nothing to remember.
+      }
+    }
+    setOpenState(next);
+  };
   if (!basic) return null;
   const price = subscription.topperPrice;
+  const planName = plan.totalDays > 0 ? `${plan.totalDays}-day plan` : 'plan';
+  const eyebrow = [plan.brand, programShortName(className), 'you are on Basic'].filter(Boolean).join(' · ');
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent overlayClassName={TOP_DIALOG.overlayClassName} className={SHEET_CLASS}>
-        <div className="flex justify-center md:hidden" aria-hidden>
+      <DialogContent overlayClassName={TOP_DIALOG.overlayClassName} className={OFFER_CLASS}>
+        <div className="flex justify-center pt-2.5 md:hidden" aria-hidden>
           <span className="bg-crash-line h-1 w-9 rounded-full" />
         </div>
-        <DialogTitle className="font-crash-serif text-crash-ink m-0 text-[24px] leading-tight font-semibold">
-          Upgrade to Topper
-        </DialogTitle>
-        <DialogDescription className="text-crash-muted m-0 text-[16px] leading-6">
-          You&apos;re on Basic: today&apos;s plan, with a daily limit. Topper opens everything till your boards.
-        </DialogDescription>
-        <ul className="bg-canvas border-crash-line m-0 flex list-none flex-col gap-2.5 rounded-[14px] border p-4">
-          {TOPPER_POINTS.map((point) => (
-            <li key={point} className="text-crash-ink flex items-start gap-2.5 text-[15px] leading-6">
-              <Check aria-hidden className="text-crash-done mt-1 size-4 shrink-0" />
-              {point}
-            </li>
-          ))}
-        </ul>
-        <Link
-          href={topperPurchaseHref(exam, classId)}
-          onClick={() => setOpen(false)}
-          className={buttonClass('buy', 'lg') + ' w-full'}
-        >
-          {price ? `Upgrade to Topper · ${rupees(price)}` : 'Upgrade to Topper'}
-        </Link>
-        {subscription.accessEndDate && (
-          <p className="text-crash-muted m-0 -mt-1 text-center text-[13px]">
-            One payment, valid till {longDateYear(subscription.accessEndDate)}. No refunds.
+        <div className="flex flex-col gap-4 px-4 pt-3 md:px-6 md:pt-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-brand m-0 text-[13px] leading-5 font-semibold">{eyebrow}</p>
+              <DialogTitle className="font-crash-serif text-crash-ink m-0 text-[22px] leading-tight font-semibold md:text-[24px]">
+                Upgrade to Topper
+              </DialogTitle>
+            </div>
+            <DialogClose
+              aria-label="Close"
+              className="bg-crash-chip text-crash-ink hover:bg-crash-track hidden size-9 shrink-0 items-center justify-center rounded-full md:flex"
+            >
+              <X aria-hidden className="size-4" />
+            </DialogClose>
+          </div>
+          <DialogDescription className="text-crash-muted m-0 text-[15px] leading-6 md:text-[14px]">
+            Your {planName} stays as it is. Topper opens every session in it, so catch up and today&apos;s plan never
+            block each other.
+          </DialogDescription>
+          <table className="border-crash-line w-full border-separate border-spacing-0 overflow-hidden rounded-[12px] border text-[13px] md:text-[13px]">
+            <thead>
+              <tr className="bg-crash-page text-crash-muted text-[12px]">
+                <th scope="col" className="px-3 py-2.5 text-left font-medium md:px-4">
+                  What you get
+                </th>
+                <th scope="col" className="px-2 py-2.5 text-center font-medium">
+                  Basic now
+                </th>
+                <th scope="col" className="text-brand px-3 py-2.5 text-center font-medium">
+                  Topper
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {TOPPER_COMPARISON.map((row) => (
+                <tr key={row.feature}>
+                  <th
+                    scope="row"
+                    className="border-crash-line text-crash-ink border-t px-3 py-2.5 text-left font-normal md:px-4"
+                  >
+                    {row.feature}
+                  </th>
+                  <td className="border-crash-line text-crash-muted border-t px-2 py-2.5 text-center text-[12px] whitespace-nowrap">
+                    {row.basic}
+                  </td>
+                  <td className="border-crash-line text-brand border-t px-3 py-2.5 text-center font-semibold whitespace-nowrap">
+                    {row.topper}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {price !== null && (
+            <div className="bg-brand-50 flex flex-col gap-1 rounded-[12px] px-4 py-3">
+              <p className="m-0 flex items-center gap-2">
+                <span className="font-crash-serif text-crash-ink text-[24px] leading-none font-semibold">
+                  {rupees(price)}
+                </span>
+                <span className="bg-crash-catch-card border-crash-catch-line text-crash-catch rounded-full border px-2 py-0.5 text-[12px] font-semibold">
+                  Topper
+                </span>
+              </p>
+              <p className="text-crash-muted m-0 text-[12px] leading-5">
+                One payment for your {planName}
+                {subscription.accessEndDate ? ` · valid till ${longDateYear(subscription.accessEndDate)}` : ''}
+              </p>
+            </div>
+          )}
+          <Link
+            href={topperPurchaseHref(exam, classId)}
+            onClick={() => setOpen(false)}
+            aria-label={price ? `Upgrade to Topper · ${rupees(price)}` : undefined}
+            className="bg-crash-buy text-crash-ink hover:bg-crash-buy-hover inline-flex h-12 w-full items-center justify-center gap-1.5 rounded-full text-[16px] font-semibold transition-colors md:h-11 md:text-[15px]"
+          >
+            Upgrade to Topper
+            {price ? <span className="max-md:hidden">· {rupees(price)}</span> : null}
+          </Link>
+          <DialogClose className="text-brand mx-auto py-1 text-[16px] font-semibold md:text-[14px]">
+            Not now
+          </DialogClose>
+          <p className="text-crash-muted m-0 pb-1 text-center text-[12px] leading-5 md:pb-6 md:text-[11px]">
+            You pay on the next step, where coupons apply. Your progress, streak and plan stay as they are.
           </p>
-        )}
-        <DialogClose className="text-brand mx-auto py-1 text-[17px] font-semibold">Maybe later</DialogClose>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useActivePlan, useCurrentUser } from '@/features/auth';
+import { crashApi, crashKeys } from '@/features/crash-course';
 import { DEFAULT_EXAM, examFromCatalog, type ExamConfig } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { useExamCatalog } from '@/shared/hooks/use-exam-catalog';
@@ -18,6 +19,7 @@ import { planKeys } from '../hooks';
 import { formatInr, formatShortDate } from '../money';
 import { Confetti } from './confetti';
 import { useModalBehaviour } from './modal';
+import { CrashLimitsDialog, CrashPlanCard, CrashPricingDialog, crashWelcomeLine } from './welcome-crash';
 import { shouldShowWelcome } from '@/shared/lib/welcome-visit';
 
 /** Same keys as the previous app, so a code from a referral link or a first visit there carries over. */
@@ -387,8 +389,20 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
   const planId = plan.data?.planId ?? null;
   const classId = Number(params.get('class_id')) || plan.data?.classId || null;
   const expiry = plan.data?.expiryDate ?? read('prepzy-plan-expiry-date');
+  // Crash course sign-ups start Basic on a fixed-calendar plan (no free Topper month): the screen shows that plan
+  // (welcome-crash.tsx). Crash plans take no extension coupons, so only the referral code is offered.
+  const crash = exam.category === 'crash-course';
+  const crashToday = useQuery({
+    queryKey: crashKeys.today(exam.examId, plan.data?.classId ?? 0),
+    queryFn: () => crashApi.today(exam, plan.data!.classId),
+    enabled: crash && !!plan.data,
+    retry: false,
+  });
+  const subtitle = crash
+    ? crashWelcomeLine(exam, crashToday.data)
+    : 'Your AI teachers are ready. Everything is set up for you!';
 
-  const [tab, setTab] = useState<'coupon' | 'referral'>('coupon');
+  const [tab, setTab] = useState<'coupon' | 'referral'>(crash ? 'referral' : 'coupon');
   const [coupon, setCoupon] = useState({
     code: '',
     busy: false,
@@ -503,71 +517,81 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
                   <h1 className="font-display text-on-brand relative z-10 text-[28px] font-bold">
                     You&apos;re all set!
                   </h1>
-                  <p className="font-display text-on-brand/75 relative z-10 mt-1 text-[15px]">
-                    Your AI teachers are ready. Everything is set up for you!
-                  </p>
+                  <p className="font-display text-on-brand/75 relative z-10 mt-1 text-[15px]">{subtitle}</p>
                 </div>
                 <div className="hidden w-full flex-col items-center lg:flex">
                   <Rings />
                   <p className="text-ink font-display text-[32px] font-bold">You&apos;re all set!</p>
-                  <p className="font-display text-md mt-1 text-neutral-500">
-                    Your AI teachers are ready. Everything is set up for you!
-                  </p>
+                  <p className="font-display text-md mt-1 text-neutral-500">{subtitle}</p>
                 </div>
 
                 <div className="bg-surface shadow-card relative z-10 -mt-10 w-full rounded-lg px-3 py-3 text-left lg:mt-6 lg:w-[720px]">
-                  <div className="mb-2 flex items-start justify-between gap-1">
-                    <div className="flex items-center gap-3">
-                      <span className="bg-accent-400 flex size-11 shrink-0 items-center justify-center rounded-md">
-                        <TrendingUp aria-hidden className="text-on-brand size-5" strokeWidth={2.2} />
-                      </span>
-                      <div>
-                        <p className="text-ink font-display m-0 text-lg font-bold">Topper plan active</p>
-                        <p className="text-plan-fresh font-display m-0 text-[15px] font-semibold">Free for 1 month</p>
+                  {crash ? (
+                    <CrashPlanCard exam={exam} today={crashToday.data} />
+                  ) : (
+                    <>
+                      <div className="mb-2 flex items-start justify-between gap-1">
+                        <div className="flex items-center gap-3">
+                          <span className="bg-accent-400 flex size-11 shrink-0 items-center justify-center rounded-md">
+                            <TrendingUp aria-hidden className="text-on-brand size-5" strokeWidth={2.2} />
+                          </span>
+                          <div>
+                            <p className="text-ink font-display m-0 text-lg font-bold">Topper plan active</p>
+                            <p className="text-plan-fresh font-display m-0 text-[15px] font-semibold">
+                              Free for 1 month
+                            </p>
+                          </div>
+                        </div>
+                        <span className="border-plan-line bg-plan-panel hidden items-center gap-1.5 rounded-sm border-2 px-3 py-1.5 sm:flex">
+                          <CalendarDays aria-hidden className="text-plan-deep size-3.5" />
+                          <span className="text-plan-deep text-[12px] font-semibold whitespace-nowrap">{ends}</span>
+                        </span>
                       </div>
-                    </div>
-                    <span className="border-plan-line bg-plan-panel hidden items-center gap-1.5 rounded-sm border-2 px-3 py-1.5 sm:flex">
-                      <CalendarDays aria-hidden className="text-plan-deep size-3.5" />
-                      <span className="text-plan-deep text-[12px] font-semibold whitespace-nowrap">{ends}</span>
-                    </span>
-                  </div>
-                  <div className="border-plan-line border-t pt-2">
-                    <p className="text-foreground-soft m-0 text-[13px] leading-normal">
-                      Video lectures, smart tests, past papers and Atlas, with 10× the daily limits of Basic.
-                    </p>
-                  </div>
-                  <span className="bg-plan-panel mt-3 flex items-center gap-1.5 rounded-sm px-3 py-1.5 sm:hidden">
-                    <CalendarDays aria-hidden className="text-plan-deep size-3.5" />
-                    <span className="text-plan-deep text-[12px] font-semibold whitespace-nowrap">{ends}</span>
-                  </span>
+                      <div className="border-plan-line border-t pt-2">
+                        <p className="text-foreground-soft m-0 text-[13px] leading-normal">
+                          Video lectures, smart tests, past papers and Atlas, with 10× the daily limits of Basic.
+                        </p>
+                      </div>
+                      <span className="bg-plan-panel mt-3 flex items-center gap-1.5 rounded-sm px-3 py-1.5 sm:hidden">
+                        <CalendarDays aria-hidden className="text-plan-deep size-3.5" />
+                        <span className="text-plan-deep text-[12px] font-semibold whitespace-nowrap">{ends}</span>
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
               <div className="bg-surface shadow-card mx-auto mt-4 w-full rounded-lg p-4 text-center lg:w-[720px]">
                 <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
-                  <div role="tablist" aria-label="Code type" className="bg-plan-tab flex shrink-0 rounded-[10px] p-1">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === 'coupon'}
-                      onClick={() => setTab('coupon')}
-                      className={tabClass(tab === 'coupon')}
-                    >
-                      Coupon code
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === 'referral'}
-                      onClick={() => setTab('referral')}
-                      className={tabClass(tab === 'referral')}
-                    >
-                      Referral code
-                      {benefit && !referral.applied && tab !== 'referral' && (
-                        <span className="bg-accent-400 absolute -top-1 -right-1 size-2.5 rounded-full" />
-                      )}
-                    </button>
-                  </div>
+                  {crash ? (
+                    <span className="bg-plan-tab flex shrink-0 rounded-[10px] p-1">
+                      <span className={tabClass(true)}>Referral code</span>
+                    </span>
+                  ) : (
+                    <div role="tablist" aria-label="Code type" className="bg-plan-tab flex shrink-0 rounded-[10px] p-1">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === 'coupon'}
+                        onClick={() => setTab('coupon')}
+                        className={tabClass(tab === 'coupon')}
+                      >
+                        Coupon code
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === 'referral'}
+                        onClick={() => setTab('referral')}
+                        className={tabClass(tab === 'referral')}
+                      >
+                        Referral code
+                        {benefit && !referral.applied && tab !== 'referral' && (
+                          <span className="bg-accent-400 absolute -top-1 -right-1 size-2.5 rounded-full" />
+                        )}
+                      </button>
+                    </div>
+                  )}
                   {tab === 'coupon' ? (
                     <CodeInput
                       value={coupon.code}
@@ -625,12 +649,12 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
                   onClick={() => setDialog('limits')}
                   className="text-brand text-[14px] font-bold hover:underline"
                 >
-                  See Usage limits
+                  {crash ? 'Basic vs Topper limits' : 'See Usage limits'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setDialog('pricing')}
-                  disabled={!classId}
+                  disabled={!crash && !classId}
                   className="text-brand text-[14px] font-bold hover:underline"
                 >
                   See pricing
@@ -640,8 +664,10 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
           </div>
         </div>
       </main>
-      {dialog === 'limits' && <LimitsDialog exam={exam} onClose={() => setDialog(null)} />}
-      {dialog === 'pricing' && classId && (
+      {dialog === 'limits' && crash && <CrashLimitsDialog onClose={() => setDialog(null)} />}
+      {dialog === 'limits' && !crash && <LimitsDialog exam={exam} onClose={() => setDialog(null)} />}
+      {dialog === 'pricing' && crash && <CrashPricingDialog today={crashToday.data} onClose={() => setDialog(null)} />}
+      {dialog === 'pricing' && !crash && classId && (
         <PricingDialog exam={exam} classId={classId} planId={planId} onClose={() => setDialog(null)} />
       )}
     </div>

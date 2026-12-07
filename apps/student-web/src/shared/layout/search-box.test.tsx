@@ -5,6 +5,7 @@ import { track } from '@/shared/analytics/track';
 import { examDesignFor, type ExamConfig } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { ApiError } from '@/shared/lib/errors';
+import { CRASH_EXAM } from '@/test/crash-course';
 import { testExam } from '@/test/exams';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
@@ -440,5 +441,32 @@ describe('result links and errors', () => {
     );
     expect(searchErrorText(new ApiError({ status: 0, code: 'TIMEOUT', message: 'slow' }))).toMatch(/couldn't finish/);
     expect(searchErrorText(new Error('boom'))).toMatch(/couldn't finish/);
+  });
+});
+
+describe('SearchBox on a category without search (crash course, user 2026-12-07)', () => {
+  it('never calls the search API; focus or Enter shows the message with a link to the Full calendar', async () => {
+    const called = vi.fn();
+    server.use(
+      http.all(`${API}/api/v4/search/*`, () => {
+        called();
+        return HttpResponse.json({ success: true, data: { suggestions: [] } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<SearchBox exam={CRASH_EXAM} />);
+
+    const box = screen.getByRole('searchbox', { name: 'Search topics' });
+    await user.click(box);
+    expect(screen.getByText("Search isn't part of the crash course")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Full calendar' })).toHaveAttribute('href', '/cbse-crash-course/plan');
+
+    await user.click(screen.getByRole('button', { name: 'Dismiss search results' }));
+    expect(screen.queryByText("Search isn't part of the crash course")).not.toBeInTheDocument();
+
+    await user.type(box, 'physical properties{Enter}');
+    expect(screen.getByText("Search isn't part of the crash course")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(called).not.toHaveBeenCalled();
   });
 });

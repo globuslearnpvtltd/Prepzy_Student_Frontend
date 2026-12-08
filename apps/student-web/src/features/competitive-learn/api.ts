@@ -35,7 +35,8 @@ export interface ProgressCounts {
 
 /** Chapter completion = (videos + notes + tests + PYQs done) / (same, available), as the previous app showed it. */
 export function chapterProgress(row: ProgressCounts): { status: ChapterStatus; percent: number } {
-  const done = num(row.completed_videos) + num(row.completed_notes) + num(row.completed_tests) + num(row.completed_pyqs);
+  const done =
+    num(row.completed_videos) + num(row.completed_notes) + num(row.completed_tests) + num(row.completed_pyqs);
   const total = num(row.total_videos) + num(row.total_notes) + num(row.total_tests) + num(row.total_pyqs);
   if (total === 0 || done === 0) return { status: 'not_started', percent: 0 };
   if (done >= total) return { status: 'completed', percent: 100 };
@@ -93,7 +94,9 @@ export function toNotesChapters(body: { data?: unknown; summary?: Record<string,
   return {
     chapters,
     total: body.summary ? num(body.summary.total_chapters) : chapters.length,
-    completed: body.summary ? num(body.summary.completed_chapters) : chapters.filter((c) => c.status === 'completed').length,
+    completed: body.summary
+      ? num(body.summary.completed_chapters)
+      : chapters.filter((c) => c.status === 'completed').length,
   };
 }
 
@@ -113,7 +116,10 @@ export interface CourseOverview {
   done: { videos: number; notes: number; tests: number; pyqs: number };
 }
 
-export function toCourseOverview(body: { data?: unknown; summary?: Record<string, { completed?: unknown } | undefined> | null }): CourseOverview {
+export function toCourseOverview(body: {
+  data?: unknown;
+  summary?: Record<string, { completed?: unknown } | undefined> | null;
+}): CourseOverview {
   const rows = Array.isArray(body.data) ? (body.data as (Record<string, unknown> & ProgressCounts)[]) : [];
   const chapters = [...rows]
     .sort((a, b) => num(a.orders) - num(b.orders))
@@ -194,14 +200,18 @@ export function toVideoParts(raw: unknown, fallbackTitle: string | null = null):
     try {
       links = JSON.parse(value);
     } catch {
-      return /^https?:\/\//.test(value) ? [{ label: 'Part 1', sources: [{ language: 'default', title: fallbackTitle ?? '', url: value }] }] : [];
+      return /^https?:\/\//.test(value)
+        ? [{ label: 'Part 1', sources: [{ language: 'default', title: fallbackTitle ?? '', url: value }] }]
+        : [];
     }
   }
   if (!links || typeof links !== 'object' || Array.isArray(links)) return [];
   const parts = new Map<string, VideoSource[]>();
   for (const [language, byPart] of Object.entries(links as Record<string, unknown>)) {
     if (!byPart || typeof byPart !== 'object') continue;
-    for (const [label, video] of Object.entries(byPart as Record<string, { title?: unknown; video_link?: unknown } | null>)) {
+    for (const [label, video] of Object.entries(
+      byPart as Record<string, { title?: unknown; video_link?: unknown } | null>,
+    )) {
       const url = text(video?.video_link);
       if (!url) continue;
       const sources = parts.get(label) ?? [];
@@ -230,6 +240,8 @@ export function youTubeId(url: string): string | null {
 /* ---------------------------------- Notes ---------------------------------- */
 
 export interface StudyNotes {
+  /** summary_video_notes.id: the PDF download (GET /api/v4/notes/:noteId/pdf). */
+  noteId: string | null;
   courseName: string | null;
   moduleName: string | null;
   order: number | null;
@@ -242,6 +254,7 @@ export function toStudyNotes(data: unknown): StudyNotes | null {
   if (!data || typeof data !== 'object') return null;
   const row = data as Record<string, unknown>;
   return {
+    noteId: row.note_id === undefined || row.note_id === null ? null : String(row.note_id),
     courseName: text(row.course_name),
     moduleName: text(row.module_name),
     order: row.module_order === undefined || row.module_order === null ? null : num(row.module_order),
@@ -283,7 +296,9 @@ export function bestAttempt(attempts: PastAttempt[]): PastAttempt | null {
 
 export const learnApi = {
   async notesSubjects(exam: ExamRef, classId: number): Promise<NotesSubject[]> {
-    const body = assertOk(await apiClient.get<Envelope<{ subjects?: unknown }>>(`${learnApiBase(exam)}/classes/${classId}/notes/subjects`));
+    const body = assertOk(
+      await apiClient.get<Envelope<{ subjects?: unknown }>>(`${learnApiBase(exam)}/classes/${classId}/notes/subjects`),
+    );
     return toNotesSubjects(body.data?.subjects);
   },
 
@@ -309,7 +324,9 @@ export const learnApi = {
   /** Null when the chapter doesn't exist (404). */
   async chapter(exam: ExamRef, moduleId: string): Promise<ChapterInfo | null> {
     try {
-      const body = assertOk(await apiClient.get<Envelope<{ chapter?: unknown }>>(`${learnApiBase(exam)}/chapters/${moduleId}`));
+      const body = assertOk(
+        await apiClient.get<Envelope<{ chapter?: unknown }>>(`${learnApiBase(exam)}/chapters/${moduleId}`),
+      );
       return toChapterInfo(body.data?.chapter ? [body.data.chapter] : []);
     } catch (error) {
       if (isApiError(error) && error.status === 404) return null;
@@ -318,7 +335,9 @@ export const learnApi = {
   },
 
   async summaryVideo(exam: ExamRef, moduleId: string): Promise<SummaryVideo | null> {
-    const body = assertOk(await apiClient.get<Envelope<{ video?: unknown }>>(`${learnApiBase(exam)}/chapters/${moduleId}/summary-video`));
+    const body = assertOk(
+      await apiClient.get<Envelope<{ video?: unknown }>>(`${learnApiBase(exam)}/chapters/${moduleId}/summary-video`),
+    );
     return toSummaryVideo(body.data?.video);
   },
 
@@ -335,7 +354,9 @@ export const learnApi = {
 
   /** Marks the chapter's video or notes done (the backend also updates course progress); returns its message. */
   async markComplete(exam: ExamRef, kind: 'video' | 'notes', moduleId: string): Promise<string | null> {
-    const body = assertOk(await apiClient.post<Envelope<unknown>>(`${learnApiBase(exam)}/chapters/${moduleId}/${kind}/complete`));
+    const body = assertOk(
+      await apiClient.post<Envelope<unknown>>(`${learnApiBase(exam)}/chapters/${moduleId}/${kind}/complete`),
+    );
     return text(body.message);
   },
 
@@ -343,7 +364,9 @@ export const learnApi = {
   async practiceAssessment(exam: ExamRef, moduleId: string): Promise<string | null> {
     try {
       const body = assertOk(
-        await apiClient.get<Envelope<{ assessment_id?: unknown } | null>>(`${learnApiBase(exam)}/chapters/${moduleId}/practice`),
+        await apiClient.get<Envelope<{ assessment_id?: unknown } | null>>(
+          `${learnApiBase(exam)}/chapters/${moduleId}/practice`,
+        ),
       );
       const id = body.data?.assessment_id;
       return id === undefined || id === null ? null : String(id);
@@ -354,14 +377,17 @@ export const learnApi = {
   },
 
   async practiceAttempts(exam: ExamRef, assessmentId: string): Promise<PastAttempt[]> {
-    const body = assertOk(await apiClient.get<Envelope<{ attempts?: unknown }>>(`${learnApiBase(exam)}/practice/${assessmentId}/attempts`));
+    const body = assertOk(
+      await apiClient.get<Envelope<{ attempts?: unknown }>>(`${learnApiBase(exam)}/practice/${assessmentId}/attempts`),
+    );
     return toAttempts(body.data?.attempts);
   },
 
   /** Chapter-PYQ attempts are shared with board exams (one table, keyed by chapter). */
   async chapterPyqAttempts(moduleId: string): Promise<PastAttempt[]> {
-    const body = assertOk(await apiClient.get<Envelope<{ attempts?: unknown }>>(`${LEARN_API}/modules/${moduleId}/pyq-attempts`));
+    const body = assertOk(
+      await apiClient.get<Envelope<{ attempts?: unknown }>>(`${LEARN_API}/modules/${moduleId}/pyq-attempts`),
+    );
     return toAttempts(body.data?.attempts);
   },
 };
-

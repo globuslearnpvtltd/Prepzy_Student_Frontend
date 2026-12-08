@@ -4,7 +4,8 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
-import { notesApi, pdfDownloadUrl, toChapterNotes, toTopics, toVideoUrl } from './api';
+import { notesApi, toChapterNotes, toTopics, toVideoUrl } from './api';
+import { notesPdfFileName } from './pdf-download';
 import { prepareNotes } from './document';
 import { NotesScreen, NotesViewScreen, SummaryVideoScreen } from './ui';
 import { testExam } from '@/test/exams';
@@ -13,7 +14,19 @@ const cbse = testExam('cbse');
 const ok = (data: unknown) => HttpResponse.json({ success: true, data });
 
 const plan = http.get(`${API}/api/v4/student/plans/active`, () =>
-  ok({ plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 10', stream_name: '', duration_months: 12, expiry_date: '2099-03-31', status: 'active' }] }),
+  ok({
+    plans: [
+      {
+        plan_id: 1,
+        class_id: 12,
+        class_name: 'CLASS 10',
+        stream_name: '',
+        duration_months: 12,
+        expiry_date: '2099-03-31',
+        status: 'active',
+      },
+    ],
+  }),
 );
 
 const note = (extra: Record<string, unknown> = {}) => ({
@@ -23,7 +36,8 @@ const note = (extra: Record<string, unknown> = {}) => ({
   module_order: 1,
   course_name: 'Science Part 1',
   description: 'Mirrors and lenses',
-  notes_text: '<html><head><style>p{}</style></head><body><h2 id="t1">Reflection</h2><p>Angle in equals angle out.</p></body></html>',
+  notes_text:
+    '<html><head><style>p{}</style></head><body><h2 id="t1">Reflection</h2><p>Angle in equals angle out.</p></body></html>',
   notes_pdf: 'https://cdn.test/light.pdf',
   notes_index_ref: '[{"anchor_id":"t1","topic":"Reflection"}]',
   student_note_active: 1,
@@ -40,17 +54,27 @@ describe('notes api', () => {
   it('normalises notes, topics and video links', async () => {
     expect(toTopics('bad')).toEqual([]);
     expect(toTopics([{ anchor_id: 'a', topic: 'A' }, { topic: 'no anchor' }])).toEqual([{ anchorId: 'a', topic: 'A' }]);
-    expect(toChapterNotes(note({ student_note_active: 0, notes_pdf: 'null' }))).toMatchObject({ notesReady: false, pdf: null, topics: [{ anchorId: 't1' }], courseImage: null });
-    expect(toChapterNotes(note({ course_image: 'https://cdn.test/book.webp' })).courseImage).toBe('https://cdn.test/book.webp');
+    expect(toChapterNotes(note({ student_note_active: 0, notes_pdf: 'null' }))).toMatchObject({
+      notesReady: false,
+      pdf: null,
+      topics: [{ anchorId: 't1' }],
+      courseImage: null,
+    });
+    expect(toChapterNotes(note({ course_image: 'https://cdn.test/book.webp' })).courseImage).toBe(
+      'https://cdn.test/book.webp',
+    );
     expect(toVideoUrl('[{"language":"english","link":"https://v.test/a.mp4"}]')).toBe('https://v.test/a.mp4');
     expect(toVideoUrl('https://v.test/b.mp4')).toBe('https://v.test/b.mp4');
     expect(toVideoUrl([])).toBeNull();
-    expect(pdfDownloadUrl('https://cdn.test/a.pdf')).toBe('https://cdn.test/a.pdf?fl_attachment=true');
-    expect(pdfDownloadUrl('https://cdn.test/a.pdf?v=1')).toBe('https://cdn.test/a.pdf?v=1&fl_attachment=true');
+    expect(notesPdfFileName('Maths', 'Ratio / Proportion?')).toBe('Maths - Ratio   Proportion .pdf');
+    expect(notesPdfFileName(null, undefined)).toBe('Chapter notes.pdf');
 
     server.use(
       http.get(`${API}/api/v4/notes/summary-video/40`, () =>
-        HttpResponse.json({ success: true, data: { note_id: 40, module_name: 'Light', video_link: 'https://v.test/s.mp4', narrations: ['One', ''] } }),
+        HttpResponse.json({
+          success: true,
+          data: { note_id: 40, module_name: 'Light', video_link: 'https://v.test/s.mp4', narrations: ['One', ''] },
+        }),
       ),
     );
     expect(await notesApi.summaryVideo('40')).toMatchObject({ videoUrl: 'https://v.test/s.mp4', narrations: ['One'] });
@@ -62,18 +86,35 @@ describe('Notes page', () => {
     server.use(
       plan,
       http.get(`${API}/api/v4/dashboard/board/1/classes/12/subjects`, () =>
-        ok({ subjects: [{ subject_id: 1, subject_name: 'Science' }, { subject_id: 2, subject_name: 'Maths' }] }),
+        ok({
+          subjects: [
+            { subject_id: 1, subject_name: 'Science' },
+            { subject_id: 2, subject_name: 'Maths' },
+          ],
+        }),
       ),
-      http.get(`${API}/api/v4/learn/board/1/classes/12/subjects/1/courses`, () => ok({ courses: [{ course_id: 5, title: 'Science Part 1', module_count: 13 }] })),
-      http.get(`${API}/api/v4/learn/board/1/classes/12/subjects/2/courses`, () => ok({ courses: [{ course_id: 6, title: 'Maths Book', module_count: 15 }] })),
+      http.get(`${API}/api/v4/learn/board/1/classes/12/subjects/1/courses`, () =>
+        ok({ courses: [{ course_id: 5, title: 'Science Part 1', module_count: 13 }] }),
+      ),
+      http.get(`${API}/api/v4/learn/board/1/classes/12/subjects/2/courses`, () =>
+        ok({ courses: [{ course_id: 6, title: 'Maths Book', module_count: 15 }] }),
+      ),
     );
     renderWithProviders(<NotesScreen aside={<p>Aside</p>} />, { exam: cbse });
     expect(screen.getByRole('heading', { name: 'Notes', level: 1 })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'View Notes: Science Part 1' })).toHaveAttribute('href', '/cbse/notes/5');
+    expect(await screen.findByRole('link', { name: 'View Notes: Science Part 1' })).toHaveAttribute(
+      'href',
+      '/cbse/notes/5',
+    );
     expect(screen.getByText('13 Chapters')).toBeInTheDocument();
 
-    await userEvent.click(within(screen.getByRole('group', { name: 'Subjects' })).getByRole('button', { name: 'Maths' }));
-    expect(await screen.findByRole('link', { name: 'View Notes: Maths Book' })).toHaveAttribute('href', '/cbse/notes/6');
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Subjects' })).getByRole('button', { name: 'Maths' }),
+    );
+    expect(await screen.findByRole('link', { name: 'View Notes: Maths Book' })).toHaveAttribute(
+      'href',
+      '/cbse/notes/6',
+    );
 
     // Mobile subject picker
     await userEvent.click(screen.getByRole('button', { name: /Maths/, expanded: false }));
@@ -83,7 +124,10 @@ describe('Notes page', () => {
   });
 
   it('shows an error when subjects fail', async () => {
-    server.use(plan, http.get(`${API}/api/v4/dashboard/board/1/classes/12/subjects`, () => HttpResponse.json({}, { status: 500 })));
+    server.use(
+      plan,
+      http.get(`${API}/api/v4/dashboard/board/1/classes/12/subjects`, () => HttpResponse.json({}, { status: 500 })),
+    );
     renderWithProviders(<NotesScreen />, { exam: cbse });
     expect(await screen.findByText('Failed To Load Notes')).toBeInTheDocument();
   });
@@ -97,9 +141,17 @@ const twoChapters = () =>
           notes_text:
             '<div class="content-card"><h2 id="t1">Reflection</h2><p>Angle in equals angle out.</p><h3>Mirrors</h3><p>Plane and curved.</p></div>' +
             '<div class="content-card"><h2>Refraction</h2><p>Light bends.</p><table><tr><th>Medium</th><th>n</th></tr><tr><td>Glass</td><td>1.5</td></tr></table></div>',
-          notes_index_ref: '[{"anchor_id":"t1","topic":"Reflection"},{"anchor_id":"t2","topic":"Refraction"},{"anchor_id":"t9","topic":"Not in the notes"}]',
+          notes_index_ref:
+            '[{"anchor_id":"t1","topic":"Reflection"},{"anchor_id":"t2","topic":"Refraction"},{"anchor_id":"t9","topic":"Not in the notes"}]',
         }),
-        note({ note_id: 41, module_id: 3, module_name: 'Electricity', module_order: 2, student_video_active: 0, notes_pdf: null }),
+        note({
+          note_id: 41,
+          module_id: 3,
+          module_name: 'Electricity',
+          module_order: 2,
+          student_video_active: 0,
+          notes_pdf: null,
+        }),
       ],
     }),
   );
@@ -138,7 +190,11 @@ describe('Notes view', () => {
     expect(await screen.findByRole('heading', { name: 'Light', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Light Summary Video/ })).toHaveAttribute('href', '/cbse/notes/video/40');
 
-    await userEvent.click(within(screen.getByRole('complementary', { name: 'Chapters' })).getByRole('button', { name: /Chapter 2\s*Electricity/ }));
+    await userEvent.click(
+      within(screen.getByRole('complementary', { name: 'Chapters' })).getByRole('button', {
+        name: /Chapter 2\s*Electricity/,
+      }),
+    );
     expect(await screen.findByRole('heading', { name: 'Electricity', level: 1 })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Switch chapter' }));
@@ -162,7 +218,11 @@ describe('Notes view', () => {
 
     // Anchors: t1 is in the HTML; "Refraction" is found by its heading and given an id; t9 points nowhere and is left out.
     const index = screen.getByRole('navigation', { name: 'Chapter contents' });
-    expect(within(index).getAllByRole('button').map((b) => b.textContent)).toEqual(['Reflection', 'Refraction']);
+    expect(
+      within(index)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Reflection', 'Refraction']);
     expect(within(index).getByRole('button', { name: 'Reflection' })).toHaveAttribute('aria-current', 'true');
     expect(container.querySelector('#t1')).toHaveTextContent('Reflection');
     expect(container.querySelector('#notes-t2')).toHaveTextContent('Refraction');
@@ -173,11 +233,15 @@ describe('Notes view', () => {
     tops.t1 = -400;
     tops['notes-t2'] = 80;
     fireEvent.scroll(window);
-    await waitFor(() => expect(within(index).getByRole('button', { name: 'Refraction' })).toHaveAttribute('aria-current', 'true'));
+    await waitFor(() =>
+      expect(within(index).getByRole('button', { name: 'Refraction' })).toHaveAttribute('aria-current', 'true'),
+    );
     tops.t1 = 300;
     tops['notes-t2'] = 900;
     fireEvent.scroll(window);
-    await waitFor(() => expect(within(index).getByRole('button', { name: 'Reflection' })).toHaveAttribute('aria-current', 'true'));
+    await waitFor(() =>
+      expect(within(index).getByRole('button', { name: 'Reflection' })).toHaveAttribute('aria-current', 'true'),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: /Contents/ }));
     const sheet = screen.getByRole('dialog', { name: 'Chapter contents' });
@@ -200,13 +264,14 @@ describe('Notes view', () => {
     rect.mockRestore();
   });
 
-  it('downloads the PDF as a file, and offers a retry when that fails', async () => {
+  it('downloads the PDF as a file through the backend, and offers a retry when that fails', async () => {
     let fail = true;
     server.use(
       twoChapters(),
-      http.get('https://cdn.test/light.pdf', ({ request }) => {
-        expect(new URL(request.url).searchParams.get('fl_attachment')).toBe('true');
-        return fail ? new HttpResponse(null, { status: 503 }) : new HttpResponse(new Blob(['%PDF']), { headers: { 'Content-Type': 'application/pdf' } });
+      http.get(`${API}/api/v4/notes/40/pdf`, () => {
+        return fail
+          ? new HttpResponse(null, { status: 503 })
+          : new HttpResponse(new Blob(['%PDF']), { headers: { 'Content-Type': 'application/pdf' } });
       }),
     );
     const createObjectURL = vi.fn(() => 'blob:notes');
@@ -257,8 +322,21 @@ describe('Notes view', () => {
   });
 
   it('shows the summary video with the book cover, above "On this page" on wide screens', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
-    server.use(http.get(`${API}/api/v4/notes/courses/5`, () => ok({ notes: [note({ course_image: 'https://cdn.test/science.webp', video_thumbnail: 'https://cdn.test/thumb.png' })] })));
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    server.use(
+      http.get(`${API}/api/v4/notes/courses/5`, () =>
+        ok({
+          notes: [
+            note({ course_image: 'https://cdn.test/science.webp', video_thumbnail: 'https://cdn.test/thumb.png' }),
+          ],
+        }),
+      ),
+    );
     try {
       renderWithProviders(<NotesViewScreen courseId="5" />, { exam: cbse });
       const card = await screen.findByRole('link', { name: /Light Summary Video/ });
@@ -275,7 +353,8 @@ describe('Notes view', () => {
 
 describe('prepareNotes', () => {
   it('falls back to the notes’ headings when the index is missing or points nowhere', () => {
-    const html = '<html><head><style>h2{}</style><script>alert(1)</script></head><body><h1>Light</h1><h2>1. Reflection</h2><p>a</p><h2>Reflection</h2><h2>Refraction</h2></body></html>';
+    const html =
+      '<html><head><style>h2{}</style><script>alert(1)</script></head><body><h1>Light</h1><h2>1. Reflection</h2><p>a</p><h2>Reflection</h2><h2>Refraction</h2></body></html>';
     const doc = prepareNotes(html, []);
     expect(doc.sections).toEqual([
       { id: 'notes-1-reflection', title: '1. Reflection' },
@@ -286,7 +365,9 @@ describe('prepareNotes', () => {
     expect(doc.html).toContain('id="notes-reflection"');
     expect(prepareNotes(html, [{ anchorId: 'x', topic: 'Nowhere' }]).sections).toHaveLength(3);
     // Numbered headings still match their index entry.
-    expect(prepareNotes(html, [{ anchorId: 'refl', topic: 'Reflection' }]).sections).toEqual([{ id: 'notes-refl', title: 'Reflection' }]);
+    expect(prepareNotes(html, [{ anchorId: 'refl', topic: 'Reflection' }]).sections).toEqual([
+      { id: 'notes-refl', title: 'Reflection' },
+    ]);
     expect(prepareNotes('<h1>Only</h1><h3>A</h3><h3>B</h3>', []).sections.map((s) => s.title)).toEqual(['A', 'B']);
     expect(prepareNotes('', [])).toEqual({ html: '', sections: [], css: '', fonts: [] });
   });
@@ -308,7 +389,17 @@ describe('Summary video', () => {
   it('plays the video with its transcript', async () => {
     server.use(
       http.get(`${API}/api/v4/notes/summary-video/40`, () =>
-        HttpResponse.json({ success: true, data: { note_id: 40, module_name: 'Light', module_order: 1, course_name: 'Science', video_link: 'https://v.test/s.mp4', narrations: ['Welcome to light.'] } }),
+        HttpResponse.json({
+          success: true,
+          data: {
+            note_id: 40,
+            module_name: 'Light',
+            module_order: 1,
+            course_name: 'Science',
+            video_link: 'https://v.test/s.mp4',
+            narrations: ['Welcome to light.'],
+          },
+        }),
       ),
     );
     renderWithProviders(<SummaryVideoScreen noteId="40" />, { exam: cbse });
@@ -318,11 +409,19 @@ describe('Summary video', () => {
   });
 
   it('handles a missing video and failures', async () => {
-    server.use(http.get(`${API}/api/v4/notes/summary-video/40`, () => HttpResponse.json({ success: true, data: { module_name: 'Light' } })));
+    server.use(
+      http.get(`${API}/api/v4/notes/summary-video/40`, () =>
+        HttpResponse.json({ success: true, data: { module_name: 'Light' } }),
+      ),
+    );
     renderWithProviders(<SummaryVideoScreen noteId="40" />, { exam: cbse });
     expect(await screen.findByText('No video available')).toBeInTheDocument();
 
-    server.use(http.get(`${API}/api/v4/notes/summary-video/41`, () => HttpResponse.json({ success: false, message: 'Notes not found' }, { status: 404 })));
+    server.use(
+      http.get(`${API}/api/v4/notes/summary-video/41`, () =>
+        HttpResponse.json({ success: false, message: 'Notes not found' }, { status: 404 }),
+      ),
+    );
     renderWithProviders(<SummaryVideoScreen noteId="41" />, { exam: cbse });
     await waitFor(() => expect(screen.getByText('Failed To Fetch Summary Video')).toBeInTheDocument());
   });

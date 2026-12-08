@@ -416,7 +416,10 @@ function OutsideDay({ date }: { date: string }) {
 const joinedKey = (examId: number, classId: number, joinedDay: number) =>
   `prepzy-crash-joined-${examId}-${classId}-${joinedDay}`;
 
-/** A late joiner's note (dashboard design 2026-12-01): what was picked for them; closed for good with ✕ (this browser). */
+/**
+ * A late joiner's note (dashboard design 2026-12-01): the days before joining wait in Catch up (all of them, every subject;
+ * user 2026-12-08); closed for good with ✕ (this browser).
+ */
 function JoinedBanner() {
   const { exam, today, classId } = useCrash();
   const { joinedDay, pickedBeforeJoin } = today.catchUp;
@@ -447,8 +450,9 @@ function JoinedBanner() {
         You joined on Day {joinedDay}
       </SerifTitle>
       <p className="text-crash-body m-0 text-[15px] leading-6">
-        We picked the {pickedBeforeJoin} past {pickedBeforeJoin === 1 ? 'session' : 'sessions'} worth the most marks.
-        They wait in Catch up. Do today first.
+        {pickedBeforeJoin === 1 ? 'The 1 session' : `The ${pickedBeforeJoin} sessions`} from{' '}
+        {joinedDay === 2 ? 'Day 1' : `Days 1 to ${joinedDay - 1}`} {pickedBeforeJoin === 1 ? 'waits' : 'wait'} in Catch
+        up. Do today first.
       </p>
       <Link
         href={routes.crashCatchUp(exam.slug)}
@@ -690,13 +694,13 @@ export function TomorrowCard({ withSessions = false }: { withSessions?: boolean 
 const joinAnd = (names: string[]) =>
   names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
-/** "You joined on Day 10. From Days 1 to 9 we picked the 6 sessions worth the most marks, plus 2 you missed this week." */
+/** "You joined on Day 10. The 27 sessions from Days 1 to 9 are waiting, plus 2 you missed since." */
 export function catchUpSentence(summary: TodayData['catchUp']): string {
   const parts: string[] = [];
   if (summary.joinedDay > 1 && summary.pickedBeforeJoin > 0) {
     const days = summary.joinedDay === 2 ? 'Day 1' : `Days 1 to ${summary.joinedDay - 1}`;
     parts.push(
-      `You joined on Day ${summary.joinedDay}. From ${days} we picked the ${summary.pickedBeforeJoin} ${summary.pickedBeforeJoin === 1 ? 'session' : 'sessions'} worth the most marks`,
+      `You joined on Day ${summary.joinedDay}. The ${summary.pickedBeforeJoin} ${summary.pickedBeforeJoin === 1 ? 'session from ' + days + ' is' : 'sessions from ' + days + ' are'} waiting`,
     );
     if (summary.missedSinceJoin > 0) parts.push(`plus ${summary.missedSinceJoin} you missed since`);
     return `${parts.join(', ')}.`;
@@ -780,8 +784,8 @@ export function MarksCard() {
   );
 }
 
-/** Recent tests; `seeAll` adds the link to every chapter test (the Stats page; the dashboard design has none). */
-export function RecentTestsCard({ seeAll = false }: { seeAll?: boolean }) {
+/** "Recent mock exams" on Today (the Stats page dropped its copy, user 2026-12-08). */
+function RecentTestsCard() {
   const { exam, today } = useCrash();
   return (
     <Card className="flex flex-col p-4 md:p-6" aria-labelledby="recent-tests-title">
@@ -815,14 +819,6 @@ export function RecentTestsCard({ seeAll = false }: { seeAll?: boolean }) {
             </li>
           ))}
         </ul>
-      )}
-      {seeAll && (
-        <Link
-          href={routes.crashChapterTests(exam.slug)}
-          className="text-brand mt-2 text-[16px] font-semibold underline underline-offset-2"
-        >
-          See all chapter tests
-        </Link>
       )}
     </Card>
   );

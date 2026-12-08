@@ -10,7 +10,10 @@ import { Crumbs, Failure } from './parts';
 /** /[exam]/notes/video/[noteId]: a chapter's summary video with its narration as the transcript. */
 export function SummaryVideoScreen({ noteId }: { noteId: string }) {
   const exam = useExam();
-  const query = useQuery({ queryKey: ['notes', 'summary-video', noteId], queryFn: () => notesApi.summaryVideo(noteId) });
+  const query = useQuery({
+    queryKey: ['notes', 'summary-video', noteId],
+    queryFn: () => notesApi.summaryVideo(noteId),
+  });
   const video = query.data;
   if (query.isError) {
     return (
@@ -58,10 +61,16 @@ export function SummaryVideoScreen({ noteId }: { noteId: string }) {
             ) : (
               <>
                 <p className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase md:text-[12px]">
-                  {[video?.courseName, video?.moduleOrder ? `Chapter ${video.moduleOrder}` : null, 'Summary video'].filter(Boolean).join(' · ')}
+                  {[video?.courseName, video?.moduleOrder ? `Chapter ${video.moduleOrder}` : null, 'Summary video']
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
-                <h1 className="text-brand text-[18px] leading-6 font-bold md:text-[28px] md:leading-9">{video?.moduleName}</h1>
-                {video?.description && <p className="text-[13px] leading-5 text-neutral-600 md:text-[14px]">{video.description}</p>}
+                <h1 className="text-brand text-[18px] leading-6 font-bold md:text-[28px] md:leading-9">
+                  {video?.moduleName}
+                </h1>
+                {video?.description && (
+                  <p className="text-[13px] leading-5 text-neutral-600 md:text-[14px]">{video.description}</p>
+                )}
               </>
             )}
           </div>
@@ -70,11 +79,16 @@ export function SummaryVideoScreen({ noteId }: { noteId: string }) {
           aria-labelledby="transcript-title"
           className="bg-surface border-learn-line flex flex-col overflow-hidden rounded-2xl border lg:sticky lg:top-[100px] lg:max-h-[calc(100dvh-124px)]"
         >
-          <h2 id="transcript-title" className="border-learn-line border-b px-5 py-4 text-[16px] leading-6 font-semibold text-neutral-900 md:text-[18px]">
+          <h2
+            id="transcript-title"
+            className="border-learn-line border-b px-5 py-4 text-[16px] leading-6 font-semibold text-neutral-900 md:text-[18px]"
+          >
             Transcript
           </h2>
           {narrations.length === 0 ? (
-            <p className="text-neutral-550 px-5 py-6 text-[14px]">{query.isPending ? 'Loading transcript…' : 'No transcript for this video.'}</p>
+            <p className="text-neutral-550 px-5 py-6 text-[14px]">
+              {query.isPending ? 'Loading transcript…' : 'No transcript for this video.'}
+            </p>
           ) : (
             <ol className="divide-learn-line max-h-[420px] divide-y overflow-y-auto overscroll-contain lg:max-h-none">
               {narrations.map((narration, index) => (

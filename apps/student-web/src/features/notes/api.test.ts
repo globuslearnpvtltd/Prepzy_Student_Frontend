@@ -23,23 +23,40 @@ describe('notesApi requests', () => {
   it('maps a course’s notes', async () => {
     server.use(
       http.get(`${API}/api/v4/notes/courses/5`, () =>
-        HttpResponse.json({ success: true, data: { notes: [{ note_id: 1, module_id: 2, module_name: 'Light', notes_index_ref: [] }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { notes: [{ note_id: 1, module_id: 2, module_name: 'Light', notes_index_ref: [] }] },
+        }),
       ),
       http.get(`${API}/api/v4/notes/courses/6`, () => HttpResponse.json({ success: true, data: {} })),
     );
-    expect(await notesApi.courseNotes('5')).toEqual([expect.objectContaining({ noteId: '1', moduleId: '2', moduleName: 'Light', topics: [] })]);
+    expect(await notesApi.courseNotes('5')).toEqual([
+      expect.objectContaining({ noteId: '1', moduleId: '2', moduleName: 'Light', topics: [] }),
+    ]);
     expect(await notesApi.courseNotes('6')).toEqual([]);
   });
 
   it('falls back to the requested note id and parses JSON narrations', async () => {
     server.use(
       http.get(`${API}/api/v4/notes/summary-video/9`, () =>
-        HttpResponse.json({ success: true, data: { narrations: '["One"," ",2]', video_link: '[{"language":"hi","link":"https://v.test/h.mp4"}]' } }),
+        HttpResponse.json({
+          success: true,
+          data: { narrations: '["One"," ",2]', video_link: '[{"language":"hi","link":"https://v.test/h.mp4"}]' },
+        }),
       ),
       http.get(`${API}/api/v4/notes/summary-video/10`, () => HttpResponse.json({ success: true })),
     );
-    expect(await notesApi.summaryVideo('9')).toMatchObject({ noteId: '9', narrations: ['One'], videoUrl: 'https://v.test/h.mp4' });
-    expect(await notesApi.summaryVideo('10')).toMatchObject({ noteId: '10', narrations: [], videoUrl: null, moduleName: '' });
+    expect(await notesApi.summaryVideo('9')).toMatchObject({
+      noteId: '9',
+      narrations: ['One'],
+      videoUrl: 'https://v.test/h.mp4',
+    });
+    expect(await notesApi.summaryVideo('10')).toMatchObject({
+      noteId: '10',
+      narrations: [],
+      videoUrl: null,
+      moduleName: '',
+    });
   });
 });
 

@@ -342,31 +342,6 @@ export function CrashSidebar({ collapsed, onToggle }: { collapsed: boolean; onTo
   );
 }
 
-/** Seven bars M–S: done days filled, today outlined. */
-export function StreakBars({ streak }: { streak: TodayData['streak'] }) {
-  return (
-    <ol aria-label="This week" className="m-0 mt-3 grid list-none grid-cols-7 gap-1.5 p-0">
-      {streak.week.map((day) => (
-        <li
-          key={day.date}
-          className="flex flex-col items-center gap-2"
-          aria-label={`${day.weekday}: ${day.done ? 'done' : 'not done'}${day.isToday ? ', today' : ''}`}
-        >
-          <span
-            className={cx(
-              'h-1.5 w-full rounded-full',
-              day.done ? 'bg-brand' : day.isToday ? 'border-brand bg-surface border-[1.5px]' : 'bg-crash-track',
-            )}
-          />
-          <span className={cx('text-[12px]', day.isToday ? 'text-crash-ink font-semibold' : 'text-crash-muted')}>
-            {day.weekday}
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 /** "Basic plan · Free · Upgrade to Topper ›" or "Topper plan · Valid till 30 Apr 2027". */
 function CrownBadge() {
   return (

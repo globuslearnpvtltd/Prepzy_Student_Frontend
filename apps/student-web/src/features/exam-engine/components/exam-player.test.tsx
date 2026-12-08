@@ -85,7 +85,7 @@ describe('ExamPlayer', () => {
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Submit test' })[0]!);
     const dialog = await screen.findByRole('dialog', { name: 'Submit your test?' });
-    expect(dialog).toHaveTextContent('1 are still unanswered');
+    expect(dialog).toHaveTextContent('1 question has no answer');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
 
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/neet/tests/mock/result/77'), {

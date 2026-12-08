@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { notesApi, pdfDownloadUrl, prepareNotes } from '@/features/notes';
+import { notesApi, notesPdfFileName, prepareNotes, useNotesPdfDownload, type ChapterNotes } from '@/features/notes';
 import { NotesContent } from '@/features/notes/ui';
 import { userMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/ui/toast';
@@ -92,11 +92,7 @@ export function NotesItem({ session, item }: ItemProps) {
             <NotesContent doc={doc} />
           </Card>
           <div className="flex flex-wrap items-center gap-3">
-            {chapter.pdf && (
-              <a href={pdfDownloadUrl(chapter.pdf)} className={buttonClass('outline', 'lg')} download>
-                Download PDF
-              </a>
-            )}
+            {chapter.pdf && <DownloadPdf key={chapter.noteId} chapter={chapter} />}
             {done ? (
               <span className="text-crash-done flex items-center gap-2 text-[16px] font-semibold">
                 <DoneTick />
@@ -117,5 +113,24 @@ export function NotesItem({ session, item }: ItemProps) {
       )}
       <PrevNextCards session={session} item={item} />
     </ItemFrame>
+  );
+}
+
+/** Saves the chapter's notes PDF as a file (through the backend, which sends it as an attachment). */
+function DownloadPdf({ chapter }: { chapter: ChapterNotes }) {
+  const { state, download } = useNotesPdfDownload(
+    chapter.noteId,
+    notesPdfFileName(chapter.courseName, chapter.moduleName),
+  );
+  return (
+    <button
+      type="button"
+      onClick={download}
+      disabled={state === 'busy'}
+      aria-live="polite"
+      className={buttonClass('outline', 'lg')}
+    >
+      {state === 'busy' ? 'Downloading…' : state === 'failed' ? 'Could not download · try again' : 'Download PDF'}
+    </button>
   );
 }

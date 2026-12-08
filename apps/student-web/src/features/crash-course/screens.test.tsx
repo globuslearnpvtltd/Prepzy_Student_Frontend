@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BASE,
   CRASH_EXAM,
@@ -30,6 +30,7 @@ import { SessionScreen } from './components/session-screen';
 import { CrashBottomBar, CrashGate, CrashSidebar, hasOwnBottomBar } from './components/shell';
 import { catchUpSentence, TodayScreen } from './components/today-screen';
 import { countsLine } from './components/questions-item';
+import { BackLink } from './components/kit';
 
 const noGoals = [
   http.get(`${API}/api/v4/student/exams/purchased`, () =>
@@ -66,9 +67,7 @@ describe('Today', () => {
     expect(screen.getByRole('button', { name: /Day 16, Wed 16 Dec: 1 of 2 sessions done/ })).toBeInTheDocument();
     // side cards
     expect(screen.getByRole('heading', { name: 'You joined on Day 10' })).toBeInTheDocument();
-    expect(
-      screen.getByText(/We picked the 6 past sessions worth the most marks\. They wait in Catch up\. Do today first\./),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/The 6 sessions from Days 1 to 9 wait in Catch up\. Do today first\./)).toBeInTheDocument();
     expect(screen.getByText('Catch up and previous year exams are on Topper.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Recent mock exams' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'See all chapter tests' })).not.toBeInTheDocument();
@@ -153,7 +152,10 @@ describe('Today', () => {
     expect(screen.queryByText(/No daily limits/)).not.toBeInTheDocument();
   });
 
-  it('writes the catch-up sentence for students who joined on Day 1', () => {
+  it('writes the catch-up sentence', () => {
+    expect(catchUpSentence({ count: 8, joinedDay: 10, pickedBeforeJoin: 6, missedSinceJoin: 2, top: [] })).toBe(
+      'You joined on Day 10. The 6 sessions from Days 1 to 9 are waiting, plus 2 you missed since.',
+    );
     expect(catchUpSentence({ count: 1, joinedDay: 1, pickedBeforeJoin: 0, missedSinceJoin: 1, top: [] })).toBe(
       '1 session from past days is waiting. Past days stay open.',
     );
@@ -785,10 +787,20 @@ describe('Tasks', () => {
       'href',
       '/cbse-crash-course/chapter/44',
     );
-    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
-      'href',
-      'https://cdn.test/n.pdf?fl_attachment=true',
+    // Download PDF saves the file (through the backend), it doesn't open the PDF.
+    server.use(
+      http.get(
+        `${API}/api/v4/notes/1/pdf`,
+        () => new HttpResponse(new Blob(['%PDF']), { headers: { 'Content-Type': 'application/pdf' } }),
+      ),
     );
+    URL.createObjectURL = vi.fn(() => 'blob:notes');
+    URL.revokeObjectURL = vi.fn();
+    const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect((save.mock.contexts[0] as HTMLAnchorElement).download).toBe('Carbon.pdf');
+    save.mockRestore();
     expect(screen.getByRole('combobox', { name: 'On this page' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Done reading' }));
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/cbse-crash-course/sessions/202/done'));
@@ -1298,6 +1310,8 @@ describe('Done screens and lists', () => {
     renderCrash(<ProgressScreen />);
     expect(screen.getByRole('heading', { name: 'Your progress' })).toBeInTheDocument();
     expect(screen.getByText('8 sessions to catch up')).toBeInTheDocument();
+    expect(screen.queryByText(/Weekly streak|of 7 days|in a row/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recent mock exams' })).not.toBeInTheDocument();
   });
 });
 
@@ -1510,6 +1524,29 @@ describe('Basic limit sheet', () => {
     );
     await userEvent.click(within(sheet).getByRole('button', { name: 'Do it tomorrow' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('Back buttons', () => {
+  it('go to the previous page when there is one, else to their own page', async () => {
+    const nav = window as { navigation?: unknown };
+    nav.navigation = { canGoBack: true };
+    try {
+      const first = renderCrash(<BackLink href="/cbse-crash-course/chapter/5">Social Science</BackLink>);
+      await userEvent.click(screen.getByRole('link', { name: 'Social Science' }));
+      expect(navigation.back).toHaveBeenCalledTimes(1);
+      first.unmount();
+
+      nav.navigation = { canGoBack: false };
+      navigation.back.mockClear();
+      renderCrash(<BackLink href="/cbse-crash-course/chapter/5">Social Science</BackLink>);
+      const link = screen.getByRole('link', { name: 'Social Science' });
+      expect(link).toHaveAttribute('href', '/cbse-crash-course/chapter/5');
+      fireEvent.click(link);
+      expect(navigation.back).not.toHaveBeenCalled();
+    } finally {
+      delete nav.navigation;
+    }
   });
 });
 

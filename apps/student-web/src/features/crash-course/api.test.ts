@@ -287,6 +287,12 @@ describe('crash course words', () => {
     expect(videoNumber(items, 903)).toBe(3);
     expect(itemAction(items[2]!, items)).toBe('Play video 3');
     expect(itemAction(items[4]!, items)).toBe('Read the notes');
+    // A lone video has no number, and a summary video says so (it isn't counted among the lecture videos).
+    const summary = toItem(item({ item_id: 950, item_type: 'summary_video' }));
+    const notes = items[4]!;
+    expect(itemAction(summary, [summary, notes])).toBe('Play summary video');
+    expect(itemAction(items[0]!, [items[0]!, notes])).toBe('Play video');
+    expect(itemAction(items[1]!, [summary, ...items])).toBe('Play video 2');
     expect(testTarget(toItem(item({ item_type: 'chapter_test', content: { assessment_id: 12 } })))).toEqual({
       type: 'quiz',
       id: 12,

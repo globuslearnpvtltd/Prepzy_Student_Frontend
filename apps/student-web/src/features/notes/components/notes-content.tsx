@@ -10,7 +10,13 @@ import styles from './notes-html.module.css';
  * around notes_text) is shown with it, scoped to this box so it can't restyle the app; one without falls back to
  * `fallbackClassName` (the reader's token-based notes styles).
  */
-export function NotesContent({ doc, fallbackClassName = styles.notes }: { doc: NotesDocument; fallbackClassName?: string }) {
+export function NotesContent({
+  doc,
+  fallbackClassName = styles.notes,
+}: {
+  doc: NotesDocument;
+  fallbackClassName?: string;
+}) {
   const ownStyles = !!doc.css;
   return (
     <div {...{ [NOTES_SCOPE]: '' }} className="min-w-0">

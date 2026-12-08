@@ -144,18 +144,26 @@ export function testTarget(
   return null;
 }
 
-/** "Video 3" for the n-th video of a session (1-based among its videos). */
+/** "Video 3" for the n-th lecture video of a session (1-based among its lecture videos; a summary video isn't counted). */
 export function videoNumber(items: Pick<Item, 'itemId' | 'itemType'>[], itemId: number): number {
-  const videos = items.filter((item) => isVideoItem(item.itemType));
+  const videos = items.filter((item) => item.itemType === 'lecture_video');
   return videos.findIndex((item) => item.itemId === itemId) + 1;
 }
 
-/** The button's words for an item: "Play video 3", "Read the notes", "Start questions", "Start test". */
+/** "Video 2" when the session has several lecture videos, else just "Video" (a lone video has no number). */
+export function videoName(items: Pick<Item, 'itemId' | 'itemType'>[], itemId: number): string {
+  const many = items.filter((item) => item.itemType === 'lecture_video').length > 1;
+  const n = videoNumber(items, itemId);
+  return many && n > 0 ? `Video ${n}` : 'Video';
+}
+
+/** The button's words for an item: "Play summary video", "Play video 3" (several videos) / "Play video", "Read the notes", … */
 export function itemAction(
   item: Pick<Item, 'itemType' | 'itemId'>,
   items: Pick<Item, 'itemId' | 'itemType'>[],
 ): string {
-  if (isVideoItem(item.itemType)) return `Play video ${videoNumber(items, item.itemId) || ''}`.trim();
+  if (item.itemType === 'summary_video') return 'Play summary video';
+  if (item.itemType === 'lecture_video') return `Play ${videoName(items, item.itemId).toLowerCase()}`;
   if (isNotesItem(item.itemType)) return 'Read the notes';
   if (item.itemType === 'chapter_test') return 'Start test';
   if (item.itemType === 'mock_paper' || item.itemType === 'pyq_paper') return 'Start the paper';

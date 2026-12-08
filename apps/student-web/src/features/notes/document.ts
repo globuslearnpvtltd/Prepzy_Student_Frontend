@@ -53,7 +53,8 @@ const scopeRules = (rules: CSSRuleList): string =>
       const selectors = splitSelectors(rule.selectorText);
       // The document's page background belongs to the page; the reader draws the notes on its own card.
       if (selectors.every((selector) => PAGE_SELECTOR.exec(selector)?.[0] === selector)) {
-        for (const property of ['background', 'background-color', 'background-image']) rule.style.removeProperty(property);
+        for (const property of ['background', 'background-color', 'background-image'])
+          rule.style.removeProperty(property);
       }
       return `${selectors.map(scopeSelector).join(', ')} { ${rule.style.cssText} }`;
     }
@@ -148,7 +149,8 @@ export function prepareNotes(html: string, topics: readonly NoteTopic[]): NotesD
   };
 
   for (const topic of topics) {
-    const element = Array.from(body.querySelectorAll('[id]')).find((e) => e.id === topic.anchorId) ?? byTitle(topic.topic);
+    const element =
+      Array.from(body.querySelectorAll('[id]')).find((e) => e.id === topic.anchorId) ?? byTitle(topic.topic);
     if (element) add(element, topic.topic, topic.anchorId);
   }
 

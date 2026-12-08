@@ -55,5 +55,6 @@ export function toSubmitSummary(raw: Record<string, unknown> | null | undefined)
     correct: num(raw.correct_answers),
     incorrect: num(raw.incorrect_answers),
     partial: num(raw.partially_correct),
+    unattempted: num(raw.unattempted),
   };
 }

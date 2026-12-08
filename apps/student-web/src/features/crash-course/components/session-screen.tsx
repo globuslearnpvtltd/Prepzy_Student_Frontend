@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { routes } from '@/shared/config/routes';
 import { lockedDayOf, type Item, type ProgressOutcome, type SessionDetail } from '../api';
-import { itemAction, sessionDetail, sessionKicker, stepLabel, videoNumber } from '../format';
+import { itemAction, sessionDetail, sessionKicker, stepLabel, videoName } from '../format';
 import { useCrash, useSession } from '../hooks';
 import { ItemRow, TodayBar } from './chapter-screen';
 import { BackLink, buttonClass, Card, ErrorBlock, Eyebrow, LoadingBlock, SerifTitle } from './kit';
@@ -45,7 +45,7 @@ export function itemShortName(
     case 'summary_video':
       return 'Summary video';
     case 'lecture_video':
-      return `Video ${videoNumber(items, item.itemId)}`;
+      return videoName(items, item.itemId);
     case 'chapter_notes':
       return 'Summary notes';
     case 'notes_recap':

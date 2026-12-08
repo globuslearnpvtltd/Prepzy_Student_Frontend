@@ -8,10 +8,20 @@ import { routes } from '@/shared/config/routes';
 import type { SessionCard } from '../api';
 import { dayAndDate } from '../format';
 import { useCatchUp, useChapterTests, useCrash } from '../hooks';
-import { buttonClass, Card, Chip, ErrorBlock, Eyebrow, LoadingBlock, Padlock, SerifTitle, SubjectIcon } from './kit';
+import {
+  buttonClass,
+  Card,
+  Chip,
+  ErrorBlock,
+  Eyebrow,
+  LoadingBlock,
+  Padlock,
+  SerifTitle,
+  SubjectIcon,
+  useHistoryBack,
+} from './kit';
 import { continueHref, sessionOnDayHref } from './links';
-import { StreakBars } from './shell';
-import { MarksCard, PlanCard, PlanProgress, RecentTestsCard } from './today-screen';
+import { MarksCard, PlanCard, PlanProgress } from './today-screen';
 
 function PageHeader({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: string }) {
   return (
@@ -37,6 +47,7 @@ const PHONE_ROWS = 6;
 export function CatchUpScreen() {
   const { exam, today } = useCrash();
   const list = useCatchUp();
+  const back = useHistoryBack();
   const [showAll, setShowAll] = useState(false);
   if (list.isPending) return <LoadingBlock label="Loading catch up" />;
   if (list.isError) return <ErrorBlock error={list.error} onRetry={() => void list.refetch()} />;
@@ -111,6 +122,7 @@ export function CatchUpScreen() {
           </SerifTitle>
           <Link
             href={routes.dashboard(exam.slug)}
+            onClick={back}
             aria-label="Close"
             className="border-crash-line text-crash-ink flex size-11 shrink-0 items-center justify-center rounded-full border"
           >
@@ -299,7 +311,7 @@ export function ChapterTestsScreen() {
   );
 }
 
-/** Stats (the phone bar's last tab): marks, streak, sessions, tests, catch up, the plan. */
+/** Stats (the phone bar's last tab): marks, catch up, the plan. No weekly streak or recent mock exams (user, 2026-12-08). */
 export function ProgressScreen() {
   const { exam, today } = useCrash();
   return (
@@ -307,19 +319,6 @@ export function ProgressScreen() {
       <PageHeader eyebrow={`Day ${today.plan.dayNumber} of ${today.plan.totalDays}`} title="Your progress" />
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <MarksCard />
-        <Card className="flex flex-col gap-2 p-4 md:p-6" aria-label="Weekly streak">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-crash-ink m-0 text-[16px] font-medium">Weekly streak</h2>
-            <span className="text-crash-muted text-[14px]">{today.streak.daysThisWeek} of 7 days</span>
-          </div>
-          <StreakBars streak={today.streak} />
-          <p className="text-crash-muted m-0 mt-2 text-[15px]">
-            <span className="text-crash-ink font-semibold">{today.streak.daysInARow}</span>{' '}
-            {today.streak.daysInARow === 1 ? 'day' : 'days'} in a row ·{' '}
-            <span className="text-crash-ink font-semibold">{today.sessionsDoneTotal}</span> sessions done
-          </p>
-        </Card>
-        <RecentTestsCard seeAll />
         <div className="flex flex-col gap-5">
           {today.catchUp.count > 0 && (
             <Link

@@ -153,6 +153,36 @@ export function createApiClient(baseUrl: string) {
       return response.body;
     },
     /**
+     * GET that answers with a file (e.g. a notes PDF): the body as a Blob. Same headers, cookies and error handling as
+     * `get`; 2 minutes by default, since files are larger than JSON.
+     */
+    download: async (path: string, options: RequestOptions = {}): Promise<Blob> => {
+      const timeout = AbortSignal.timeout(options.timeout ?? 120_000);
+      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+      let response: Response;
+      try {
+        response = await fetch(buildUrl(baseUrl, path, options.params), {
+          method: 'GET',
+          headers: { ...siteHeaders },
+          credentials: 'include',
+          signal,
+        });
+      } catch (cause) {
+        const timedOut = cause instanceof DOMException && cause.name === 'TimeoutError';
+        throw new ApiError({
+          status: 0,
+          code: timedOut ? 'TIMEOUT' : 'NETWORK_ERROR',
+          message: timedOut ? 'The request took too long.' : 'Network error',
+        });
+      }
+      if (!response.ok) {
+        const error = toApiError(response.status, await readBody(response), response.headers.get('x-request-id'));
+        if (error.isUnauthorized) listeners.unauthorized.forEach((listener) => listener(error));
+        throw error;
+      }
+      return response.blob();
+    },
+    /**
      * Fire-and-forget request that survives the page closing (browsers cap the body at 64 KB).
      * Used to save exam progress on tab close; regular autosave covers anything larger.
      */

@@ -10,7 +10,17 @@ import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import type { CrashState, FullPlan, PlanDay, PlanDaySession, Subject } from '../api';
 import { dayAndDate, dayOfMonth, duration, longDate, mondayIndex, monthName, shortDate, stepLabel } from '../format';
 import { useCrash, useDay, usePlan } from '../hooks';
-import { Chip, Eyebrow, ErrorBlock, LoadingBlock, Padlock, SerifTitle, stateTone, SubjectIcon } from './kit';
+import {
+  Chip,
+  Eyebrow,
+  ErrorBlock,
+  LoadingBlock,
+  Padlock,
+  SerifTitle,
+  stateTone,
+  SubjectIcon,
+  useHistoryBack,
+} from './kit';
 import { sessionOnDayHref } from './links';
 import { PlanProgress } from './today-screen';
 
@@ -58,6 +68,7 @@ const shown = (day: PlanDay, subjectId: number | null): PlanDaySession[] =>
 export function FullPlanScreen() {
   const { exam, today } = useCrash();
   const plan = usePlan();
+  const back = useHistoryBack();
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const filters = useMemo(() => (plan.data ? subjectFilters(plan.data) : []), [plan.data]);
   const { plan: info } = today;
@@ -76,6 +87,7 @@ export function FullPlanScreen() {
             </SerifTitle>
             <Link
               href={routes.dashboard(exam.slug)}
+              onClick={back}
               aria-label="Close"
               className="border-crash-line text-crash-ink bg-surface flex size-12 shrink-0 items-center justify-center rounded-full border md:hidden"
             >
@@ -487,7 +499,11 @@ function DayPanel({ dayNumber, compact }: { dayNumber: number; compact: boolean 
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {detail.sessions.map((session) => (
             <li key={session.sessionId}>
-              <SessionLink href={sessionOnDayHref(exam, session)} locked={session.locked} className="flex items-start gap-3">
+              <SessionLink
+                href={sessionOnDayHref(exam, session)}
+                locked={session.locked}
+                className="flex items-start gap-3"
+              >
                 <SubjectIcon subject={session.subject} size="sm" tone="muted" />
                 <span className="text-crash-ink min-w-0 flex-1 text-[16px] leading-6">
                   {session.subject.name} · {stepLabel(session.step)}

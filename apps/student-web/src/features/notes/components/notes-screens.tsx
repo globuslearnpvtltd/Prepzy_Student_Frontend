@@ -16,7 +16,12 @@ function Cover({ src }: { src: string | null }) {
   const [failed, setFailed] = useState(false);
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={!src || failed ? COURSE_FALLBACK : src} alt="" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+    <img
+      src={!src || failed ? COURSE_FALLBACK : src}
+      alt=""
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover"
+    />
   );
 }
 
@@ -40,7 +45,11 @@ export function NotesScreen({ aside }: { aside?: ReactNode }) {
         <Failure title="Failed To Load Notes" error={error} />
       ) : (
         <>
-          <div role="group" aria-label="Subjects" className="border-brand-75 bg-surface hidden items-center gap-3 overflow-x-auto rounded-xl border-2 p-4 whitespace-nowrap md:flex">
+          <div
+            role="group"
+            aria-label="Subjects"
+            className="border-brand-75 bg-surface hidden items-center gap-3 overflow-x-auto rounded-xl border-2 p-4 whitespace-nowrap md:flex"
+          >
             {subjects.isPending && classId !== null
               ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-28 rounded-full" />)
               : (subjects.data ?? []).map((subject) => (
@@ -51,7 +60,9 @@ export function NotesScreen({ aside }: { aside?: ReactNode }) {
                     onClick={() => setPicked(subject.id)}
                     className={cx(
                       'rounded-full px-5 py-[11px] text-[14px] leading-[14px] font-semibold',
-                      subject.id === subjectId ? 'bg-brand text-on-brand' : 'border-brand-75 bg-surface border-2 text-neutral-500',
+                      subject.id === subjectId
+                        ? 'bg-brand text-on-brand'
+                        : 'border-brand-75 bg-surface border-2 text-neutral-500',
                     )}
                   >
                     {subject.name}
@@ -82,7 +93,9 @@ export function NotesScreen({ aside }: { aside?: ReactNode }) {
                     }}
                     className={cx(
                       'rounded-lg border-2 px-[18px] py-4 text-left text-[14px] leading-[14px] font-semibold',
-                      subject.id === subjectId ? 'bg-brand text-on-brand border-brand' : 'bg-canvas border-brand-75 text-neutral-900',
+                      subject.id === subjectId
+                        ? 'bg-brand text-on-brand border-brand'
+                        : 'bg-canvas border-brand-75 text-neutral-900',
                     )}
                   >
                     {subject.name}
@@ -96,13 +109,18 @@ export function NotesScreen({ aside }: { aside?: ReactNode }) {
             {courses.isPending && subjectId
               ? [0, 1, 2].map((i) => <Skeleton key={i} aria-hidden className="h-[240px] w-full rounded-xl" />)
               : (courses.data ?? []).map((course) => (
-                  <li key={course.courseId} className="border-info-50 bg-surface flex h-full flex-col gap-2.5 rounded-xl border-2 p-2.5 transition-shadow hover:shadow-lg">
+                  <li
+                    key={course.courseId}
+                    className="border-info-50 bg-surface flex h-full flex-col gap-2.5 rounded-xl border-2 p-2.5 transition-shadow hover:shadow-lg"
+                  >
                     <span className="relative block h-[93px] overflow-hidden rounded-[14px] md:h-[113px]">
                       <Cover src={course.image} />
                     </span>
                     <span className="mb-2.5 flex flex-col gap-1.5 px-2.5 md:gap-3">
                       <span className="text-neutral-850 text-[16px] leading-6 font-semibold">{course.title}</span>
-                      <span className="text-[14px] leading-[14px] font-medium text-neutral-450">{course.chapterCount} Chapters</span>
+                      <span className="text-neutral-450 text-[14px] leading-[14px] font-medium">
+                        {course.chapterCount} Chapters
+                      </span>
                       <Link
                         href={routes.notesView(exam.slug, course.courseId)}
                         aria-label={`View Notes: ${course.title}`}

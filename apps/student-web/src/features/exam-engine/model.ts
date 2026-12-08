@@ -135,6 +135,8 @@ export interface SubmitSummary {
   correct: number | null;
   incorrect: number | null;
   partial: number | null;
+  /** Questions left blank (`unattempted`); older answers didn't send it (blank board questions counted as incorrect). */
+  unattempted: number | null;
 }
 
 export interface SubmitOutcome {

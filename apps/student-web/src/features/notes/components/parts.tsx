@@ -33,7 +33,7 @@ export function Crumbs({
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Link
           href={back}
-          className="bg-surface border-learn-line flex shrink-0 items-center gap-2 rounded-xl border px-3 py-[10px] text-sm font-semibold text-neutral-700 hover:bg-brand-50 sm:px-4"
+          className="bg-surface border-learn-line hover:bg-brand-50 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-[10px] text-sm font-semibold text-neutral-700 sm:px-4"
         >
           <ArrowRight aria-hidden className="size-4 rotate-180" />
           Back
@@ -49,7 +49,10 @@ export function Crumbs({
                 {crumb.label}
               </Link>
             ) : (
-              <span aria-current={last ? 'page' : undefined} className={cx('text-sm font-medium', last ? 'text-neutral-550' : 'text-brand')}>
+              <span
+                aria-current={last ? 'page' : undefined}
+                className={cx('text-sm font-medium', last ? 'text-neutral-550' : 'text-brand')}
+              >
                 {crumb.label}
               </span>
             )
@@ -108,7 +111,7 @@ export function BottomSheet({
         tabIndex={-1}
         className="bg-surface relative flex max-h-[80dvh] w-full flex-col rounded-t-[24px] pt-2.5 shadow-[0_-8px_32px_rgba(26,23,51,0.18)] outline-none lg:max-h-[80vh] lg:max-w-[480px] lg:rounded-[24px] lg:pt-0"
       >
-        <span aria-hidden="true" className="bg-neutral-200 mx-auto h-1 w-10 shrink-0 rounded-full lg:hidden" />
+        <span aria-hidden="true" className="mx-auto h-1 w-10 shrink-0 rounded-full bg-neutral-200 lg:hidden" />
         <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 lg:px-6 lg:pt-6">
           <div className="min-w-0">
             <h2 id={titleId} className="text-[18px] leading-6 font-bold text-neutral-950">
@@ -120,12 +123,14 @@ export function BottomSheet({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title.toLowerCase()}`}
-            className="hover:bg-neutral-100 -mr-1.5 shrink-0 rounded-full p-1.5 text-neutral-500"
+            className="-mr-1.5 shrink-0 rounded-full p-1.5 text-neutral-500 hover:bg-neutral-100"
           >
             <X aria-hidden className="size-5" />
           </button>
         </div>
-        <div className="overflow-y-auto overscroll-contain px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:px-4 lg:pb-5">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:px-4 lg:pb-5">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -163,7 +168,11 @@ export function NumberedOption({
         >
           {index}
         </span>
-        <span className={cx('min-w-0 text-[13px] leading-5 font-semibold', current ? 'text-brand' : 'text-neutral-900')}>{label}</span>
+        <span
+          className={cx('min-w-0 text-[13px] leading-5 font-semibold', current ? 'text-brand' : 'text-neutral-900')}
+        >
+          {label}
+        </span>
       </button>
     </li>
   );

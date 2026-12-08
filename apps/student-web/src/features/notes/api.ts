@@ -96,10 +96,11 @@ export function toVideoUrl(raw: unknown): string | null {
   return text(parsed);
 }
 
-/** Download link that makes the CDN send the PDF as an attachment. */
-export const pdfDownloadUrl = (pdf: string) => `${pdf}${pdf.includes('?') ? '&' : '?'}fl_attachment=true`;
-
 export const notesApi = {
+  /** The chapter's notes PDF as a file (GET /api/v4/notes/:noteId/pdf: the backend fetches it from the file host). */
+  pdf(noteId: string): Promise<Blob> {
+    return apiClient.download(`/api/v4/notes/${encodeURIComponent(noteId)}/pdf`);
+  },
   async courseNotes(courseId: string): Promise<ChapterNotes[]> {
     const body = assertOk(await apiClient.get<{ data?: { notes?: Raw[] } }>(`/api/v4/notes/courses/${courseId}`));
     return (body.data?.notes ?? []).map(toChapterNotes);
@@ -118,7 +119,9 @@ export const notesApi = {
       description: text(notes.description),
       videoUrl: toVideoUrl(notes.video_link),
       thumbnail: text(notes.video_thumbnail),
-      narrations: Array.isArray(narrations) ? narrations.filter((n): n is string => typeof n === 'string' && !!n.trim()) : [],
+      narrations: Array.isArray(narrations)
+        ? narrations.filter((n): n is string => typeof n === 'string' && !!n.trim())
+        : [],
     };
   },
 };

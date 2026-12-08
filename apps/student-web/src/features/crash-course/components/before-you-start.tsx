@@ -9,7 +9,7 @@ import type { PaperOverview } from '../api';
 import { usePaperOverview } from '../hooks';
 import type { ItemProps } from './item-screen';
 import type { StartAttempt } from './test-start';
-import { buttonClass, Card, Eyebrow, ErrorBlock, LoadingBlock, SerifTitle, StudentArt } from './kit';
+import { buttonClass, Card, Eyebrow, ErrorBlock, LoadingBlock, SerifTitle, StudentArt, useHistoryBack } from './kit';
 
 /** "3 hours", "1 hour 30 min", "45 min". */
 export function paperTime(minutes: number): string {
@@ -102,6 +102,7 @@ export function BeforeYouStart({
   onAttemptsOpenChange: (open: boolean) => void;
 }) {
   const overview = usePaperOverview(target);
+  const back = useHistoryBack();
   const [read, setRead] = useState(false);
   const checkId = useId();
   const same = session.items.filter((other) => other.itemType === item.itemType);
@@ -116,7 +117,7 @@ export function BeforeYouStart({
 
   const actions = (
     <>
-      <Link href={backHref} className={cx(buttonClass('outline'), 'flex-1 md:flex-none')}>
+      <Link href={backHref} onClick={back} className={cx(buttonClass('outline'), 'flex-1 md:flex-none')}>
         Not now
       </Link>
       {read ? (

@@ -96,7 +96,7 @@ describe.each(BOARD_TYPES)('board %s adapter', (type) => {
     const outcome = await adapter.submit(session, snapshot, cbse);
     expect(outcome).toEqual({
       attemptId: '700',
-      summary: { totalQuestions: 1, totalMarks: 4, obtained: 4, correct: 1, incorrect: 0, partial: 0 },
+      summary: { totalQuestions: 1, totalMarks: 4, obtained: 4, correct: 1, incorrect: 0, partial: 0, unattempted: null },
     });
     expect(bodies.submit).toMatchObject({ class_id: 12, answers: [{ question_id: 1, status: 'saved' }] });
 

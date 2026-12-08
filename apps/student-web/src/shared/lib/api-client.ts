@@ -193,7 +193,7 @@ export function createApiClient(baseUrl: string) {
       }
       if (!response.ok) {
         const error = toApiError(response.status, await readBody(response), response.headers.get('x-request-id'));
-        if (error.isUnauthorized) listeners.unauthorized.forEach((listener) => listener(error));
+        emit(error, { method: 'GET', path });
         throw error;
       }
       return response.blob();

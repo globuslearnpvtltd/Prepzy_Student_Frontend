@@ -552,6 +552,33 @@ export const designConfig = defineDesignConfig({
         scrim: '#1A1733', // desktop modal overlay (40%)
         'card-hover': '#FBFAFF', // store link hover
       },
+      // Crash course "Final Over" pages (Figma v3.2): plan, day, chapter and task screens of the crash-course category.
+      crash: {
+        page: '#F5F5FA', // light grey-lilac page background
+        ink: '#1B1B2F', // headings, titles
+        body: '#3E3E52', // body text
+        muted: '#6B6B80', // secondary text
+        faint: '#9A9AAE', // captions, padlocks, coming-up text
+        line: '#E6E5EE', // card borders, dividers
+        track: '#ECEBF3', // progress tracks, toggle background
+        chip: '#EFEFF4', // grey chips ("Coming up", "Day 22", "Opens in 2 days")
+        future: '#D9D8E3', // coming-up dots / marks
+        done: '#0B7A55', // green ticks, done text, done chips
+        'done-soft': '#E6F4EE', // done chips, quick-check right answer
+        'done-line': '#BFE3D2',
+        catch: '#A35F07', // amber text, part-done ring, catch-up dots
+        'catch-soft': '#F7E8D3', // part-done day tile, catch-up chips
+        'catch-card': '#FDF6EA', // catch-up card background
+        'catch-line': '#F1DFC2', // catch-up card border
+        buy: '#FFAA3E', // orange "Buy Topper" button, video progress
+        'buy-hover': '#F59A28',
+        tip: '#FFF6E8', // notes "Board tip" box
+        night: '#1D1B33', // dark video stage, "Up next" banner
+        'night-muted': '#B9B6D3', // text on the dark banner
+        wrong: '#C2410C', // wrong answer text
+        'wrong-soft': '#FDEEE6', // wrong answer background
+        'wrong-line': '#F5C6AE',
+      },
       // Manage Plans (/manage-plans) colours not in `account` (the previous app's plan cards).
       manage: {
         'card-line': '#E9E7F2', // plan card and invoice table borders
@@ -580,6 +607,9 @@ export const designConfig = defineDesignConfig({
       hand: "var(--font-patrick-hand-face), 'Patrick Hand', cursive",
       // Prepzy Advantage My Books: handwritten "your … notebook" (loaded by app/(student)/[exam]/(app)/my-books/layout.tsx).
       caveat: "var(--font-caveat-face), 'Caveat', cursive",
+      // Crash course pages (Figma v3.2): serif headings (Noto Serif) and the sans body (Noto Sans), loaded by the root layout.
+      'crash-serif': "var(--font-noto-serif), 'Noto Serif', Georgia, serif",
+      'crash-sans': "var(--font-noto-sans), 'Noto Sans', var(--font-poppins), ui-sans-serif, system-ui, sans-serif",
     },
     // [font-size, line-height]
     fontSizes: {
@@ -676,6 +706,9 @@ export const designConfig = defineDesignConfig({
       'account-modal': '0 16px 44px rgb(26 23 51 / 0.18)', // dialogs, sheets on desktop
       'account-toast': '0 16px 44px rgb(31 26 56 / 0.18)',
       'account-tab': '0 1px 4px rgb(26 23 51 / 0.08)', // selected contact method
+      // Crash course pages
+      'crash-card': '0 1px 2px rgb(27 27 47 / 0.04)', // cards (thin border + hairline shadow)
+      'crash-pop': '0 18px 48px rgb(27 27 47 / 0.18)', // full plan modal, hover cards, sheets
     },
     breakpoints: {
       sm: '640px',
@@ -730,6 +763,8 @@ export const designConfig = defineDesignConfig({
     board: {},
     competitive: {},
     prepzy_advantage: {},
+    // Crash course category: same brand, the designs' grey-lilac page.
+    crash: { canvas: 'crash.page' },
   },
 
   components: {

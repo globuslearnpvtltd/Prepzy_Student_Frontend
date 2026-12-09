@@ -15,7 +15,10 @@ const FakeRazorpay = class {
   on() {}
 } as unknown as new () => RazorpayInstance;
 
-const injected = () => [...document.querySelectorAll<HTMLScriptElement>('script')].filter((s) => s.src === 'https://checkout.razorpay.com/v1/checkout.js');
+const injected = () =>
+  [...document.querySelectorAll<HTMLScriptElement>('script')].filter(
+    (s) => s.src === 'https://checkout.razorpay.com/v1/checkout.js',
+  );
 
 describe('loadRazorpay', () => {
   afterEach(() => {

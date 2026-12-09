@@ -59,7 +59,7 @@ export function CloseButton({ onClick, className }: { onClick: () => void; class
       onClick={onClick}
       aria-label="Close"
       className={cx(
-        'border-plan-panel-line text-neutral-350 hover:text-neutral-600 flex size-[26px] shrink-0 items-center justify-center rounded-full border',
+        'border-plan-panel-line text-neutral-350 flex size-[26px] shrink-0 items-center justify-center rounded-full border hover:text-neutral-600',
         className,
       )}
     >
@@ -90,7 +90,7 @@ export function WarningDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="plan-warning-title"
-        className="bg-surface shadow-lg flex w-full max-w-[420px] flex-col items-center rounded-xl px-8 pt-9 pb-7"
+        className="bg-surface flex w-full max-w-[420px] flex-col items-center rounded-xl px-8 pt-9 pb-7 shadow-lg"
       >
         <span className="bg-danger-soft flex size-16 items-center justify-center rounded-full">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden className="text-plan-alert">

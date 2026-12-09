@@ -9,9 +9,21 @@ const neet = testExam('neet');
 const ok = (body: Record<string, unknown>) => HttpResponse.json({ success: true, ...body });
 
 const sidebar = http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/:id`, () =>
-  ok({ data: { chapter: { module_id: 341, module_title: 'Laws of Motion', course_id: 214, course_title: 'Physics Class 11', total_notes: 1, completed_notes: 1 } } }),
+  ok({
+    data: {
+      chapter: {
+        module_id: 341,
+        module_title: 'Laws of Motion',
+        course_id: 214,
+        course_title: 'Physics Class 11',
+        total_notes: 1,
+        completed_notes: 1,
+      },
+    },
+  }),
 );
-const notes = (data: Record<string, unknown>) => http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes`, () => ok({ data }));
+const notes = (data: Record<string, unknown>) =>
+  http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes`, () => ok({ data }));
 
 const scrolled = vi.fn();
 
@@ -29,10 +41,7 @@ describe('NotesStep', () => {
     expect(await screen.findByRole('heading', { name: 'Laws of Motion' })).toBeInTheDocument();
     expect(screen.getAllByText('Completed').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Mark As Completed' })).not.toBeInTheDocument();
-    for (const link of screen.getAllByText('Download')) {
-      expect(link.closest('a')).toHaveAttribute('aria-disabled', 'true');
-      expect(link.closest('a')).not.toHaveAttribute('href');
-    }
+    for (const button of screen.getAllByRole('button', { name: 'Download' })) expect(button).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Physics Class 11' })).toHaveAttribute('href', '/neet/learn/214');
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/neet/learn/214');
   });
@@ -60,7 +69,9 @@ describe('NotesStep', () => {
 
   it('shows the generic chapter label when nothing names it', async () => {
     server.use(
-      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/:id`, () => HttpResponse.json({ success: false, code: 'CHAPTER_NOT_FOUND' }, { status: 404 })),
+      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/:id`, () =>
+        HttpResponse.json({ success: false, code: 'CHAPTER_NOT_FOUND' }, { status: 404 }),
+      ),
       notes({ notes_text: null }),
     );
     renderWithProviders(<NotesStep courseId="214" moduleId="341" step="study-notes" />, { exam: neet });

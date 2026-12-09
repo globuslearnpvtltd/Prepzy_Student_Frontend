@@ -6,6 +6,8 @@ import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
 import { billingError, billingOk, billingUrl } from '@/test/billing';
 import { testExam } from '@/test/exams';
+import { BASE, CRASH_CATALOG_ROW, ok, PROGRAM, rawToday } from '@/test/crash-course';
+import { EXAM_CATALOG } from '@/test/server';
 import { FIRST_VISIT_KEY, REFERRAL_CODE_KEY, Welcome } from './components/welcome';
 import { startWelcomeVisit } from '@/shared/lib/welcome-visit';
 
@@ -19,7 +21,9 @@ function base({
   return [
     http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: account })),
     http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans } })),
-    http.get(`${API}/api/v4/referral/status`, () => HttpResponse.json({ success: true, data: { alreadyReferred: referred } })),
+    http.get(`${API}/api/v4/referral/status`, () =>
+      HttpResponse.json({ success: true, data: { alreadyReferred: referred } }),
+    ),
   ];
 }
 
@@ -36,9 +40,23 @@ const limitsHandler = http.get(billingUrl(cbse, '/feature-limits'), async () => 
   });
 });
 
-type Row = { price_id?: number; plan_id: number; plan_title: string; duration_months: number; price: number; cost_price: number | null; is_combo?: boolean; is_active_plan?: boolean };
+type Row = {
+  price_id?: number;
+  plan_id: number;
+  plan_title: string;
+  duration_months: number;
+  price: number;
+  cost_price: number | null;
+  is_combo?: boolean;
+  is_active_plan?: boolean;
+};
 /** GET /catalog?class_id= with one variant holding `plans`; asserts the class filter. */
-const catalogFor = (exam: typeof cbse, classId: number, plans: () => Row[] | Response, targetYear: number | null = null) =>
+const catalogFor = (
+  exam: typeof cbse,
+  classId: number,
+  plans: () => Row[] | Response,
+  targetYear: number | null = null,
+) =>
   http.get(billingUrl(exam, '/catalog'), async ({ request }) => {
     expect(new URL(request.url).searchParams.get('class_id')).toBe(String(classId));
     await delay(30);
@@ -55,7 +73,13 @@ const catalogFor = (exam: typeof cbse, classId: number, plans: () => Row[] | Res
           stream_name: null,
           target_year: targetYear,
           has_combo: false,
-          plans: rows.map((row, i) => ({ price_id: i + 1, exam_date: null, is_combo: false, is_active_plan: false, ...row })),
+          plans: rows.map((row, i) => ({
+            price_id: i + 1,
+            exam_date: null,
+            is_combo: false,
+            is_active_plan: false,
+            ...row,
+          })),
         },
       ],
     });
@@ -102,7 +126,18 @@ describe('Welcome', () => {
 
   it('shows the plan end date from the active plan', async () => {
     server.use(
-      ...base({ plans: [{ plan_id: 9, class_id: 12, class_name: 'CLASS 12', duration_months: 1, expiry_date: '2026-07-01', status: 'active' }] }),
+      ...base({
+        plans: [
+          {
+            plan_id: 9,
+            class_id: 12,
+            class_name: 'CLASS 12',
+            duration_months: 1,
+            expiry_date: '2026-07-01',
+            status: 'active',
+          },
+        ],
+      }),
     );
     renderWithProviders(<Welcome />);
     expect((await screen.findAllByText('Ends 01 Jul 2026')).length).toBe(2);
@@ -183,9 +218,31 @@ describe('Welcome', () => {
       ...base(),
       catalogFor(cbse, 12, () => [
         { plan_id: 43, plan_title: 'CLASS 12 PCM', duration_months: 1, price: 1, cost_price: 1 },
-        { plan_id: 44, plan_title: 'CLASS 12', duration_months: 12, price: 3999, cost_price: 9999, display_name: 'Topper CBSE Academic' },
-        { plan_id: 44, plan_title: 'CLASS 12', duration_months: 0, price: 0, cost_price: 0, display_name: 'Basic CBSE' },
-        { plan_id: 44, plan_title: 'CLASS 12', duration_months: 1, price: 499, cost_price: 499, is_active_plan: true, display_name: 'Topper CBSE Monthly' },
+        {
+          plan_id: 44,
+          plan_title: 'CLASS 12',
+          duration_months: 12,
+          price: 3999,
+          cost_price: 9999,
+          display_name: 'Topper CBSE Academic',
+        },
+        {
+          plan_id: 44,
+          plan_title: 'CLASS 12',
+          duration_months: 0,
+          price: 0,
+          cost_price: 0,
+          display_name: 'Basic CBSE',
+        },
+        {
+          plan_id: 44,
+          plan_title: 'CLASS 12',
+          duration_months: 1,
+          price: 499,
+          cost_price: 499,
+          is_active_plan: true,
+          display_name: 'Topper CBSE Monthly',
+        },
       ]),
     );
     renderWithProviders(<Welcome />);
@@ -209,7 +266,18 @@ describe('Welcome', () => {
     navigation.searchParams = new URLSearchParams('exam=neet&class_id=20');
     let calls = 0;
     server.use(
-      ...base({ plans: [{ plan_id: 44, class_id: 20, class_name: 'NEET', duration_months: 1, expiry_date: '2026-07-01', status: 'active' }] }),
+      ...base({
+        plans: [
+          {
+            plan_id: 44,
+            class_id: 20,
+            class_name: 'NEET',
+            duration_months: 1,
+            expiry_date: '2026-07-01',
+            status: 'active',
+          },
+        ],
+      }),
       catalogFor(
         neet,
         20,
@@ -331,8 +399,12 @@ describe('Welcome', () => {
     localStorage.setItem(REFERRAL_CODE_KEY, 'ASHA1');
     server.use(
       ...base(),
-      http.post(`${API}/api/v4/referral/validate`, () => HttpResponse.json({ success: true, data: { valid: true, referrerName: 'Asha', joiningCredit: 50 } })),
-      http.post(`${API}/api/v4/referral/apply`, () => HttpResponse.json({ success: false, message: 'Referral window closed' })),
+      http.post(`${API}/api/v4/referral/validate`, () =>
+        HttpResponse.json({ success: true, data: { valid: true, referrerName: 'Asha', joiningCredit: 50 } }),
+      ),
+      http.post(`${API}/api/v4/referral/apply`, () =>
+        HttpResponse.json({ success: false, message: 'Referral window closed' }),
+      ),
     );
     renderWithProviders(<Welcome />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Referral window closed');
@@ -341,5 +413,72 @@ describe('Welcome', () => {
     expect(localStorage.getItem(REFERRAL_CODE_KEY)).toBe('ASHA1');
     await userEvent.click(screen.getByRole('tab', { name: 'Coupon code' }));
     expect(screen.queryByText(/You have a referral code from/)).toBeNull();
+  });
+
+  describe('crash course', () => {
+    const crashBase = (today: () => Response) => [
+      ...base({
+        plans: [
+          { plan_id: 77, class_id: PROGRAM, class_name: 'Class 10 Crash Course', duration_months: 0, status: 'active' },
+        ],
+      }),
+      http.get(`${API}/api/v4/exams`, () => ok([...EXAM_CATALOG, CRASH_CATALOG_ROW])),
+      http.get(`${BASE}/today`, today),
+    ];
+    beforeEach(() => {
+      navigation.searchParams = new URLSearchParams('exam=cbse-crash-course');
+    });
+
+    it('shows the Basic plan the sign-up started, only the referral code, and the crash limits and pricing', async () => {
+      const extend = vi.fn();
+      server.use(
+        ...crashBase(() => ok(rawToday({ plan: { ...rawToday().plan, day_number: 10 } }))),
+        http.post(`${API}/api/v4/billing/*`, () => {
+          extend();
+          return HttpResponse.json({ success: true, data: {} });
+        }),
+      );
+      renderWithProviders(<Welcome />);
+      expect(await screen.findByText('Final Over 2027 · 65-day plan')).toBeInTheDocument();
+      expect(screen.getAllByText('Your Final Over 2027 plan is ready. Today is Day 10.').length).toBeGreaterThan(0);
+      expect(screen.getByText('Basic · Free')).toBeInTheDocument();
+      expect(screen.getAllByText('Board paper 16 Feb').length).toBeGreaterThan(0);
+      expect(screen.queryByText('Topper plan active')).toBeNull();
+
+      // Only the referral code: crash plans take no extension coupons.
+      expect(screen.queryByRole('tab')).toBeNull();
+      expect(screen.queryByText('Coupon code')).toBeNull();
+      expect(screen.getByText('Referral code')).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Enter referral code' })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Basic vs Topper limits' }));
+      const limits = screen.getByRole('dialog', { name: 'Basic vs Topper limits' });
+      expect(within(limits).getByRole('row', { name: /Ask Socrates/ })).toHaveTextContent('50 a day');
+      await userEvent.click(within(limits).getByRole('button', { name: 'Got it' }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'See pricing' }));
+      const pricing = screen.getByRole('dialog', { name: 'Pricing' });
+      expect(pricing).toHaveTextContent('₹999');
+      expect(pricing).toHaveTextContent(
+        'Topper is one payment for your 65-day plan, valid till 30 Apr 2027. No refunds.',
+      );
+      await userEvent.click(within(pricing).getByRole('button', { name: 'Close' }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Go to my dashboard' }));
+      expect(navigation.replace).toHaveBeenCalledWith('/cbse-crash-course/dashboard');
+      expect(extend).not.toHaveBeenCalled();
+    });
+
+    it('names the exam only when the plan has not started yet', async () => {
+      server.use(
+        ...crashBase(() =>
+          HttpResponse.json({ success: false, code: 'NOT_ENROLLED', message: 'No', data: null }, { status: 404 }),
+        ),
+      );
+      renderWithProviders(<Welcome />);
+      expect(await screen.findAllByText('Your CBSE Crash Course plan is ready.')).not.toHaveLength(0);
+      expect(screen.getByText('CBSE Crash Course')).toBeInTheDocument();
+      expect(screen.getByText('Full study plan and calendar with daily limits.')).toBeInTheDocument();
+    });
   });
 });

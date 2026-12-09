@@ -7,6 +7,7 @@ import { ConceptSpotlight } from '@/features/concept-spotlight';
 import { ContinueLearningRow } from '@/features/my-books';
 import { AdvantageOfferPopup } from './advantage-offer';
 import { AdvantageSubjects, AdvantageWelcome } from './advantage-widgets';
+import { TodayScreen } from '@/features/crash-course/ui';
 import { ContinueLearning, SubjectListing as MySubjects } from '@/features/learn/ui';
 import { SyllabusCards } from '@/features/syllabus/ui';
 import { useExam } from '@/shared/hooks/use-exam';
@@ -74,6 +75,8 @@ export const DASHBOARD_WIDGETS: Record<ExamCategory, DashboardLayout> = {
       { className: 'flex w-full min-w-0 flex-col lg:w-[479px] lg:shrink-0', widgets: [ConceptSpotlight] },
     ],
   },
+  // Crash course: Today (plan header, week, today's sessions, catch up, marks, tests, plan card) is one screen.
+  'crash-course': { className: 'w-full', columns: [{ className: 'w-full min-w-0', widgets: [TodayScreen] }] },
 };
 
 export function Dashboard() {

@@ -30,7 +30,10 @@ describe('prepareNotes: the document’s own styles', () => {
       [],
     );
 
-    expect(doc.fonts).toEqual(['https://fonts.googleapis.com/css2?family=Poppins', 'https://fonts.googleapis.com/css2?family=Inter']);
+    expect(doc.fonts).toEqual([
+      'https://fonts.googleapis.com/css2?family=Poppins',
+      'https://fonts.googleapis.com/css2?family=Inter',
+    ]);
     expect(doc.css).toContain('[data-notes-doc] { --brand: red; }');
     // The page background is the reader's, not the notes'.
     expect(doc.css).toContain('[data-notes-doc] { margin: 0px; color: black; }');
@@ -50,14 +53,19 @@ describe('prepareNotes: the document’s own styles', () => {
     const replaceSync = vi.spyOn(CSSStyleSheet.prototype, 'replaceSync').mockImplementation(() => {
       throw new Error('bad');
     });
-    expect(prepareNotes(page('<style>p{color:red}</style>', '<p>x</p>'), [])).toMatchObject({ css: '', html: '<p>x</p>' });
+    expect(prepareNotes(page('<style>p{color:red}</style>', '<p>x</p>'), [])).toMatchObject({
+      css: '',
+      html: '<p>x</p>',
+    });
     replaceSync.mockRestore();
   });
 });
 
 describe('NotesHtml', () => {
   it('shows notes with their own scoped stylesheet', () => {
-    const { container } = render(<NotesHtml html={page('<style>h2{color:red}</style>', '<h2>Light</h2>')} fallbackClassName="fallback" />);
+    const { container } = render(
+      <NotesHtml html={page('<style>h2{color:red}</style>', '<h2>Light</h2>')} fallbackClassName="fallback" />,
+    );
     const box = container.querySelector('[data-notes-doc]')!;
     expect(box.querySelector('style')!.textContent).toBe('[data-notes-doc] h2 { color: red; }');
     expect(box.querySelector('.fallback')).toBeNull();

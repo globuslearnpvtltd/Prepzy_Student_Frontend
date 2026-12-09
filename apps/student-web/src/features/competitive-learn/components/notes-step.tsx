@@ -1,8 +1,9 @@
 'use client';
 
-import { Check, Download } from 'lucide-react';
+import { Check, Download, Loader2, RotateCw } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
+import { notesPdfFileName, useNotesPdfDownload } from '@/features/notes';
 import { NotesHtml } from '@/features/notes/ui';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
@@ -36,17 +37,24 @@ export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
     return () => clearTimeout(timer);
   }, [html]);
 
+  const pdf = useNotesPdfDownload(data?.pdf ? data.noteId : null, notesPdfFileName(data?.courseName, moduleName));
   const download = (
-    <a
-      href={data?.pdf ? `${data.pdf}?fl_attachment=true` : undefined}
-      target="_blank"
-      rel="noreferrer"
-      aria-disabled={!data?.pdf || undefined}
-      className="border-brand-150 bg-brand-50 text-brand flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-[14px] leading-5 font-semibold aria-disabled:pointer-events-none aria-disabled:opacity-60"
+    <button
+      type="button"
+      onClick={pdf.download}
+      disabled={!data?.pdf || !data.noteId || pdf.state === 'busy'}
+      aria-live="polite"
+      className="border-brand-150 bg-brand-50 text-brand flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-[14px] leading-5 font-semibold disabled:opacity-60"
     >
-      <Download aria-hidden className="size-4" />
-      Download
-    </a>
+      {pdf.state === 'busy' ? (
+        <Loader2 aria-hidden className="size-4 animate-spin" />
+      ) : pdf.state === 'failed' ? (
+        <RotateCw aria-hidden className="size-4" />
+      ) : (
+        <Download aria-hidden className="size-4" />
+      )}
+      {pdf.state === 'busy' ? 'Downloading…' : pdf.state === 'failed' ? 'Try again' : 'Download'}
+    </button>
   );
   const action = done ? (
     <span className="bg-success-100 text-success-700 flex items-center gap-2 rounded-lg px-4 py-2.5 text-[14px] leading-5 font-semibold">
@@ -78,7 +86,10 @@ export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
         <Breadcrumb
           crumbs={[
             { label: data?.courseName ?? chapter?.courseTitle ?? 'Subject', href: courseHref },
-            { label: moduleName ?? 'Chapter', href: routes.learnModule(exam.slug, courseId, moduleId, 'video-lectures') },
+            {
+              label: moduleName ?? 'Chapter',
+              href: routes.learnModule(exam.slug, courseId, moduleId, 'video-lectures'),
+            },
             { label: 'Study Notes' },
           ]}
           backHref={fromNotes ? routes.notes(exam.slug) : courseHref}
@@ -104,8 +115,12 @@ export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
           ) : (
             <div className="flex items-center justify-between gap-4">
               <div className="flex flex-col gap-4">
-                <p className="text-[12px] leading-3 text-neutral-800 lg:text-[16px] lg:leading-4">Chapter {data?.order ?? ''}</p>
-                <h1 className="text-brand text-[24px] leading-[26px] font-bold lg:text-[40px] lg:leading-10">{moduleName}</h1>
+                <p className="text-[12px] leading-3 text-neutral-800 lg:text-[16px] lg:leading-4">
+                  Chapter {data?.order ?? ''}
+                </p>
+                <h1 className="text-brand text-[24px] leading-[26px] font-bold lg:text-[40px] lg:leading-10">
+                  {moduleName}
+                </h1>
               </div>
               <div className="hidden lg:block">{download}</div>
             </div>
@@ -120,7 +135,16 @@ export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
             <ComingSoon
               title="Notes Coming Soon!"
               icon={
-                <svg aria-hidden width="44" height="44" viewBox="0 0 48 48" fill="none" className="stroke-brand" strokeWidth="2" strokeLinejoin="round">
+                <svg
+                  aria-hidden
+                  width="44"
+                  height="44"
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  className="stroke-brand"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                >
                   <path d="M10 14C10 11.7909 11.7909 10 14 10H30L38 18V34C38 36.2091 36.2091 38 34 38H14C11.7909 38 10 36.2091 10 34V14Z" />
                   <path d="M30 10V18H38" />
                   <path d="M17 25H31" strokeLinecap="round" />
@@ -129,8 +153,8 @@ export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
               }
             >
               Our academic team is putting together detailed notes for{' '}
-              <span className="font-semibold text-neutral-700">{moduleName || 'this chapter'}</span>. Check back shortly — great notes
-              take a little time!
+              <span className="font-semibold text-neutral-700">{moduleName || 'this chapter'}</span>. Check back shortly
+              — great notes take a little time!
             </ComingSoon>
           )}
         </div>

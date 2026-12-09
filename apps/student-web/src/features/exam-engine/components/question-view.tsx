@@ -28,6 +28,7 @@ export function QuestionView({
   look = 'competitive',
   draftKey,
   partIndex,
+  showMarks = false,
 }: {
   question: ExamQuestion;
   number: number;
@@ -41,6 +42,8 @@ export function QuestionView({
    * board player (one sub-question at a time). Without it every part is listed.
    */
   partIndex?: number;
+  /** Competitive look: "Short answer · 3 marks" under the chip (papers that mix question types). */
+  showMarks?: boolean;
 }) {
   const headingId = useId();
   const board = look === 'board';
@@ -81,6 +84,12 @@ export function QuestionView({
           >
             Question {number}
           </h2>
+          {showMarks && (
+            <p className="m-0 -mt-2 text-[13px] leading-4 font-medium text-neutral-500">
+              {question.typeLabel}
+              {question.marks !== null && ` · ${question.marks} ${question.marks === 1 ? 'mark' : 'marks'}`}
+            </p>
+          )}
           <RichText html={question.html} className="text-[16px] leading-7 text-neutral-700" />
         </header>
       )}
@@ -211,7 +220,10 @@ function SubQuestion({
           <span className="text-[20px] leading-5" aria-hidden>
             {index + 1}.
           </span>
-          <RichText html={part.html} className="min-w-0 flex-1 text-[18px] leading-6 md:text-[20px] md:leading-[26px]" />
+          <RichText
+            html={part.html}
+            className="min-w-0 flex-1 text-[18px] leading-6 md:text-[20px] md:leading-[26px]"
+          />
         </div>
         {part.marks !== null && (
           <p className="m-0 pl-[26px] text-[13px] leading-4 font-medium text-neutral-500">

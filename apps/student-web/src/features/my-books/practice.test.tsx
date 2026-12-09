@@ -128,7 +128,8 @@ describe('PracticeScreen', () => {
     server.use(http.get(BASE, () => HttpResponse.json({ success: true, data: intro({ mcq_only: false }) })));
     const { unmount } = renderWithProviders(<PracticeScreen courseId={204} moduleId={45} />, { exam: advantage });
     expect((await screen.findByText('Questions')).parentElement).toHaveTextContent(/^Questions10$/);
-    expect(screen.getByText(/A new set of questions every time/)).toBeInTheDocument();
+    // The "A new set of questions every time" note is switched off in practice-screen.tsx.
+    expect(screen.queryByText(/A new set of questions every time/)).not.toBeInTheDocument();
     unmount();
 
     server.use(

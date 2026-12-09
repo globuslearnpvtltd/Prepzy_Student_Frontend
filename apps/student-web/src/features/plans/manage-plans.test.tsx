@@ -36,11 +36,20 @@ const neetPlan = (extra: Record<string, unknown> = {}) =>
     paid_amount: 11799,
     expiry_date: '2027-05-03T00:00:00.000Z',
     cancel_falls_back_to_basic: true,
-    history: [overviewHistoryDto({ payment_history_id: 600, plan_id: 30, invoice_number: 'INV-600', amount: 11799, plan_name: 'Topper NEET-UG 2027 + CBSE' })],
+    history: [
+      overviewHistoryDto({
+        payment_history_id: 600,
+        plan_id: 30,
+        invoice_number: 'INV-600',
+        amount: 11799,
+        plan_name: 'Topper NEET-UG 2027 + CBSE',
+      }),
+    ],
     ...extra,
   });
 
-const overview = (data: { active?: unknown[]; expired?: unknown[] }) => http.get(overviewUrl, () => billingOk({ active: [], expired: [], ...data }));
+const overview = (data: { active?: unknown[]; expired?: unknown[] }) =>
+  http.get(overviewUrl, () => billingOk({ active: [], expired: [], ...data }));
 const activePlans = (rows: unknown[]) =>
   http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans: rows } }));
 
@@ -48,7 +57,10 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   localStorage.clear();
-  server.use(activePlans([]), http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: { account_id: 42 } })));
+  server.use(
+    activePlans([]),
+    http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: { account_id: 42 } })),
+  );
 });
 
 afterEach(() => {
@@ -74,38 +86,66 @@ describe('manage-data', () => {
   it('normalises the overview defensively and lists the exams in order of appearance', () => {
     const data = toOverview({
       active: [overviewPlanDto({ has_pending_plan: 1, category: 'unknown', exam_slice: 'zzz' })],
-      expired: [{ ...overviewHistoryDto({ purchase_status: 'refunded' }), exam_id: 9, exam_name: 'JEE', group_key: 'target_year', scope_label: 'JEE 2027' }],
+      expired: [
+        {
+          ...overviewHistoryDto({ purchase_status: 'refunded' }),
+          exam_id: 9,
+          exam_name: 'JEE',
+          group_key: 'target_year',
+          scope_label: 'JEE 2027',
+        },
+      ],
     });
-    expect(data.active[0]).toMatchObject({ hasPendingPlan: true, exam: { ref: null, slug: null }, chip: 'CBSE · Class 12' });
+    expect(data.active[0]).toMatchObject({
+      hasPendingPlan: true,
+      exam: { ref: null, slug: null },
+      chip: 'CBSE · Class 12',
+    });
     expect(data.expired[0]).toMatchObject({ note: 'Refunded', plan: 'Topper CBSE Monthly', examKey: '9' });
     expect(data.exams).toEqual([
       { key: '1', name: 'CBSE' },
       { key: '9', name: 'JEE' },
     ]);
     expect(toOverview({})).toEqual({ active: [], expired: [], exams: [] });
-    expect(toOverview({ active: [overviewPlanDto({ scope_label: 'CLASS 12 PCM' })] }).active[0]!.chip).toBe('CBSE · Class 12 PCM');
+    expect(toOverview({ active: [overviewPlanDto({ scope_label: 'CLASS 12 PCM' })] }).active[0]!.chip).toBe(
+      'CBSE · Class 12 PCM',
+    );
   });
 
   it('describes where a refund goes', () => {
     const base = { refundId: 1, refundAmount: 10, vpa: null, bank: null, wallet: null };
     expect(refundDestination(null)).toBeNull();
     expect(refundDestination({ ...base, paymentMethod: 'upi', vpa: 'riya@okaxis' })).toBe('UPI · riya@okaxis');
-    expect(refundDestination({ ...base, paymentMethod: 'netbanking', bank: 'BARB_R' })).toBe('Netbanking · Bank of Baroda');
+    expect(refundDestination({ ...base, paymentMethod: 'netbanking', bank: 'BARB_R' })).toBe(
+      'Netbanking · Bank of Baroda',
+    );
     expect(refundDestination({ ...base, paymentMethod: 'wallet', wallet: 'null' })).toBe('Wallet');
     expect(refundDestination({ ...base, paymentMethod: 'null' })).toBeNull();
   });
 });
 
 describe('ManagePlans', () => {
-  it('lists every exam\'s plans with their actions, the current plan, invoices and ended plans', async () => {
+  it("lists every exam's plans with their actions, the current plan, invoices and ended plans", async () => {
     server.use(
       activePlans([{ plan_id: 5, class_id: 12, class_name: 'CLASS 12', duration_months: 1, status: 'active' }]),
       overview({
         active: [overviewPlanDto(), neetPlan()],
         expired: [
           {
-            ...overviewHistoryDto({ payment_history_id: 400, plan_id: 4, invoice_number: 'INV-400', plan_name: 'Topper CBSE Monthly', purchase_status: 'expired', ended_on: '2026-03-01T00:00:00.000Z' }),
-            exam_id: 1, exam_name: 'CBSE', exam_slice: 'cbse', category: 'board', group_key: 'class', scope_label: 'Class 11',
+            ...overviewHistoryDto({
+              payment_history_id: 400,
+              plan_id: 4,
+              invoice_number: 'INV-400',
+              plan_name: 'Topper CBSE Monthly',
+              purchase_status: 'expired',
+              ended_on: '2026-03-01T00:00:00.000Z',
+            }),
+            exam_id: 1,
+            exam_name: 'CBSE',
+            exam_slice: 'cbse',
+            category: 'board',
+            group_key: 'class',
+            scope_label: 'Class 11',
           },
         ],
       }),
@@ -145,7 +185,21 @@ describe('ManagePlans', () => {
   });
 
   it('shows a free plan alone with its note, and an empty state', async () => {
-    server.use(overview({ active: [overviewPlanDto({ plan_name: 'Basic CBSE', duration_months: 0, tier: 'basic', paid_amount: 0, is_free: true, expiry_date: null, history: [] })] }));
+    server.use(
+      overview({
+        active: [
+          overviewPlanDto({
+            plan_name: 'Basic CBSE',
+            duration_months: 0,
+            tier: 'basic',
+            paid_amount: 0,
+            is_free: true,
+            expiry_date: null,
+            history: [],
+          }),
+        ],
+      }),
+    );
     const { unmount } = renderWithProviders(<ManagePlans />, { exam: cbse });
     expect((await screen.findAllByText('No invoices yet. Basic CBSE is free.')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('No end date').length).toBeGreaterThan(0);
@@ -164,7 +218,9 @@ describe('ManagePlans', () => {
     server.use(
       http.get(overviewUrl, () => {
         calls += 1;
-        return calls === 1 ? billingError(500, 'INTERNAL', 'boom') : billingOk({ active: [overviewPlanDto()], expired: [] });
+        return calls === 1
+          ? billingError(500, 'INTERNAL', 'boom')
+          : billingOk({ active: [overviewPlanDto()], expired: [] });
       }),
     );
     const { unmount } = renderWithProviders(<ManagePlans />, { exam: cbse });
@@ -195,14 +251,23 @@ describe('ManagePlans', () => {
         return billingOk({ purchase: {}, refund: { amount: 588.82, status: 'processed' } });
       }),
       http.get(`${API}/api/v4/billing/purchases/300/refund`, () =>
-        billingOk({ refund_id: 44, refund_amount: 588.82, payment_method: 'upi', vpa: 'riya@okaxis', bank: null, wallet: null }),
+        billingOk({
+          refund_id: 44,
+          refund_amount: 588.82,
+          payment_method: 'upi',
+          vpa: 'riya@okaxis',
+          bank: null,
+          wallet: null,
+        }),
       ),
     );
     renderWithProviders(<ManagePlans />, { exam: neet });
     await userEvent.click((await screen.findAllByRole('button', { name: 'Cancel plan' }))[0]!);
     const dialog = await screen.findByRole('dialog', { name: 'Cancel Topper NEET-UG Monthly' });
     expect(within(dialog).getByText('You get ₹588.82 back')).toBeInTheDocument();
-    expect(within(dialog).getByText('Topper access ends right away. You move to the free Basic plan.')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Topper access ends right away. You move to the free Basic plan.'),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText(/A refund is one-time for each exam/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Too expensive' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel and refund' }));
@@ -215,7 +280,7 @@ describe('ManagePlans', () => {
     expect(navigation.push).toHaveBeenCalledWith('/purchase?exam=neet');
   });
 
-  it('explains why a plan can\'t be refunded (preview, or the server\'s refund limit)', async () => {
+  it("explains why a plan can't be refunded (preview, or the server's refund limit)", async () => {
     server.use(
       overview({ active: [overviewPlanDto()] }),
       http.get(`${API}/api/v4/billing/purchases/100/refund-preview`, () =>
@@ -232,8 +297,12 @@ describe('ManagePlans', () => {
     unmount();
 
     server.use(
-      http.get(`${API}/api/v4/billing/purchases/100/refund-preview`, () => billingOk({ can_cancel: true, reason: null, refund_amount: 0 })),
-      http.post(billingUrl(cbse, '/purchases/100/cancel'), () => billingError(409, 'REFUND_LIMIT_REACHED', 'Already used')),
+      http.get(`${API}/api/v4/billing/purchases/100/refund-preview`, () =>
+        billingOk({ can_cancel: true, reason: null, refund_amount: 0 }),
+      ),
+      http.post(billingUrl(cbse, '/purchases/100/cancel'), () =>
+        billingError(409, 'REFUND_LIMIT_REACHED', 'Already used'),
+      ),
     );
     renderWithProviders(<ManagePlans />, { exam: cbse });
     await userEvent.click((await screen.findAllByRole('button', { name: 'Cancel plan' }))[0]!);
@@ -245,7 +314,9 @@ describe('ManagePlans', () => {
   it('shows the server message when the preview fails', async () => {
     server.use(
       overview({ active: [overviewPlanDto()] }),
-      http.get(`${API}/api/v4/billing/purchases/100/refund-preview`, () => billingError(404, 'PURCHASE_NOT_FOUND', 'No active plan found.')),
+      http.get(`${API}/api/v4/billing/purchases/100/refund-preview`, () =>
+        billingError(404, 'PURCHASE_NOT_FOUND', 'No active plan found.'),
+      ),
     );
     renderWithProviders(<ManagePlans />, { exam: cbse });
     await userEvent.click((await screen.findAllByRole('button', { name: 'Cancel plan' }))[0]!);

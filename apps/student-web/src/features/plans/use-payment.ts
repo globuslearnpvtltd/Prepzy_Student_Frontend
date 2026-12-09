@@ -4,7 +4,7 @@ import { colorValue } from '@prepzy/design-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { env } from '@/shared/config/env';
 import type { ExamRef } from '@/shared/config/exams';
-import { billingMessage, plansApi, type OrderStatus } from './api';
+import { billingMessage, needsRefundConsent, plansApi, type OrderStatus } from './api';
 import type { Plan } from './catalog';
 import { loadRazorpay } from './razorpay';
 
@@ -72,7 +72,14 @@ export function loadPending(): PendingPayment | null {
       initiatedAt: string;
       plan: Omit<Plan, 'validTill'> & { validTill: string | null };
     };
-    if (typeof saved?.orderId !== 'string' || !saved.orderId || !saved.plan || !saved.exam?.category || !saved.exam.examId) return null;
+    if (
+      typeof saved?.orderId !== 'string' ||
+      !saved.orderId ||
+      !saved.plan ||
+      !saved.exam?.category ||
+      !saved.exam.examId
+    )
+      return null;
     const initiatedAt = new Date(saved.initiatedAt);
     return {
       ...saved,
@@ -123,7 +130,14 @@ export function usePayment({ exam, coupon, describe, prefill }: Options) {
     if (status === 'paid') {
       setSucceeded(payment.plan);
       setSucceededExam(payment.exam);
-    } else setFailed({ plan: payment.plan, exam: payment.exam, transactionId: payment.transactionId, attemptedAt: new Date(), reason: null });
+    } else
+      setFailed({
+        plan: payment.plan,
+        exam: payment.exam,
+        transactionId: payment.transactionId,
+        attemptedAt: new Date(),
+        reason: null,
+      });
   }, []);
 
   /** Asks the server, which reconciles the order with Razorpay. Errors count as "still pending". */
@@ -174,7 +188,12 @@ export function usePayment({ exam, coupon, describe, prefill }: Options) {
         succeed(plan, forExam);
         return;
       }
-      const order = await plansApi.createOrder(forExam, { priceId: plan.priceId, coupon });
+      // Crash course orders carry the "one-time, non-refundable" consent: the review step can't pay without the tick.
+      const order = await plansApi.createOrder(forExam, {
+        priceId: plan.priceId,
+        coupon,
+        acceptNonRefundable: needsRefundConsent(forExam.category),
+      });
       // A 100% coupon: the server fulfilled the order already.
       if (order.status === 'paid') {
         succeed(plan, forExam);
@@ -217,7 +236,10 @@ export function usePayment({ exam, coupon, describe, prefill }: Options) {
           };
           setVerifying(true);
           const status = await plansApi
-            .verify(forExam, order.orderId, { payment_id: payment.razorpay_payment_id, signature: payment.razorpay_signature })
+            .verify(forExam, order.orderId, {
+              payment_id: payment.razorpay_payment_id,
+              signature: payment.razorpay_signature,
+            })
             // Razorpay has the money; only our confirmation is missing. The server can still reconcile it.
             .catch((): OrderStatus => 'pending');
           setVerifying(false);
@@ -252,7 +274,14 @@ export function usePayment({ exam, coupon, describe, prefill }: Options) {
       checkout.open();
       opened = true;
     } catch (error) {
-      setWarning(billingMessage(error, plan.isFree ? "Couldn't activate this plan. Please try again." : "Couldn't start this payment. Please try again."));
+      setWarning(
+        billingMessage(
+          error,
+          plan.isFree
+            ? "Couldn't activate this plan. Please try again."
+            : "Couldn't start this payment. Please try again.",
+        ),
+      );
     } finally {
       if (!opened) setBusy(false);
     }

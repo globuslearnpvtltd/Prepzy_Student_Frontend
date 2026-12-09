@@ -477,6 +477,30 @@
   --color-account-handle: #D0D5DD;
   --color-account-scrim: #1A1733;
   --color-account-card-hover: #FBFAFF;
+  --color-crash-page: #F5F5FA;
+  --color-crash-ink: #1B1B2F;
+  --color-crash-body: #3E3E52;
+  --color-crash-muted: #6B6B80;
+  --color-crash-faint: #9A9AAE;
+  --color-crash-line: #E6E5EE;
+  --color-crash-track: #ECEBF3;
+  --color-crash-chip: #EFEFF4;
+  --color-crash-future: #D9D8E3;
+  --color-crash-done: #0B7A55;
+  --color-crash-done-soft: #E6F4EE;
+  --color-crash-done-line: #BFE3D2;
+  --color-crash-catch: #A35F07;
+  --color-crash-catch-soft: #F7E8D3;
+  --color-crash-catch-card: #FDF6EA;
+  --color-crash-catch-line: #F1DFC2;
+  --color-crash-buy: #FFAA3E;
+  --color-crash-buy-hover: #F59A28;
+  --color-crash-tip: #FFF6E8;
+  --color-crash-night: #1D1B33;
+  --color-crash-night-muted: #B9B6D3;
+  --color-crash-wrong: #C2410C;
+  --color-crash-wrong-soft: #FDEEE6;
+  --color-crash-wrong-line: #F5C6AE;
   --color-manage-card-line: #E9E7F2;
   --color-manage-chip-line: #C9BEFB;
   --color-manage-chip-hover: #E2DCFC;
@@ -527,6 +551,8 @@
   --font-notebook: var(--font-dm-sans-face), 'DM Sans', ui-sans-serif, system-ui, sans-serif;
   --font-hand: var(--font-patrick-hand-face), 'Patrick Hand', cursive;
   --font-caveat: var(--font-caveat-face), 'Caveat', cursive;
+  --font-crash-serif: var(--font-noto-serif), 'Noto Serif', Georgia, serif;
+  --font-crash-sans: var(--font-noto-sans), 'Noto Sans', var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
   --text-sm: 14px;
@@ -607,6 +633,8 @@
   --shadow-account-modal: 0 16px 44px rgb(26 23 51 / 0.18);
   --shadow-account-toast: 0 16px 44px rgb(31 26 56 / 0.18);
   --shadow-account-tab: 0 1px 4px rgb(26 23 51 / 0.08);
+  --shadow-crash-card: 0 1px 2px rgb(27 27 47 / 0.04);
+  --shadow-crash-pop: 0 18px 48px rgb(27 27 47 / 0.18);
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
@@ -623,6 +651,9 @@
     --space-lg: 24px;
     --space-xl: 32px;
     --space-2xl: 48px;
+  }
+  [data-theme="crash"] {
+    --color-canvas: var(--color-crash-page);
   }
 }
 

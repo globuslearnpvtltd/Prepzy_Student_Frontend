@@ -127,7 +127,7 @@ export function useGoals(current: ExamConfig | null) {
       : examName;
   // Pages without an exam (/manage-plans, /purchase) manage plans of the student's first exam.
   const home = current ?? owned[0]?.exam ?? null;
-  return { groups, label, home, hasGoals: owned.length > 0 };
+  return { groups, label, home, hasGoals: owned.length > 0, examName, classTitle: planLabel };
 }
 
 /** Switches to a goal: picks its class (active plans only) and opens that exam's dashboard. */
@@ -225,16 +225,22 @@ function Pill({
   );
 }
 
+/**
+ * A page-specific goal button (instead of the pill): rendered inside the menu / sheet trigger, so it must spread the
+ * props it gets onto its button. `examName` / `classTitle` are the current goal's names.
+ */
+export type GoalTrigger = (goal: { examName: string; classTitle: string; label: string; open: boolean; compact: boolean; disabled?: boolean }) => React.ReactElement;
+
 /** Desktop: the goals pill ("{Exam} · {Class}"; competitive: "{Class}") opening the "My goals" dropdown. */
-export function GoalMenu({ exam }: { exam: ExamConfig | null }) {
-  const { groups, label, home, hasGoals } = useGoals(exam);
+export function GoalMenu({ exam, trigger }: { exam: ExamConfig | null; trigger?: GoalTrigger }) {
+  const { groups, label, home, hasGoals, examName, classTitle } = useGoals(exam);
   const switchGoal = useSwitchGoal();
   const [open, setOpen] = useState(false);
-  if (!hasGoals) return null;
+  if (!hasGoals) return trigger ? trigger({ examName, classTitle, label, open: false, compact: false, disabled: true }) : null;
   return (
     <DropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
-        <Pill label={label} open={open} />
+        {trigger ? trigger({ examName, classTitle, label, open, compact: false }) : <Pill label={label} open={open} />}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -296,16 +302,16 @@ export function GoalMenu({ exam }: { exam: ExamConfig | null }) {
 }
 
 /** Mobile: the compact pill opening the "My goals" bottom sheet (same rows, 64px tall). */
-export function GoalSheet({ exam }: { exam: ExamConfig | null }) {
-  const { groups, label, home, hasGoals } = useGoals(exam);
+export function GoalSheet({ exam, trigger }: { exam: ExamConfig | null; trigger?: GoalTrigger }) {
+  const { groups, label, home, hasGoals, examName, classTitle } = useGoals(exam);
   const switchGoal = useSwitchGoal();
   const [open, setOpen] = useState(false);
-  if (!hasGoals) return null;
+  if (!hasGoals) return trigger ? trigger({ examName, classTitle, label, open: false, compact: true, disabled: true }) : null;
   const close = () => setOpen(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Pill label={label} open={open} compact />
+        {trigger ? trigger({ examName, classTitle, label, open, compact: true }) : <Pill label={label} open={open} compact />}
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}

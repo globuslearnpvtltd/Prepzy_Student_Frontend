@@ -92,6 +92,35 @@ describe('apiClient', () => {
   });
 });
 
+describe('apiClient.download', () => {
+  it('returns the file as a Blob, with cookies and the site environment', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    server.use(
+      http.get(`${API}/api/file`, () => new HttpResponse('%PDF', { headers: { 'Content-Type': 'application/pdf' } })),
+    );
+    const blob = await apiClient.download('/api/file');
+    expect(blob.size).toBe(4);
+    expect(fetchSpy.mock.calls[0]?.[1]).toMatchObject({ credentials: 'include', headers: { 'X-Prepzy-Env': 'test' } });
+    fetchSpy.mockRestore();
+  });
+
+  it('throws ApiError on an error answer (401 reported) and on network failures', async () => {
+    const unauthorized = vi.fn();
+    const off = onApiEvent('unauthorized', unauthorized);
+    server.use(
+      http.get(`${API}/api/file`, () =>
+        HttpResponse.json({ code: 'UNAUTHORIZED', message: 'Sign in' }, { status: 401 }),
+      ),
+    );
+    await expect(apiClient.download('/api/file')).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
+    expect(unauthorized).toHaveBeenCalledTimes(1);
+    off();
+
+    server.use(http.get(`${API}/api/file`, () => HttpResponse.error()));
+    await expect(apiClient.download('/api/file')).rejects.toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
+  });
+});
+
 describe('helpers', () => {
   it('builds URLs against the base', () => {
     expect(buildUrl('https://api.x', '/api/a', { q: 'b c' })).toBe('https://api.x/api/a?q=b+c');
@@ -111,9 +140,22 @@ describe('helpers', () => {
   });
 
   it('shows the "try again in a moment" message when the database is briefly unreachable', () => {
-    const error = new ApiError({ status: 503, code: 'DATABASE_UNAVAILABLE', message: "We couldn't reach our servers just now." });
+    const error = new ApiError({
+      status: 503,
+      code: 'DATABASE_UNAVAILABLE',
+      message: "We couldn't reach our servers just now.",
+    });
     expect(userMessage(error)).toBe("We couldn't reach our servers just now.");
     expect(error.isRetryable).toBe(true);
+  });
+
+  it('says when a crash course feature is not set up yet', () => {
+    const error = new ApiError({
+      status: 503,
+      code: 'CRASH_COURSE_NOT_READY',
+      message: 'Crash course practice tests are not set up yet.',
+    });
+    expect(userMessage(error)).toBe('Crash course practice tests are not set up yet.');
   });
 
   it('assertOk rejects 200 responses that carry a failure', () => {

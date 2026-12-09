@@ -19,16 +19,18 @@ export function HistoryTable({
   onDownload: (row: HistoryRow) => void;
 }) {
   return (
-    <div className="bg-surface w-full rounded-[20px] border border-manage-card-line p-[20px] lg:p-[24px]">
-      <p className="font-display m-0 pb-[16px] text-[20px] leading-normal font-semibold text-onboarding-ink">Billing history · {title}</p>
+    <div className="bg-surface border-manage-card-line w-full rounded-[20px] border p-[20px] lg:p-[24px]">
+      <p className="font-display text-onboarding-ink m-0 pb-[16px] text-[20px] leading-normal font-semibold">
+        Billing history · {title}
+      </p>
 
       {rows.length === 0 ? (
-        <p className="m-0 py-[12px] text-[13px] leading-normal text-neutral-550">{emptyText}</p>
+        <p className="text-neutral-550 m-0 py-[12px] text-[13px] leading-normal">{emptyText}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse">
             <thead>
-              <tr className="border-b border-manage-card-line">
+              <tr className="border-manage-card-line border-b">
                 <th className="w-[22%] pb-[12px] text-left font-normal">
                   <p className={head}>INVOICE</p>
                 </th>
@@ -48,7 +50,7 @@ export function HistoryTable({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.key} className="border-b border-manage-card-line">
+                <tr key={row.key} className="border-manage-card-line border-b">
                   <td className="py-[14px] pr-[12px]">
                     {row.invoiceNo && row.invoiceUrl ? (
                       <button type="button" onClick={() => onDownload(row)} className={`${cell} underline`}>
@@ -62,20 +64,20 @@ export function HistoryTable({
                   <td className={`py-[14px] pr-[12px] ${cell}`}>{row.plan}</td>
                   <td className="py-[14px] pr-[12px]">
                     <span className={cell}>{row.amount}</span>
-                    {row.note && <span className="ml-[8px] text-[11px] font-medium text-neutral-550">{row.note}</span>}
+                    {row.note && <span className="text-neutral-550 ml-[8px] text-[11px] font-medium">{row.note}</span>}
                   </td>
                   <td className="py-[14px] text-right">
                     {row.invoiceUrl ? (
                       <button
                         type="button"
                         onClick={() => onDownload(row)}
-                        className="font-partner inline-flex items-center gap-[7px] text-[14.5px] font-bold text-brand-700 hover:underline"
+                        className="font-partner text-brand-700 inline-flex items-center gap-[7px] text-[14.5px] font-bold hover:underline"
                       >
                         <Image src="/illustrations/plans/invoice.svg" alt="" width={17} height={17} />
                         Invoice
                       </button>
                     ) : (
-                      <span className="text-[12px] text-account-placeholder">No invoice</span>
+                      <span className="text-account-placeholder text-[12px]">No invoice</span>
                     )}
                   </td>
                 </tr>
@@ -85,7 +87,7 @@ export function HistoryTable({
         </div>
       )}
 
-      <p className="m-0 pt-[16px] text-[13px] leading-normal text-neutral-550">{footer}</p>
+      <p className="text-neutral-550 m-0 pt-[16px] text-[13px] leading-normal">{footer}</p>
     </div>
   );
 }

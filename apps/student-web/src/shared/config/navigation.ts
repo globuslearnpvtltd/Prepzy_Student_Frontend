@@ -72,6 +72,8 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
     // Ask Socrates is the CBSE doubt solver (full screen, its own header), as on CBSE.
     { key: 'ask-socrates', label: 'Ask Socrates', icon: SocratesIcon, href: routes.doubtSolver },
   ],
+  // Crash course: its own sidebar and items (features/crash-course).
+  'crash-course': [],
 };
 
 export function navigationFor(exam: Pick<ExamConfig, 'category'>): readonly NavItem[] {
@@ -111,6 +113,12 @@ export const SECTIONS: Record<ExamCategory, Partial<Record<SectionKey, string>>>
     'refer-and-earn': 'Refer & Earn',
     profile: 'My Profile',
     plans: 'My Plans',
+  },
+  'crash-course': {
+    'doubt-solver': 'Ask Socrates',
+    'refer-and-earn': 'Refer & Earn',
+    profile: 'My Profile',
+    plans: 'Manage Plans',
   },
 };
 

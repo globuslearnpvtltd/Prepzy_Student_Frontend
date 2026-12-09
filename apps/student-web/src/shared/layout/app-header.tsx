@@ -19,7 +19,7 @@ import { useMobileNav } from './mobile-nav-store';
 import { SearchBox } from './search-box';
 
 /** The navbar logo opens the marketing website (env `marketingUrl`); without one it stays on the student's dashboard. */
-function Logo({
+export function Logo({
   exam,
   compact = false,
   className,
@@ -156,7 +156,7 @@ function BoardDrawer({ exam, onClose }: { exam: ExamConfig; onClose: () => void 
 }
 
 /** Competitive (and exam-less) mobile: the account menu in a floating panel under the avatar. */
-function AccountPanel({ exam, onClose }: { exam: ExamConfig | null; onClose: () => void }) {
+export function AccountPanel({ exam, onClose }: { exam: ExamConfig | null; onClose: () => void }) {
   return (
     <div role="dialog" aria-label="Account" className="md:hidden">
       <div className="fixed inset-0 z-[98] bg-neutral-950/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />

@@ -17,7 +17,8 @@ import type {
 import { emptyCounts, num, str, strOrNull, toSubmitSummary, type TestAdapter } from './types';
 
 /** Board test types the v4 exam player runs (`${assessmentsApiBase}/<testType>/…`). */
-export type BoardTestType = 'mock' | 'pyq' | 'chapter-pyq' | 'custom' | 'mid' | 'final' | 'quiz';
+/** Board player test types (`practice`: a crash course question item, keyed by the item id). */
+export type BoardTestType = 'mock' | 'pyq' | 'chapter-pyq' | 'custom' | 'mid' | 'final' | 'quiz' | 'practice';
 
 /** Board papers (CBSE mock, PYQ, chapter PYQ, custom, mid, final, quiz): MCQ + written answers graded on submit. */
 export interface BoardEndpoints {
@@ -163,10 +164,16 @@ export function toBoardAnswers(raws: RawBoardQuestion[], snapshot: AttemptSnapsh
     if (answer?.kind === 'parts') {
       return {
         ...base,
-        sub_answers: (raw.sub_questions ?? []).map((p) => ({ id: p.id, selected_answer: writtenPayload(answer.parts[str(p.id)]) })),
+        sub_answers: (raw.sub_questions ?? []).map((p) => ({
+          id: p.id,
+          selected_answer: writtenPayload(answer.parts[str(p.id)]),
+        })),
       };
     }
-    return { ...base, selected_answer: answer?.kind === 'written' ? writtenPayload(answer) : { text: null, images: [] } };
+    return {
+      ...base,
+      selected_answer: answer?.kind === 'written' ? writtenPayload(answer) : { text: null, images: [] },
+    };
   });
 }
 
@@ -239,15 +246,15 @@ const SET_STATUS: Record<string, SetStatus> = { completed: 'completed', in_progr
 export function createBoardAdapter(endpoints: BoardEndpoints): TestAdapter {
   type Context = { setId: string; attemptId: string; raws: RawBoardQuestion[] };
   const typeBase = (exam: ExamRef) => `${assessmentsApiBase(exam)}/${endpoints.testType}`;
-  const attemptUrl = (exam: ExamRef, attemptId: string) => `${typeBase(exam)}/attempts/${encodeURIComponent(attemptId)}`;
+  const attemptUrl = (exam: ExamRef, attemptId: string) =>
+    `${typeBase(exam)}/attempts/${encodeURIComponent(attemptId)}`;
 
   return {
     async start({ exam, classId }, setId) {
       const body = assertOk(
-        await apiClient.post<{ data?: { attempt_id?: string | number; questions?: RawBoardQuestion[]; time_left?: number } }>(
-          `${typeBase(exam)}/sets/${encodeURIComponent(setId)}/attempts`,
-          { class_id: classId },
-        ),
+        await apiClient.post<{
+          data?: { attempt_id?: string | number; questions?: RawBoardQuestion[]; time_left?: number };
+        }>(`${typeBase(exam)}/sets/${encodeURIComponent(setId)}/attempts`, { class_id: classId }),
       );
       // A question listed twice (older quiz sessions could pick one twice) is shown and answered once.
       const seen = new Set<string>();

@@ -177,7 +177,13 @@ describe('SetupForm', () => {
     server.use(
       lengthOptions([
         { plan_length: 1, target_year: 2027, class_id: 21, has_bundle: false, bundle_options: [] },
-        { plan_length: 2, target_year: 2028, class_id: 21, has_bundle: true, bundle_options: [{ exam_id: 1, title: 'CBSE' }] },
+        {
+          plan_length: 2,
+          target_year: 2028,
+          class_id: 21,
+          has_bundle: true,
+          bundle_options: [{ exam_id: 1, title: 'CBSE' }],
+        },
       ]),
       onboarded((b) => (body = b)),
     );
@@ -188,7 +194,9 @@ describe('SetupForm', () => {
     // A length with a combo plan asks what to prepare for next (step 5), as in the previous app.
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getAllByText('What are you preparing for?').length).toBeGreaterThan(0);
-    expect(screen.getByRole('radio', { name: 'NEET UG only' })).toHaveTextContent('You get Topper NEET UG Monthly free');
+    expect(screen.getByRole('radio', { name: 'NEET UG only' })).toHaveTextContent(
+      'You get Topper NEET UG Monthly free',
+    );
     const bundle = screen.getByRole('radio', { name: 'NEET UG + CBSE' });
     // The registry's wording for what the combo adds.
     expect(bundle).toHaveTextContent('NEET UG only + CBSE Class 11 and 12 (PCB)');
@@ -243,7 +251,15 @@ describe('SetupForm', () => {
           success: true,
           data: {
             choose: 'target_year',
-            plan_lengths: [{ plan_length: 1, target_year: 2027, class_id: 40, has_bundle: true, bundle_options: [{ exam_id: 1, title: 'CBSE' }] }],
+            plan_lengths: [
+              {
+                plan_length: 1,
+                target_year: 2027,
+                class_id: 40,
+                has_bundle: true,
+                bundle_options: [{ exam_id: 1, title: 'CBSE' }],
+              },
+            ],
           },
         }),
       ),
@@ -272,7 +288,10 @@ describe('SetupForm', () => {
 
     server.use(
       http.get(`${API}/api/v4/billing/competitive/2/onboarding-options`, () =>
-        HttpResponse.json({ success: false, message: 'Plans unavailable', code: 'PURCHASE_NOT_AVAILABLE' }, { status: 404 }),
+        HttpResponse.json(
+          { success: false, message: 'Plans unavailable', code: 'PURCHASE_NOT_AVAILABLE' },
+          { status: 404 },
+        ),
       ),
     );
     renderWithProviders(<SetupForm />);
@@ -320,13 +339,19 @@ describe('SetupForm', () => {
     let body: Record<string, unknown> = {};
     server.use(
       http.get(`${API}/api/v4/exams`, () =>
-        HttpResponse.json({ success: true, data: [{ exam_id: 10, exam_name: 'JAC', exam_slice: 'jac2', category: 'board' }] }),
+        HttpResponse.json({
+          success: true,
+          data: [{ exam_id: 10, exam_name: 'JAC', exam_slice: 'jac2', category: 'board' }],
+        }),
       ),
       http.get(`${API}/api/v4/billing/board/10/onboarding-options`, () =>
         HttpResponse.json({ success: true, data: { choose: 'class', plan_lengths: [] } }),
       ),
       http.get(`${API}/api/v4/learn/board/10/classes`, () =>
-        HttpResponse.json({ success: true, data: { classes: [{ class_id: 2, title: 'CLASS 10', exam_id: 1, stream_name: '' }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { classes: [{ class_id: 2, title: 'CLASS 10', exam_id: 1, stream_name: '' }] },
+        }),
       ),
       onboarded((b) => (body = b)),
     );
@@ -336,5 +361,36 @@ describe('SetupForm', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Continue' })[0]!);
     await waitFor(() => expect(body).toMatchObject({ exam_id: 10, class_id: 2 }));
     expect(navigation.replace).toHaveBeenCalledWith('/welcome?exam=jac2');
+  });
+
+  it('signs up for a crash course: picks a program and opens the welcome screen (its crash plan card)', async () => {
+    useOnboardingStore.getState().startOtp('+919876543210', 'signup');
+    useOnboardingStore.getState().selectExam(12, 'CBSE Crash Course');
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.get(`${API}/api/v4/exams`, () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            { exam_id: 12, exam_name: 'CBSE Crash Course', exam_slice: 'cbse-crash-course', category: 'crash-course' },
+          ],
+        }),
+      ),
+      http.get(`${API}/api/v4/billing/crash-course/12/onboarding-options`, () =>
+        HttpResponse.json({ success: true, data: { choose: 'class', plan_lengths: [] } }),
+      ),
+      http.get(`${API}/api/v4/learn/crash-course/12/classes`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { classes: [{ class_id: 31, title: 'Class 10 Crash Course', exam_id: 12, stream_name: '' }] },
+        }),
+      ),
+      onboarded((b) => (body = b)),
+    );
+    renderWithProviders(<SetupForm />);
+    await userEvent.click(await screen.findByRole('button', { name: /Class 10/ }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Continue' })[0]!);
+    await waitFor(() => expect(body).toMatchObject({ exam_id: 12, class_id: 31 }));
+    expect(navigation.replace).toHaveBeenCalledWith('/welcome?exam=cbse-crash-course');
   });
 });

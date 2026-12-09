@@ -175,7 +175,15 @@ describe('doubt solver api', () => {
         data: { chats: [{ chat_id: 5, title: 'T', subject_id: 1, subject_name: 'PHYSICS', first_message: 'F' }] },
       }),
     ).toEqual([
-      { chatId: 5, title: 'T', lastMessageAt: null, subjectId: 1, subjectName: 'PHYSICS', firstMessage: 'F' },
+      {
+        chatId: 5,
+        title: 'T',
+        lastMessageAt: null,
+        subjectId: 1,
+        subjectName: 'PHYSICS',
+        firstMessage: 'F',
+        replyCount: 0,
+      },
     ]);
   });
 

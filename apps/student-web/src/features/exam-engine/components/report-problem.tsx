@@ -41,7 +41,11 @@ export function ReportProblem({ questionId, questionHtml }: { questionId: string
   return (
     <>
       <div className="flex justify-end">
-        <button type="button" onClick={() => setOpen(true)} className="text-danger-600 flex items-center gap-2.5 text-sm">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="text-danger-600 flex items-center gap-2.5 text-sm"
+        >
           <TriangleAlert aria-hidden className="size-4" />
           <span className="underline">Report a problem</span>
         </button>
@@ -64,16 +68,21 @@ export function ReportProblem({ questionId, questionHtml }: { questionId: string
                   type="button"
                   aria-pressed={section === s}
                   onClick={() => setSection(s)}
-                  className={cx('rounded-full border px-3 py-1.5 text-xs', section === s ? 'border-brand-600 bg-brand-75' : 'border-border')}
+                  className={cx(
+                    'rounded-full border px-3 py-1.5 text-xs',
+                    section === s ? 'border-brand-600 bg-brand-75' : 'border-border',
+                  )}
                 >
                   {s}
                 </button>
               ))}
             </div>
           </fieldset>
-          <div className="flex flex-col gap-2.5 md:flex-row">
-            <div className="w-full md:w-[65%]">
-              <label htmlFor={descriptionId} className="mb-2 block text-sm font-medium">
+          {/* Two columns sharing rows (subgrid): the labels sit in one row, so the boxes start at the same height
+              even when the screenshot label wraps. */}
+          <div className="flex flex-col gap-2.5 md:grid md:grid-cols-[65fr_35fr] md:grid-rows-[auto_auto_auto] md:gap-x-2.5 md:gap-y-0">
+            <div className="flex w-full flex-col md:row-span-3 md:grid md:grid-rows-subgrid">
+              <label htmlFor={descriptionId} className="mb-2 block self-end text-sm font-medium">
                 Describe the issue
               </label>
               <textarea
@@ -81,11 +90,11 @@ export function ReportProblem({ questionId, questionHtml }: { questionId: string
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Write your problem here..."
-                className="border-border h-20 w-full rounded-lg border p-3 text-sm md:h-40"
+                className="border-border block h-20 w-full rounded-lg border p-3 text-sm md:h-40"
               />
             </div>
-            <div className="w-full md:w-[35%]">
-              <label htmlFor={fileId} className="mb-2 block text-sm font-medium">
+            <div className="flex w-full flex-col md:row-span-3 md:grid md:grid-rows-subgrid">
+              <label htmlFor={fileId} className="mb-2 block self-end text-sm font-medium">
                 Upload Screenshot (optional)
               </label>
               <label
@@ -99,9 +108,19 @@ export function ReportProblem({ questionId, questionHtml }: { questionId: string
                   <ImagePlus aria-hidden className="text-foreground-muted size-6" />
                 )}
               </label>
-              <input id={fileId} type="file" accept="image/*" className="sr-only" onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
+              <input
+                id={fileId}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+              />
               {image && (
-                <button type="button" onClick={() => setImage(null)} className="text-danger-600 mt-1 flex items-center gap-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setImage(null)}
+                  className="text-danger-600 mt-1 flex items-center gap-1 text-xs"
+                >
                   <X aria-hidden className="size-3" /> Remove screenshot
                 </button>
               )}

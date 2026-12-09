@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 
 describe('Advantage offer popup (board dashboard)', () => {
-  it('shows Prepzy Advantage for the class on screen with its books and price', async () => {
+  it('shows Prepzy Advantage for the class on screen with its books', async () => {
     handlers();
     renderWithProviders(<AdvantageOfferPopup />, { exam: cbse });
 
@@ -67,7 +67,8 @@ describe('Advantage offer popup (board dashboard)', () => {
     expect(dialog).toHaveTextContent('New on Prepzy');
     expect(dialog).toHaveTextContent('Mathematics · based on R.D. Sharma and R.S. Aggarwal');
     expect(dialog).toHaveTextContent("Social Science · based on S. Chand's");
-    expect(dialog).toHaveTextContent('₹1,249 · Topper plan valid till 30 Apr 2027.');
+    // The price line was taken out of the popup (main, "removed basic plan").
+    expect(dialog).not.toHaveTextContent('₹1,249');
     expect(dialog).not.toHaveTextContent('Works with any board');
     expect(screen.getByRole('link', { name: "See what's inside" })).toHaveAttribute(
       'href',

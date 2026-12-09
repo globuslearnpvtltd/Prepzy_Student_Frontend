@@ -8,8 +8,11 @@
 /**
  * Every exam category (exam_types.type_key). Prepzy Advantage (reference books with workbooks and tests) replaced the
  * earlier `reference` placeholder category.
+ * `crash-course`: fixed-calendar board crash courses ("Final Over"). A crash exam's classes are its programs; its pages
+ * are the plan screens (features/crash-course) plus the board test players. Sign-up offers it like any exam (user,
+ * 2026-12-04): the student picks a program and starts Basic on the plan on sale that day.
  */
-export type ExamCategory = 'board' | 'competitive' | 'prepzy-advantage';
+export type ExamCategory = 'board' | 'competitive' | 'prepzy-advantage' | 'crash-course';
 
 /** Test types the unified exam engine supports. Labels and behaviour live in test-types.ts. */
 export type TestTypeKey = 'mock' | 'pyq' | 'chapter-pyq' | 'custom' | 'mid' | 'final' | 'quiz' | 'dpp' | 'practice';
@@ -38,8 +41,12 @@ export interface ExamDesign {
    *   (GET …/onboarding-options). `classId` is the exam's class for test pages while the plan is loading (optional).
    *   `bundleDetail` describes what the combo adds on the "What are you preparing for?" card (optional; else the
    *   bundled exams' names).
+   * `welcome: false`: after sign-up go straight to the dashboard (the welcome screen is about the free Topper month,
+   * which this exam's sign-up doesn't grant).
    */
-  onboarding: { kind: 'choose-class' } | { kind: 'choose-target-year'; classId?: number; bundleDetail?: string };
+  onboarding:
+    | { kind: 'choose-class'; welcome?: boolean }
+    | { kind: 'choose-target-year'; classId?: number; bundleDetail?: string };
 }
 
 /** An exam page's exam: its design plus the backend's exam_id (provided by ExamFrame via useExam). */
@@ -100,7 +107,21 @@ export const examList: readonly ExamDesign[] = Object.values(EXAMS);
 /** Categories that have exam pages: all of them. An unknown category from the backend has none. */
 export type PageCategory = ExamCategory;
 export const isPageCategory = (category: string): category is PageCategory =>
-  category === 'board' || category === 'competitive' || category === 'prepzy-advantage';
+  category === 'board' || category === 'competitive' || category === 'prepzy-advantage' || category === 'crash-course';
+
+/** Categories a student can pick at sign-up (/exam-selection). Prepzy Advantage isn't offered at sign-up. */
+export const ONBOARDING_CATEGORIES: readonly ExamCategory[] = ['board', 'competitive', 'crash-course'];
+
+/** Categories whose pages and test players work like a board exam's (classes, the board test player). */
+export const isBoardLike = (category: ExamCategory | null | undefined): boolean =>
+  category === 'board' || category === 'crash-course';
+
+/**
+ * The test player's layout per category: board papers use the CBSE player (previous app's mock exam), competitive papers
+ * the NEET player. Crash courses use the NEET layout with board papers' question types (user, 2026-12-01).
+ */
+export const testPlayerLook = (category: ExamCategory | null | undefined): 'board' | 'competitive' =>
+  category === 'board' ? 'board' : 'competitive';
 
 /** How an exam of each category behaves when the registry has no entry for it. */
 export const CATEGORY_DEFAULTS: Record<PageCategory, Pick<ExamDesign, 'testTypes' | 'theme' | 'onboarding'>> = {
@@ -120,6 +141,14 @@ export const CATEGORY_DEFAULTS: Record<PageCategory, Pick<ExamDesign, 'testTypes
   'prepzy-advantage': {
     testTypes: [],
     theme: 'prepzy_advantage',
+    onboarding: { kind: 'choose-class' },
+  },
+  // Chapter tests (board quiz player, keyed by the unit test's assessment id), mock papers, PYQ papers and the plan's
+  // question items (practice, keyed by the item id: NCERT questions, chapter PYQs, revise lists; graded like a paper).
+  'crash-course': {
+    testTypes: ['quiz', 'mock', 'pyq', 'practice'],
+    theme: 'crash',
+    // Sign-up starts Basic only (no free Topper month); the welcome screen shows the crash plan (design 2026-12-07).
     onboarding: { kind: 'choose-class' },
   },
 };
@@ -144,7 +173,13 @@ export function examDesignFor(entry: Pick<CatalogEntry, 'name' | 'examSlice' | '
   const known = examList.find((exam) => exam.examSlice === slice);
   if (known) return known.category === entry.category ? known : null;
   if (!isPageCategory(entry.category) || !URL_SAFE.test(slice) || isExamSlug(slice)) return null;
-  return { slug: slice, examSlice: entry.examSlice, label: entry.name, category: entry.category, ...CATEGORY_DEFAULTS[entry.category] };
+  return {
+    slug: slice,
+    examSlice: entry.examSlice,
+    label: entry.name,
+    category: entry.category,
+    ...CATEGORY_DEFAULTS[entry.category],
+  };
 }
 
 /** Every catalog exam that has pages, with its design and exam_id. */

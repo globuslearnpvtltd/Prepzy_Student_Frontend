@@ -7,7 +7,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useState } from 'react';
-import type { ExamCategory, TestTypeKey } from '@/shared/config/exams';
+import { isBoardLike, type ExamCategory, type TestTypeKey } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { PageSpinner, StatusScreen } from '@/shared/layout/status-screens';
@@ -62,7 +62,7 @@ export function ResultContent({
   home: { label: string; href: string };
   category: ExamCategory;
 }) {
-  return category === 'board' ? (
+  return isBoardLike(category) ? (
     <BoardResult result={result} home={home} />
   ) : (
     <CompetitiveResult result={result} home={home} />

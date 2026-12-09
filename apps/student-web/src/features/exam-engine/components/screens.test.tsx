@@ -551,7 +551,8 @@ describe('QuestionView', () => {
 /* ------------------------------- submit flow ------------------------------ */
 
 describe('submit flow', () => {
-  const counts = { answeredTotal: 3, unanswered: 2, marked: 1 } as Parameters<typeof SubmitDialog>[0]['counts'];
+  // 5 questions: 2 answered, 1 marked for review (with an answer), 1 opened and left blank, 1 never opened.
+  const counts = { answered: 2, marked: 1, skipped: 1, 'not-visited': 1, answeredTotal: 3, unanswered: 2 };
 
   it('summarises the attempt, warns about written grading and shows submit errors', async () => {
     const onSubmit = vi.fn();
@@ -569,9 +570,14 @@ describe('submit flow', () => {
       />,
     );
     const dialog = screen.getByRole('dialog', { name: 'Submit your test?' });
-    expect(dialog).toHaveTextContent(
-      'You have answered 3 of 5 questions. 2 are still unanswered. 1 are marked for review.',
-    );
+    expect(dialog).toHaveTextContent('You have answered 3 of 5 questions. 2 questions have no answer.');
+    // The exact count of each palette status, as in the legend (they add up to 5).
+    const summary = within(dialog).getByRole('list', { name: 'Summary' });
+    const rows = within(summary)
+      .getAllByRole('listitem')
+      .map((row) => row.textContent);
+    expect(rows).toEqual(['02Answered', '01Not answered', '01Marked for review', '01Not visited']);
+    expect(dialog).toHaveTextContent('The 1 question marked for review has an answer and will be marked.');
     expect(dialog).toHaveTextContent('Written answers are evaluated');
     expect(dialog).toHaveTextContent("We couldn't submit. Your answers are saved");
     await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
@@ -586,7 +592,7 @@ describe('submit flow', () => {
       <SubmitDialog
         open
         onOpenChange={onOpenChange}
-        counts={{ ...counts, unanswered: 0, marked: 0 }}
+        counts={{ answered: 3, marked: 0, skipped: 0, 'not-visited': 0, answeredTotal: 3, unanswered: 0 }}
         total={3}
         hasWritten
         pending
@@ -595,6 +601,8 @@ describe('submit flow', () => {
       />,
     );
     expect(screen.getByRole('dialog')).toHaveTextContent('You have answered 3 of 3 questions.');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('no answer');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('will be marked');
     expect(screen.getByRole('button', { name: /Evaluating/ })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -616,7 +624,7 @@ describe('submit flow', () => {
   ])('rates %i/%i as "%s"', (obtained, totalMarks, text) => {
     renderWithProviders(
       <CompletedDialog
-        summary={{ totalQuestions: 10, totalMarks, obtained, correct: 6, incorrect: 1, partial: 1 }}
+        summary={{ totalQuestions: 10, totalMarks, obtained, correct: 6, incorrect: 1, partial: 1, unattempted: null }}
         action={<button type="button">See result</button>}
       />,
     );
@@ -626,10 +634,39 @@ describe('submit flow', () => {
     expect(screen.getByText('Total Questions: 10')).toBeInTheDocument();
   });
 
+  it('shows the questions left blank as Not Answered, not Incorrect', () => {
+    renderWithProviders(
+      <CompletedDialog
+        summary={{
+          totalQuestions: 54,
+          totalMarks: 121,
+          obtained: 0,
+          correct: 0,
+          incorrect: 3,
+          partial: 0,
+          unattempted: 51,
+        }}
+        action={null}
+      />,
+    );
+    const value = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+    expect(value('Correct')).toBe('0');
+    expect(value('Incorrect')).toBe('3');
+    expect(value('Not Answered')).toBe('51');
+  });
+
   it('handles a summary without totals', () => {
     renderWithProviders(
       <CompletedDialog
-        summary={{ totalQuestions: null, totalMarks: null, obtained: null, correct: null, incorrect: 0, partial: 0 }}
+        summary={{
+          totalQuestions: null,
+          totalMarks: null,
+          obtained: null,
+          correct: null,
+          incorrect: 0,
+          partial: 0,
+          unattempted: null,
+        }}
         action={null}
       />,
     );

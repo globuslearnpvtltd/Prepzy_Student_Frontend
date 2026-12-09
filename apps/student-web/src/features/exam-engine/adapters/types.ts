@@ -1,5 +1,14 @@
 import type { ExamRef } from '@/shared/config/exams';
-import type { AttemptSnapshot, SubmitOutcome, SubmitSummary, ExamResult, ExamSession, SubjectGroup, TestContext, TestSetSummary } from '../model';
+import type {
+  AttemptSnapshot,
+  SubmitOutcome,
+  SubmitSummary,
+  ExamResult,
+  ExamSession,
+  SubjectGroup,
+  TestContext,
+  TestSetSummary,
+} from '../model';
 
 /** What the engine needs from a backend. One implementation per backend family. */
 export interface TestAdapter {
@@ -46,5 +55,6 @@ export function toSubmitSummary(raw: Record<string, unknown> | null | undefined)
     correct: num(raw.correct_answers),
     incorrect: num(raw.incorrect_answers),
     partial: num(raw.partially_correct),
+    unattempted: num(raw.unattempted),
   };
 }

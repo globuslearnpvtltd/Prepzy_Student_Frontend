@@ -104,7 +104,8 @@ describe('written answer HTML', () => {
 
 describe('rich written answers', () => {
   const image = { url: 'https://cdn/a.png?x=1&y=2', publicId: 'p1' };
-  const html = '<p>F = <strong>qE</strong></p><ul><li>vector</li></ul><img src="https://cdn/a.png?x=1&amp;y=2" alt="Uploaded answer"><p></p>';
+  const html =
+    '<p>F = <strong>qE</strong></p><ul><li>vector</li></ul><img src="https://cdn/a.png?x=1&amp;y=2" alt="Uploaded answer"><p></p>';
 
   it('stores the editor HTML as is and round-trips it with the images', () => {
     const answer = { text: 'F = qE vector', html, images: [image] };
@@ -116,7 +117,9 @@ describe('rich written answers', () => {
 
   it('appends listed images the HTML does not show, and keeps plain answers working', () => {
     const extra = { url: 'https://cdn/b.png', publicId: 'p2' };
-    expect(writtenToHtml({ text: 'x', html: '<p>x</p>', images: [extra] })).toBe('<p>x</p><p><img src="https://cdn/b.png" alt="Answer image"></p>');
+    expect(writtenToHtml({ text: 'x', html: '<p>x</p>', images: [extra] })).toBe(
+      '<p>x</p><p><img src="https://cdn/b.png" alt="Answer image"></p>',
+    );
     expect(writtenToHtml({ text: 'plain', html: '', images: [] })).toBe('<p>plain</p>');
     expect(toWritten({ text: '', images: [] })).toEqual({ text: '', images: [] });
     expect(isAnswered({ kind: 'written', text: '', html: '<p><img src="u"></p>', images: [extra] })).toBe(true);

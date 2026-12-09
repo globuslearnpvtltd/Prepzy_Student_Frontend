@@ -31,7 +31,7 @@ describe('exam registry', () => {
 
   it('has no reference category (replaced by Prepzy Advantage)', () => {
     expect(isPageCategory('prepzy-advantage')).toBe(true);
-    expect(isPageCategory('reference')).toBe(false);
+    expect(isPageCategory('unsupported')).toBe(false);
   });
 
   it('knows which test types each exam has', () => {
@@ -46,8 +46,8 @@ describe('exams from the backend catalog (DB rows only)', () => {
     { examId: 2, name: 'NEET-UG', examSlice: 'neet-ug', category: 'competitive' as const },
     { examId: 8, name: 'ICSE', examSlice: 'icse', category: 'board' as const },
     { examId: 9, name: 'JEE Main', examSlice: 'jee-main', category: 'competitive' as const },
-    // A category the app doesn't know (e.g. the old 'reference'): no pages.
-    { examId: 10, name: 'Reference Books', examSlice: 'reference', category: 'reference' as unknown as 'board' },
+    // A category the app doesn't know: no pages.
+    { examId: 10, name: 'Other Books', examSlice: 'other-books', category: 'unsupported' as unknown as 'board' },
     { examId: 11, name: 'Olympiad', examSlice: 'olympiad 2027', category: 'board' as const },
     // A registry slice listed under another category: not this app's exam.
     { examId: 12, name: 'JAC', examSlice: 'jac', category: 'competitive' as const },

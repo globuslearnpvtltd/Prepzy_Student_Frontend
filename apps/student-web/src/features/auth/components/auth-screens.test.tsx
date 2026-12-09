@@ -19,14 +19,14 @@ import { SetupForm } from './setup-form';
 vi.mock('@/shared/ui/toast', () => ({ notify: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }));
 
 // GET /api/v4/exams: JEE Main is active in the backend but has no pages yet; an unknown category (the old
-// 'reference') is not a sign-up exam.
+// 'unsupported') is not a sign-up exam.
 const EXAM_LIST = {
   success: true,
   data: [
     { exam_id: 1, exam_name: 'CBSE', exam_slice: 'cbse', category: 'board' },
     { exam_id: 2, exam_name: 'NEET-UG', exam_slice: 'neet-ug', category: 'competitive' },
     { exam_id: 3, exam_name: 'JEE Main', exam_slice: 'jee-main', category: 'competitive' },
-    { exam_id: 4, exam_name: 'Reference Books', exam_slice: 'reference-books', category: 'reference' },
+    { exam_id: 4, exam_name: 'Other Books', exam_slice: 'other-books', category: 'unsupported' },
     // A slice that can't be a URL segment: no pages, so it's listed as coming soon.
     { exam_id: 5, exam_name: 'Olympiad', exam_slice: 'olympiad 2027', category: 'board' },
     // Bought from /purchase, not signed up for: coming soon here although it has pages.
@@ -61,7 +61,7 @@ describe('ExamPicker', () => {
     // Prepzy Advantage is bought from /purchase: not offered at sign-up at all.
     expect(screen.queryByRole('radio', { name: /Prepzy Advantage/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Prepzy Advantage/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: /Reference Books/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Other Books/ })).not.toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
     // Nothing chosen yet.
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();

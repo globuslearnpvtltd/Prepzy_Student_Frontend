@@ -16,8 +16,14 @@ import type { ReactNode } from 'react';
 import { userMessage } from '@/shared/lib/errors';
 import type { countStatuses } from '../attempt';
 import type { SubmitSummary } from '../model';
+import { StatusLegend, TEST_LEGEND } from './question-palette';
 
-/** "Submit your test?" with how much is answered, unanswered and marked. */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * "Submit your test?" with the exact count of each palette status (the same four as the legend, which add up to the
+ * total): answered, not answered (opened and left blank), marked for review, not visited.
+ */
 export function SubmitDialog({
   open,
   onOpenChange,
@@ -37,20 +43,40 @@ export function SubmitDialog({
   error: unknown;
   onSubmit: () => void;
 }) {
+  // Marked questions win in the palette, so the ones with an answer are "answered" only in answeredTotal.
+  const markedWithAnswer = Math.max(0, counts.answeredTotal - counts.answered);
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent>
         <DialogTitle>Submit your test?</DialogTitle>
         <DialogDescription>
-          You have answered {counts.answeredTotal} of {total} questions.
-          {counts.unanswered > 0 && ` ${counts.unanswered} are still unanswered.`}
-          {counts.marked > 0 && ` ${counts.marked} are marked for review.`}
+          You have answered {counts.answeredTotal} of {plural(total, 'question', 'questions')}.
+          {counts.unanswered > 0 && ` ${plural(counts.unanswered, 'question has', 'questions have')} no answer.`}
         </DialogDescription>
+        <StatusLegend
+          legend={SUBMIT_LEGEND}
+          counts={{
+            answered: counts.answered,
+            skipped: counts.skipped,
+            marked: counts.marked,
+            'not-visited': counts['not-visited'],
+          }}
+          className="p-4 shadow-none"
+        />
+        {markedWithAnswer > 0 && (
+          <p className="text-foreground-muted m-0 text-[13px]">
+            {markedWithAnswer === counts.marked
+              ? `The ${plural(markedWithAnswer, 'question', 'questions')} marked for review ${markedWithAnswer === 1 ? 'has' : 'have'} an answer and will be marked.`
+              : `${markedWithAnswer} of the ${counts.marked} questions marked for review ${markedWithAnswer === 1 ? 'has' : 'have'} an answer and will be marked.`}
+          </p>
+        )}
         {hasWritten && (
           <Alert tone="info">Written answers are evaluated when you submit. This can take up to a minute.</Alert>
         )}
         {!!error && (
-          <Alert tone="danger">{userMessage(error, "We couldn't submit. Your answers are saved — please try again.")}</Alert>
+          <Alert tone="danger">
+            {userMessage(error, "We couldn't submit. Your answers are saved — please try again.")}
+          </Alert>
         )}
         <DialogFooter>
           <DialogClose asChild>
@@ -82,8 +108,8 @@ export function SubmittingScreen({ written }: { written: boolean }) {
               Well Done! Your answers are <span className="text-brand">submitted</span>
             </h2>
             <p className="text-foreground-muted text-sm">
-              Answers are being <span className="text-success font-semibold">Evaluated</span>. Results will be
-              available shortly.
+              Answers are being <span className="text-success font-semibold">Evaluated</span>. Results will be available
+              shortly.
             </p>
             <div className="bg-brand-25 w-full rounded-[14px] p-4 text-left text-sm">
               <p className="font-semibold">Soon, you will see:</p>
@@ -97,13 +123,20 @@ export function SubmittingScreen({ written }: { written: boolean }) {
         ) : (
           <>
             <h2 className="text-xl font-bold">Submitting your test</h2>
-            <p className="text-foreground-muted text-sm">Please wait while we save your answers and calculate your score.</p>
+            <p className="text-foreground-muted text-sm">
+              Please wait while we save your answers and calculate your score.
+            </p>
           </>
         )}
       </div>
     </div>
   );
 }
+
+/** The legend's statuses in the order a student reads a summary: answered first. */
+const SUBMIT_LEGEND = ['answered', 'skipped', 'marked', 'not-visited'].map((status) =>
+  TEST_LEGEND.find((entry) => entry.status === status)!,
+);
 
 function verdict(percent: number) {
   if (percent >= 90) return 'Brilliant!';
@@ -118,9 +151,10 @@ export function CompletedDialog({ summary, action }: { summary: SubmitSummary; a
   const obtained = summary.obtained ?? 0;
   const percent = total > 0 ? Math.round((obtained / total) * 100) : 0;
   const notAnswered =
-    summary.totalQuestions !== null
+    summary.unattempted ??
+    (summary.totalQuestions !== null
       ? Math.max(0, summary.totalQuestions - (summary.correct ?? 0) - (summary.incorrect ?? 0) - (summary.partial ?? 0))
-      : null;
+      : null);
   const stats: { label: string; value: number | null; tone: string }[] = [
     { label: 'Correct', value: summary.correct, tone: 'text-success-450' },
     { label: 'Incorrect', value: summary.incorrect, tone: 'text-danger-450' },
@@ -129,7 +163,11 @@ export function CompletedDialog({ summary, action }: { summary: SubmitSummary; a
   ];
   return (
     <Dialog open>
-      <DialogContent className="bg-canvas text-center" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+      <DialogContent
+        className="bg-canvas text-center"
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         <div className="bg-surface flex flex-col items-center gap-3 rounded-[22px] p-6 shadow-sm">
           <CircleCheck aria-hidden className="text-success-450 size-10" />
           <DialogTitle>Test Completed!</DialogTitle>

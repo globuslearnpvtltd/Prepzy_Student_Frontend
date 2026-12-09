@@ -6,6 +6,13 @@ import { routes } from '@/shared/config/routes';
  * Board papers come from Assessments; competitive ones from their own hub pages; chapter tests from Learn.
  */
 export function testHome(exam: ExamConfig, testType: TestTypeKey): { label: string; href: string } {
+  // Crash course tests open from the plan: chapter tests from their list; papers and question items (practice) from
+  // the day (there is no papers list, user 2026-12-03).
+  if (exam.category === 'crash-course') {
+    return testType === 'quiz'
+      ? { label: 'Chapter tests', href: routes.crashChapterTests(exam.slug) }
+      : { label: 'Today', href: routes.dashboard(exam.slug) };
+  }
   if (exam.category === 'board') {
     if (testType === 'mock' || testType === 'pyq' || testType === 'custom')
       return { label: 'Assessments', href: routes.assessments(exam.slug) };

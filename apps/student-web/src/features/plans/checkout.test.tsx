@@ -32,7 +32,13 @@ const apiPlan = (extra: Partial<ApiPlan>): ApiPlan => ({
 });
 
 // Board variants carry no display fields, so the names below come from the fallback (an older backend).
-const variant = (variant_id: string, class_id: number, class_title: string, plans: ApiPlan[], stream?: [number, string]) => ({
+const variant = (
+  variant_id: string,
+  class_id: number,
+  class_title: string,
+  plans: ApiPlan[],
+  stream?: [number, string],
+) => ({
   variant_id,
   class_id,
   class_title,
@@ -59,27 +65,82 @@ const yearVariant = (year: number, plans: ApiPlan[]) => ({
 });
 
 const cbseVariants = [
-  variant('c12', 12, 'CLASS 12', [apiPlan({ price_id: 1, duration_months: 0, price: 0, cost_price: 0 }), apiPlan({ price_id: 2 })]),
-  variant('c11-pcm', 11, 'CLASS 11', [apiPlan({ price_id: 11, duration_months: 0, price: 0, cost_price: 0 }), apiPlan({ price_id: 12 })], [1, 'PCM']),
-  variant('c11-pcb', 11, 'CLASS 11', [apiPlan({ price_id: 13, duration_months: 12, price: 3999, cost_price: 9999 })], [2, 'PCB']),
+  variant('c12', 12, 'CLASS 12', [
+    apiPlan({ price_id: 1, duration_months: 0, price: 0, cost_price: 0 }),
+    apiPlan({ price_id: 2 }),
+  ]),
+  variant(
+    'c11-pcm',
+    11,
+    'CLASS 11',
+    [apiPlan({ price_id: 11, duration_months: 0, price: 0, cost_price: 0 }), apiPlan({ price_id: 12 })],
+    [1, 'PCM'],
+  ),
+  variant(
+    'c11-pcb',
+    11,
+    'CLASS 11',
+    [apiPlan({ price_id: 13, duration_months: 12, price: 3999, cost_price: 9999 })],
+    [2, 'PCB'],
+  ),
   variant('c10', 10, 'CLASS 10', []),
 ];
 
 const neetVariants = [
   yearVariant(2027, [
-    apiPlan({ price_id: 31, plan_id: 20, plan_title: 'NEET 2027', display_name: 'Topper NEET UG Monthly', tier: 'monthly' }),
-    apiPlan({ price_id: 32, plan_id: 20, plan_title: 'NEET 2027', duration_months: 12, price: 3999, cost_price: 9999, display_name: 'Topper NEET UG 2027', tier: 'yearly' }),
-    apiPlan({ price_id: 33, plan_id: 21, plan_title: 'NEET 2027', is_combo: true, price: 699, display_name: 'Topper NEET UG + CBSE Monthly', tier: 'monthly', bundled: bundle }),
+    apiPlan({
+      price_id: 31,
+      plan_id: 20,
+      plan_title: 'NEET 2027',
+      display_name: 'Topper NEET UG Monthly',
+      tier: 'monthly',
+    }),
+    apiPlan({
+      price_id: 32,
+      plan_id: 20,
+      plan_title: 'NEET 2027',
+      duration_months: 12,
+      price: 3999,
+      cost_price: 9999,
+      display_name: 'Topper NEET UG 2027',
+      tier: 'yearly',
+    }),
+    apiPlan({
+      price_id: 33,
+      plan_id: 21,
+      plan_title: 'NEET 2027',
+      is_combo: true,
+      price: 699,
+      display_name: 'Topper NEET UG + CBSE Monthly',
+      tier: 'monthly',
+      bundled: bundle,
+    }),
   ]),
-  yearVariant(2028, [apiPlan({ price_id: 41, plan_id: 22, plan_title: 'NEET 2028', display_name: 'Topper NEET UG Monthly' })]),
-  yearVariant(2029, [apiPlan({ price_id: 51, plan_id: 23, plan_title: 'NEET 2029', is_combo: true, display_name: 'Topper NEET UG + CBSE Monthly', bundled: bundle })]),
+  yearVariant(2028, [
+    apiPlan({ price_id: 41, plan_id: 22, plan_title: 'NEET 2028', display_name: 'Topper NEET UG Monthly' }),
+  ]),
+  yearVariant(2029, [
+    apiPlan({
+      price_id: 51,
+      plan_id: 23,
+      plan_title: 'NEET 2029',
+      is_combo: true,
+      display_name: 'Topper NEET UG + CBSE Monthly',
+      bundled: bundle,
+    }),
+  ]),
 ];
 
-const PRICES = new Map([...cbseVariants, ...neetVariants].flatMap((v) => v.plans.map((p) => [p.price_id, p.price] as const)));
+const PRICES = new Map(
+  [...cbseVariants, ...neetVariants].flatMap((v) => v.plans.map((p) => [p.price_id, p.price] as const)),
+);
 
 const catalog = (exam: typeof cbse, variants: ReturnType<typeof variant>[]) =>
   http.get(billingUrl(exam, '/catalog'), () =>
-    billingOk({ exam: { exam_id: exam.examId, exam_key: exam.examSlice, title: exam.label, exam_date: null }, variants }),
+    billingOk({
+      exam: { exam_id: exam.examId, exam_key: exam.examSlice, title: exam.label, exam_date: null },
+      variants,
+    }),
   );
 
 /** POST /quote for both exams: list price, optional SAVE10 (10%), anything else is an invalid coupon. */
@@ -101,7 +162,9 @@ function handlers(account: Record<string, unknown> = { account_id: 1, first_name
     ),
     http.get(billingUrl(neet, '/feature-limits'), () => billingOk({ features: [] })),
     http.get(billingUrl(cbse, '/coupons'), () => billingOk({ coupons: [] })),
-    http.get(billingUrl(neet, '/coupons'), () => billingOk({ coupons: [{ coupon_code: 'SAVE10', description: '10% off', discount: 10, expiry: '2099-01-01' }] })),
+    http.get(billingUrl(neet, '/coupons'), () =>
+      billingOk({ coupons: [{ coupon_code: 'SAVE10', description: '10% off', discount: 10, expiry: '2099-01-01' }] }),
+    ),
     quote(cbse),
     quote(neet),
     http.get(`${API}/api/v4/student/account`, () => HttpResponse.json({ success: true, data: account })),
@@ -122,7 +185,10 @@ describe('Checkout plan picker', () => {
     // Class 10 is first and has nothing on sale yet.
     expect(await screen.findByText('No plans are live for this selection yet.')).toBeInTheDocument();
     // Exam cards are the API's exams, named by the API, with a text per category.
-    expect(screen.getByRole('button', { name: /^CBSE ?Prepare for your board exams/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^CBSE ?Prepare for your board exams/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(screen.getByRole('button', { name: /^NEET UG ?Prepare for your entrance exam/ })).toBeEnabled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Class 11' }));
@@ -149,7 +215,11 @@ describe('Checkout plan picker', () => {
     await userEvent.click(screen.getByRole('switch', { name: 'Add CBSE' }));
     expect(screen.getByText('CBSE included')).toBeInTheDocument();
     const includes = within(screen.getByRole('list', { name: 'Your plan includes' }));
-    expect(includes.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual(['NEET 2027', 'CBSE · Class 11 PCB', 'CBSE · Class 12 PCB']);
+    expect(includes.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual([
+      'NEET 2027',
+      'CBSE · Class 11 PCB',
+      'CBSE · Class 12 PCB',
+    ]);
     expect(screen.getByRole('button', { name: /^Topper NEET UG \+ CBSE Monthly$/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Topper NEET UG Monthly$/ })).toBeNull();
     await userEvent.click(screen.getByRole('switch', { name: 'Add CBSE' }));
@@ -170,7 +240,9 @@ describe('Checkout plan picker', () => {
     navigation.searchParams = new URLSearchParams('exam=unknown-exam');
     server.use(...handlers());
     renderWithProviders(<Checkout />);
-    expect(await screen.findByText('Select your exam to explore the best plan for your preparation.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Select your exam to explore the best plan for your preparation.'),
+    ).toBeInTheDocument();
     expect(pressed(/^CBSE ?Prepare/)).toBe('false');
     expect(pressed(/^NEET UG ?Prepare/)).toBe('false');
   });
@@ -247,7 +319,9 @@ describe('Checkout plan picker', () => {
 
   it('shows an error screen when the catalog fails', async () => {
     server.use(...handlers());
-    server.use(http.get(billingUrl(cbse, '/catalog'), () => billingError(404, 'PURCHASE_NOT_AVAILABLE', 'Catalog offline')));
+    server.use(
+      http.get(billingUrl(cbse, '/catalog'), () => billingError(404, 'PURCHASE_NOT_AVAILABLE', 'Catalog offline')),
+    );
     renderWithProviders(<Checkout />);
     expect(await screen.findByText('Something Went Wrong')).toBeInTheDocument();
     expect(screen.getByText('Catalog offline')).toBeInTheDocument();
@@ -275,9 +349,18 @@ describe('Checkout payment outcomes', () => {
     Reflect.deleteProperty(window, 'Razorpay');
   });
 
-  const neetOrder = (data: Record<string, unknown> = { order_id: 'order_n', status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'rzp_k' }) =>
-    http.post(billingUrl(neet, '/orders'), () => billingOk(data, 201));
-  const markFailed = http.post(billingUrl(neet, '/orders/:id/fail'), ({ params }) => billingOk({ order_id: params.id, status: 'failed' }));
+  const neetOrder = (
+    data: Record<string, unknown> = {
+      order_id: 'order_n',
+      status: 'created',
+      amount_paise: 58882,
+      currency: 'INR',
+      key_id: 'rzp_k',
+    },
+  ) => http.post(billingUrl(neet, '/orders'), () => billingOk(data, 201));
+  const markFailed = http.post(billingUrl(neet, '/orders/:id/fail'), ({ params }) =>
+    billingOk({ order_id: params.id, status: 'failed' }),
+  );
 
   async function reviewNeetMonthly() {
     renderWithProviders(<Checkout />);
@@ -296,7 +379,10 @@ describe('Checkout payment outcomes', () => {
       markFailed,
       http.post(billingUrl(neet, '/orders'), () => {
         orders += 1;
-        return billingOk({ order_id: `order_${orders}`, status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'rzp_k' }, 201);
+        return billingOk(
+          { order_id: `order_${orders}`, status: 'created', amount_paise: 58882, currency: 'INR', key_id: 'rzp_k' },
+          201,
+        );
       }),
     );
     await reviewNeetMonthly();
@@ -331,7 +417,10 @@ describe('Checkout payment outcomes', () => {
       ...handlers(),
       http.post(billingUrl(neet, '/orders'), async ({ request }) => {
         orderBody = await request.json();
-        return billingOk({ order_id: 'order_c', status: 'created', amount_paise: 52994, currency: 'INR', key_id: 'rzp_k' }, 201);
+        return billingOk(
+          { order_id: 'order_c', status: 'created', amount_paise: 52994, currency: 'INR', key_id: 'rzp_k' },
+          201,
+        );
       }),
     );
     await reviewNeetMonthly();
@@ -350,7 +439,17 @@ describe('Checkout payment outcomes', () => {
   });
 
   it('shows success without Razorpay when a 100% coupon settles the order', async () => {
-    server.use(...handlers(), neetOrder({ order_id: 'free-000042', status: 'paid', amount_paise: 0, currency: 'INR', key_id: null, purchase: {} }));
+    server.use(
+      ...handlers(),
+      neetOrder({
+        order_id: 'free-000042',
+        status: 'paid',
+        amount_paise: 0,
+        currency: 'INR',
+        key_id: null,
+        purchase: {},
+      }),
+    );
     await reviewNeetMonthly();
     await userEvent.click(screen.getAllByRole('button', { name: /Pay ₹588.82/ })[0]!);
     expect(await screen.findByText('Payment Successful')).toBeInTheDocument();
@@ -385,7 +484,13 @@ describe('Checkout payment outcomes', () => {
   });
 
   it('leaves a pending payment for the purchased exam’s dashboard', async () => {
-    server.use(...handlers(), neetOrder(), http.post(billingUrl(neet, '/orders/order_n/verify'), () => billingOk({ order_id: 'order_n', status: 'pending' }, 202)));
+    server.use(
+      ...handlers(),
+      neetOrder(),
+      http.post(billingUrl(neet, '/orders/order_n/verify'), () =>
+        billingOk({ order_id: 'order_n', status: 'pending' }, 202),
+      ),
+    );
     await reviewNeetMonthly();
     await userEvent.click(screen.getAllByRole('button', { name: /Pay ₹588.82/ })[0]!);
     await waitFor(() => expect(sheet).not.toBeNull());
@@ -397,7 +502,13 @@ describe('Checkout payment outcomes', () => {
   });
 
   it('confirms a NEET purchase and opens its dashboard', async () => {
-    server.use(...handlers(), neetOrder(), http.post(billingUrl(neet, '/orders/order_n/verify'), () => billingOk({ order_id: 'order_n', status: 'paid', purchase: {} })));
+    server.use(
+      ...handlers(),
+      neetOrder(),
+      http.post(billingUrl(neet, '/orders/order_n/verify'), () =>
+        billingOk({ order_id: 'order_n', status: 'paid', purchase: {} }),
+      ),
+    );
     await reviewNeetMonthly();
     await userEvent.click(screen.getAllByRole('button', { name: /Pay ₹588.82/ })[0]!);
     await waitFor(() => expect(sheet).not.toBeNull());

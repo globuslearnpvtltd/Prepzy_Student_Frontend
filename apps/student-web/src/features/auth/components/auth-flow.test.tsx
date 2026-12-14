@@ -19,10 +19,23 @@ beforeEach(() => {
 describe('LoginForm', () => {
   it('validates the number before calling the backend', async () => {
     renderWithProviders(<LoginForm />);
-    await userEvent.type(screen.getByLabelText('Mobile number'), '12345');
     await userEvent.click(screen.getAllByRole('button', { name: 'Send OTP' })[0]!);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a valid mobile number');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter your mobile number');
     expect(navigation.push).not.toHaveBeenCalled();
+  });
+
+  it('sends a number of any length (no 10-digit rule)', async () => {
+    const phones: string[] = [];
+    server.use(
+      http.post(`${API}/api/v4/auth/login-otp`, async ({ request }) => {
+        phones.push(((await request.json()) as { phone: string }).phone);
+        return HttpResponse.json({ success: true, message: 'OTP sent', data: null });
+      }),
+    );
+    renderWithProviders(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Mobile number'), '12345678901234567');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Send OTP' })[0]!);
+    await waitFor(() => expect(phones).toEqual(['+9112345678901234567']));
   });
 
   it('requests an OTP with the device id and moves to verification', async () => {

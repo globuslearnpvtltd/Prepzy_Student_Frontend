@@ -8,7 +8,7 @@ export const phoneSchema = z
   .trim()
   .min(1, 'Enter your phone number')
   .transform(normalizePhone)
-  .refine(isValidPhone, { message: 'Enter a valid 10-digit mobile number' });
+  .refine(isValidPhone, { message: 'Enter a valid mobile number' });
 
 /** Country picker + national number → full international number (e.g. +919876543210). */
 export const phoneFormSchema = z

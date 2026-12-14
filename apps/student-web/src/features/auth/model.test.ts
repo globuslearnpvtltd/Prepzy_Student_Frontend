@@ -59,16 +59,21 @@ describe('phone numbers', () => {
     expect(normalizePhone(input)).toBe(expected);
   });
 
-  it('validates Indian mobiles strictly and others loosely', () => {
+  it('accepts any number of digits after the country code', () => {
     expect(isValidPhone('+919876543210')).toBe(true);
-    expect(isValidPhone('+911234567890')).toBe(false);
-    expect(isValidPhone('+91987654321')).toBe(false);
+    expect(isValidPhone('+911234567890')).toBe(true);
+    expect(isValidPhone('+91987654321')).toBe(true);
+    expect(isValidPhone('+9112345')).toBe(true);
+    expect(isValidPhone('+9112345678901234567890')).toBe(true);
     expect(isValidPhone('+447700900123')).toBe(true);
+    expect(isValidPhone('+')).toBe(false);
+    expect(isValidPhone('9876543210')).toBe(false);
   });
 
   it('schema returns the normalised number or a friendly error', () => {
     expect(phoneSchema.parse(' 9876543210 ')).toBe('+919876543210');
-    expect(phoneSchema.safeParse('123').error?.issues[0]?.message).toBe('Enter a valid 10-digit mobile number');
+    expect(phoneSchema.parse('123')).toBe('+91123');
+    expect(phoneSchema.safeParse('').error?.issues[0]?.message).toBe('Enter your phone number');
     expect(otpSchema.safeParse('12345').success).toBe(false);
     expect(otpSchema.safeParse('123456').success).toBe(true);
   });

@@ -21,6 +21,7 @@ import type { z } from 'zod';
 import { DEFAULT_EXAM } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { isApiError, userMessage } from '@/shared/lib/errors';
+import { useCaptcha } from '@/shared/ui/captcha';
 import { authApi } from '../api';
 import { getDeviceFingerprint, rememberExam } from '../device';
 import { authKeys, homeFor } from '../hooks';
@@ -147,8 +148,11 @@ export function OtpForm() {
     },
   });
 
+  const captcha = useCaptcha({ className: 'mt-3' });
   const resend = useMutation({
-    mutationFn: () => authApi.resendOtp(phone ?? '', flow),
+    mutationFn: async () => authApi.resendOtp(phone ?? '', flow, await captcha.token()),
+    // Turnstile tokens are single-use (also after a 403 CAPTCHA_FAILED).
+    onSettled: captcha.reset,
     onSuccess: () => {
       setSecondsLeft(RESEND_SECONDS);
       notify.success('A new code is on its way.');
@@ -235,6 +239,7 @@ export function OtpForm() {
                 </Alert>
               ))}
           </div>
+          {captcha.widget}
           <p className="text-brand mt-3.5 text-center text-[13px] lg:mt-4" aria-live="polite">
             Didn&apos;t receive it?{' '}
             <button

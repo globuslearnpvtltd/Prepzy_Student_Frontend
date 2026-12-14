@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Captcha } from '@/shared/ui/captcha';
 import { useRouter } from 'next/navigation';
 import { schoolsApi, type Teacher } from './api';
 import { schoolsRoutes } from './model';
@@ -43,8 +44,12 @@ export const useDoubtsSummary = (q: StudentQuery) =>
 export const useAssessmentsSummary = (q: StudentQuery) =>
   useQuery({ queryKey: schoolsKeys.assessments(q), queryFn: () => schoolsApi.assessments(q) });
 
-export function useRequestTeacherOtp() {
-  return useMutation({ mutationFn: (email: string) => schoolsApi.requestOtp(email) });
+/** `captcha` (from `useCaptcha`): a Turnstile token is sent with each request and the widget reset afterwards. */
+export function useRequestTeacherOtp(captcha?: Pick<Captcha, 'token' | 'reset'>) {
+  return useMutation({
+    mutationFn: async (email: string) => schoolsApi.requestOtp(email, await captcha?.token()),
+    onSettled: () => captcha?.reset(),
+  });
 }
 
 export function useVerifyTeacherOtp() {

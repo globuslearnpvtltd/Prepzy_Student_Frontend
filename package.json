@@ -39,5 +39,11 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.32",
+    "next": {
+      "postcss": "^8.5.32"
+    }
   }
 }

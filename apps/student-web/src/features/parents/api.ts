@@ -1,3 +1,4 @@
+import { captchaField } from '@/shared/lib/captcha';
 import { apiClient } from '@/shared/lib/api-client';
 import { ApiError } from '@/shared/lib/errors';
 import { assertOk } from '@/shared/lib/unwrap';
@@ -181,9 +182,15 @@ const data = async <T>(report: string, { studentId, classId }: StudentQuery) =>
 
 export const parentsApi = {
   /** Sends a login code by WhatsApp or email. Unregistered contacts fail with 404 ACCOUNT_NOT_FOUND, too many with 429. */
-  async requestOtp(channel: OtpChannel): Promise<void> {
+  async requestOtp(channel: OtpChannel, captchaToken?: string): Promise<void> {
     const contact = channel.method === 'whatsapp' ? channel.phone : channel.email;
-    assertOk(await apiClient.post<Envelope<unknown>>(`${BASE}/auth/otp`, { method: channel.method, contact }));
+    assertOk(
+      await apiClient.post<Envelope<unknown>>(`${BASE}/auth/otp`, {
+        method: channel.method,
+        contact,
+        ...captchaField(captchaToken),
+      }),
+    );
   },
 
   /** The backend looks the contact (phone or email) up and sets the session cookie; bad codes fail with 400. */

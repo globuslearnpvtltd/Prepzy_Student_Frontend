@@ -6,6 +6,7 @@ import { legacyPlanRedirects } from './src/shared/config/legacy-plan-redirects';
 import { legacySolverRedirects } from './src/shared/config/legacy-solver-redirects';
 import { legacySyllabusRedirects } from './src/shared/config/legacy-syllabus-redirects';
 import { legacyTestRedirects } from './src/shared/config/legacy-test-redirects';
+import { REMOTE_IMAGE_PATTERNS, securityHeaders } from './src/shared/config/security-headers';
 
 const nextConfig: NextConfig = {
   // Test builds (Playwright) use their own folder so they never overwrite a running `next dev`.
@@ -21,12 +22,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
-    remotePatterns: [
-      { protocol: 'https', hostname: 'tutorbucket.s3.us-east-1.amazonaws.com' },
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
-      { protocol: 'https', hostname: 'staging-cms-api.prepzy.ai', pathname: '/public/images/**' },
-      { protocol: 'https', hostname: 'api.cms.prepzy.ai', pathname: '/public/images/**' },
-    ],
+    remotePatterns: REMOTE_IMAGE_PATTERNS.map((pattern) => ({ ...pattern })),
   },
   // Old test player / result and plan / checkout URLs keep working (see legacy-*-redirects.ts).
   async redirects() {
@@ -36,12 +32,8 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/:path*',
-        headers: [
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self)' },
-        ],
+        // nosniff, referrer, frame options, permissions, HSTS and the (report-only) Content Security Policy.
+        headers: securityHeaders(process.env),
       },
     ];
   },

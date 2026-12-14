@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { routes } from '@/shared/config/routes';
 import { userMessage } from '@/shared/lib/errors';
+import { useCaptcha } from '@/shared/ui/captcha';
 import { authApi } from '../api';
 import { getDeviceFingerprint } from '../device';
 import { useOnboardingStore } from '../onboarding-store';
@@ -28,8 +29,12 @@ export function LoginForm() {
     defaultValues: { country: 'IN', phone: '' },
   });
 
+  const captcha = useCaptcha({ className: 'mb-2' });
   const requestOtp = useMutation({
-    mutationFn: async (phone: string) => authApi.requestLoginOtp(phone, await getDeviceFingerprint()),
+    mutationFn: async (phone: string) =>
+      authApi.requestLoginOtp(phone, await getDeviceFingerprint(), await captcha.token()),
+    // Turnstile tokens are single-use (also after a 403 CAPTCHA_FAILED).
+    onSettled: captcha.reset,
     onSuccess: (_, phone) => {
       startOtp(phone, 'login');
       const query = next ? `&next=${encodeURIComponent(next)}` : '';
@@ -60,6 +65,7 @@ export function LoginForm() {
       >
         Sign up for free
       </AuthSwitch>
+      {captcha.widget}
       <AuthSubmit form={FORM_ID} loading={requestOtp.isPending}>
         Send OTP
       </AuthSubmit>

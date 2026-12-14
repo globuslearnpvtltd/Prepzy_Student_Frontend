@@ -1,3 +1,4 @@
+import { captchaField } from '@/shared/lib/captcha';
 import { env } from '@/shared/config/env';
 import { PORTALS } from '@/shared/config/portals';
 import { createApiClient } from '@/shared/lib/api-client';
@@ -473,9 +474,11 @@ const send = async (path: string, body?: unknown) => {
 };
 
 export const partnerApi = {
-  sendLoginOtp: (phone: string) => send('/auth/login/otp', { phone: withCountryCode(phone) }),
+  sendLoginOtp: (phone: string, captchaToken?: string) =>
+    send('/auth/login/otp', { phone: withCountryCode(phone), ...captchaField(captchaToken) }),
   verifyLoginOtp: (phone: string, otp: string) => send('/auth/login/verify', { phone: withCountryCode(phone), otp }),
-  sendSignupOtp: (input: SignupInput) => send('/auth/signup/otp', { ...input, phone: withCountryCode(input.phone) }),
+  sendSignupOtp: (input: SignupInput, captchaToken?: string) =>
+    send('/auth/signup/otp', { ...input, phone: withCountryCode(input.phone), ...captchaField(captchaToken) }),
   verifySignupOtp: (input: SignupInput, otp: string) =>
     send('/auth/signup/verify', { ...input, phone: withCountryCode(input.phone), otp }),
   logout: () => send('/auth/logout'),

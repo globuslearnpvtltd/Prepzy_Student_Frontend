@@ -1,3 +1,4 @@
+import { captchaField } from '@/shared/lib/captcha';
 import { apiClient } from '@/shared/lib/api-client';
 import { assertOk } from '@/shared/lib/unwrap';
 
@@ -148,8 +149,10 @@ const get = async <T>(path: string, params?: Record<string, string | number | un
 
 export const schoolsApi = {
   /** Emails a 6-digit code. Unknown emails fail with 404 ACCOUNT_NOT_FOUND, too many requests with 429. */
-  async requestOtp(email: string): Promise<void> {
-    const body = assertOk(await apiClient.post<Envelope<unknown>>(`${BASE}/auth/otp`, { email }));
+  async requestOtp(email: string, captchaToken?: string): Promise<void> {
+    const body = assertOk(
+      await apiClient.post<Envelope<unknown>>(`${BASE}/auth/otp`, { email, ...captchaField(captchaToken) }),
+    );
     if (body?.success !== true) throw new Error('Failed to send code. Please try again.');
   },
 

@@ -11,6 +11,7 @@ import type { z } from 'zod';
 import { cx } from '@prepzy/design-system';
 import { PORTALS } from '@/shared/config/portals';
 import { userMessage } from '@/shared/lib/errors';
+import { useCaptcha } from '@/shared/ui/captcha';
 import { parentsApi, type OtpChannel } from '../api';
 import { emailFormSchema, otpFormSchema, whatsappFormSchema } from '../schemas';
 import { CountryPhoneInput } from './phone-input';
@@ -190,9 +191,13 @@ export function ParentLoginScreen() {
     defaultValues: { otp: '' },
   });
 
+  // One widget, shown above whichever step's send / resend button is on screen.
+  const captcha = useCaptcha({ className: 'mb-3' });
   const requestOtp = useMutation({
-    mutationFn: parentsApi.requestOtp,
+    mutationFn: async (sent: OtpChannel) => parentsApi.requestOtp(sent, await captcha.token()),
     onMutate: () => setError(''),
+    // Turnstile tokens are single-use (also after a 403 CAPTCHA_FAILED).
+    onSettled: captcha.reset,
     onSuccess: (_, sent) => {
       setChannel(sent);
       setStep('otp');
@@ -295,6 +300,7 @@ export function ParentLoginScreen() {
                     className="border-schools-line focus:border-brand-700 bg-surface text-plan-cbse placeholder:text-neutral-350 mb-6 w-full rounded-[8px] border p-[20px] text-[14px]/[20px] outline-none"
                     {...emailForm.register('email')}
                   />
+                  {captcha.widget}
                   <button type="submit" disabled={requestOtp.isPending} className={cx(primaryButton, 'bg-brand-700')}>
                     Send verification code
                   </button>
@@ -323,6 +329,7 @@ export function ParentLoginScreen() {
                     }}
                     registration={phoneForm.register('phone', { onChange: () => setError('') })}
                   />
+                  {captcha.widget}
                   <button type="submit" disabled={requestOtp.isPending} className={cx(primaryButton, 'bg-success-350')}>
                     Send code on WhatsApp
                   </button>
@@ -374,6 +381,7 @@ export function ParentLoginScreen() {
                   >
                     Verify &amp; sign in
                   </button>
+                  {captcha.widget}
                   <p className="text-neutral-350 text-center text-xs">
                     Didn&apos;t receive the code?{' '}
                     {resend.seconds > 0 ? (

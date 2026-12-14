@@ -1,6 +1,7 @@
 import { examDesignFor, learnApiBase, ONBOARDING_CATEGORIES, type ExamRef } from '@/shared/config/exams';
 import { fetchExamCatalog } from '@/shared/hooks/use-exam-catalog';
 import { apiClient } from '@/shared/lib/api-client';
+import { captchaField } from '@/shared/lib/captcha';
 import { assertOk, unwrapData } from '@/shared/lib/unwrap';
 import {
   toStudent,
@@ -37,17 +38,29 @@ const AUTH = '/api/v4/auth';
 
 export const authApi = {
   /** Step 1 of sign-up. `otpVerified` = the number was already verified earlier, skip the OTP step. */
-  async register(phone: string): Promise<{ otpVerified: boolean }> {
-    const body = await apiClient.post<Envelope<{ otp_verified: boolean }>>(`${AUTH}/register`, { phone });
+  async register(phone: string, captchaToken?: string): Promise<{ otpVerified: boolean }> {
+    const body = await apiClient.post<Envelope<{ otp_verified: boolean }>>(`${AUTH}/register`, {
+      phone,
+      ...captchaField(captchaToken),
+    });
     return { otpVerified: unwrapData(body).otp_verified === true };
   },
 
-  async requestLoginOtp(phone: string, fingerprint: string): Promise<void> {
-    assertOk(await apiClient.post<Envelope<null>>(`${AUTH}/login-otp`, { phone, fingerprint }));
+  /** `captchaToken`: the Turnstile token when captcha is on (403 CAPTCHA_FAILED without a valid one). */
+  async requestLoginOtp(phone: string, fingerprint: string, captchaToken?: string): Promise<void> {
+    assertOk(
+      await apiClient.post<Envelope<null>>(`${AUTH}/login-otp`, { phone, fingerprint, ...captchaField(captchaToken) }),
+    );
   },
 
-  async resendOtp(phone: string, flow: 'login' | 'signup'): Promise<void> {
-    assertOk(await apiClient.post<Envelope<null>>(`${AUTH}/resend-otp`, { phone }, { params: { flow } }));
+  async resendOtp(phone: string, flow: 'login' | 'signup', captchaToken?: string): Promise<void> {
+    assertOk(
+      await apiClient.post<Envelope<null>>(
+        `${AUTH}/resend-otp`,
+        { phone, ...captchaField(captchaToken) },
+        { params: { flow } },
+      ),
+    );
   },
 
   async verifySignupOtp(phone: string, otp: string): Promise<void> {

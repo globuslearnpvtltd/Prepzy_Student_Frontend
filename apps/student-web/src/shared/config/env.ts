@@ -55,4 +55,9 @@ export const env = {
   })(),
   /** Razorpay public key id for checkout; without it the checkout page explains payments are unavailable. */
   razorpayKeyId: optional(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID),
+  /**
+   * Cloudflare Turnstile site key. Set it only together with the backend's secret: then the OTP-sending screens
+   * (student login / sign-up / resend, portal OTP sends) show the widget and send `captcha_token`. Unset = no captcha.
+   */
+  turnstileSiteKey: optional(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
 } as const;

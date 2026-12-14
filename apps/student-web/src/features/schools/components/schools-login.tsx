@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { notify } from '@/shared/ui/toast';
 import type { z } from 'zod';
 import { userMessage } from '@/shared/lib/errors';
+import { useCaptcha } from '@/shared/ui/captcha';
 import { useRequestTeacherOtp, useVerifyTeacherOtp } from '../hooks';
 import { emailFormSchema, otpFormSchema } from '../schemas';
 
@@ -33,7 +34,8 @@ function ErrorBox({ message }: { message: string }) {
 }
 
 function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (email: string) => void }) {
-  const requestOtp = useRequestTeacherOtp();
+  const captcha = useCaptcha({ className: 'mb-4' });
+  const requestOtp = useRequestTeacherOtp(captcha);
   const form = useForm<z.infer<typeof emailFormSchema>>({
     resolver: zodResolver(emailFormSchema),
     defaultValues: { email: defaultEmail },
@@ -67,6 +69,7 @@ function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (em
         className="border-schools-line bg-neutral-0 focus:border-brand-700 mb-6 w-full rounded-sm border px-[20px] py-[20px] text-sm text-neutral-800 outline-none"
         {...form.register('email')}
       />
+      {captcha.widget}
       <button type="submit" disabled={requestOtp.isPending} className={primaryButton}>
         {requestOtp.isPending ? 'Sending…' : 'Send verification code'}
       </button>
@@ -76,7 +79,8 @@ function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (em
 
 function OtpStep({ email, onBack }: { email: string; onBack: () => void }) {
   const verify = useVerifyTeacherOtp();
-  const resend = useRequestTeacherOtp();
+  const captcha = useCaptcha({ className: 'mb-4' });
+  const resend = useRequestTeacherOtp(captcha);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const form = useForm<z.infer<typeof otpFormSchema>>({
     resolver: zodResolver(otpFormSchema),
@@ -167,6 +171,7 @@ function OtpStep({ email, onBack }: { email: string; onBack: () => void }) {
       <button type="submit" disabled={verify.isPending} className={`${primaryButton} mb-4`}>
         {verify.isPending ? 'Verifying…' : 'Verify & sign in'}
       </button>
+      {captcha.widget}
       <p className="text-neutral-350 text-center text-xs">
         Didn&apos;t receive the code?{' '}
         <button

@@ -49,6 +49,29 @@ export interface ParentDetails {
   contactValue: string;
 }
 
+/** A device (browser) signed in to the account: GET /student/account/sessions, newest first. */
+export interface DeviceSession {
+  id: string;
+  /** e.g. "Chrome on Windows". */
+  browser: string;
+  createdAt: string | null;
+  /** The browser making the request. */
+  current: boolean;
+}
+
+export function toDeviceSession(raw: unknown): DeviceSession | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const row = raw as Record<string, unknown>;
+  const id = typeof row.id === 'string' || typeof row.id === 'number' ? String(row.id) : '';
+  if (!id) return null;
+  return {
+    id,
+    browser: typeof row.browser === 'string' && row.browser.trim() ? row.browser.trim() : 'Unknown browser',
+    createdAt: typeof row.created_at === 'string' && row.created_at ? row.created_at : null,
+    current: row.current === true,
+  };
+}
+
 /** A "Report a problem" request (CMS statuses: new, in_progress, resolved, rejected). */
 export interface HelpRequest {
   id: number;
@@ -274,6 +297,18 @@ export const profileApi = {
       ),
     );
     return { activePaidPlans: num(data.active_paid_plans), graceDays: num(data.grace_days) || 30 };
+  },
+
+  /** Every signed-in device of the account (this one flagged `current`). */
+  async sessions(): Promise<DeviceSession[]> {
+    const data = unwrapData(await apiClient.get<Envelope<{ sessions?: unknown }>>('/api/v4/student/account/sessions'));
+    const rows = Array.isArray(data?.sessions) ? data.sessions : [];
+    return rows.map(toDeviceSession).filter((session): session is DeviceSession => session !== null);
+  },
+
+  /** Logs that device out. 404 SESSION_NOT_FOUND (already gone), 400 CURRENT_SESSION (use Log out instead). */
+  async endSession(id: string): Promise<void> {
+    assertOk(await apiClient.delete<Envelope<null>>(`/api/v4/student/account/sessions/${encodeURIComponent(id)}`));
   },
 
   /** Texts a code to the account's own login number. */

@@ -20,6 +20,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: No known high / critical vulnerabilities in production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Design tokens are in sync with design.config.ts
         run: npm run generate -w @prepzy/design-system -- --check
       - run: npm run lint --workspaces --if-present
@@ -32,6 +34,24 @@ jobs:
         env:
           NEXT_PUBLIC_ENV: staging
           NEXT_PUBLIC_API_URL: https://api.example.test
+
+  # Secret scan of the whole history with the gitleaks CLI (release binary: gitleaks/gitleaks-action needs a paid
+  # licence for organisation repos). Fails the run when a key, token or password is committed; false positives go in
+  # .gitleaksignore (fingerprints from the log).
+  secrets:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.24.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+      - name: gitleaks
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --verbose --exit-code 1'
 
   e2e:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { formatPhone } from '../format';
 import { BackLink, ErrorBanner, InfoCards, MobileBanner, MobileInfoCards, type InfoCard } from './chrome';
 
@@ -25,10 +25,12 @@ export interface VerifyOtpProps {
   onVerify: (code: string) => Promise<boolean>;
   /** Sign-in uses this screen too. */
   mode?: 'signup' | 'login';
+  /** The captcha widget (`useCaptcha`) for Resend, when captcha is on. */
+  captcha?: ReactNode;
 }
 
 /** Six one-digit boxes; on desktop the step scales with the window height so it fits one screen. */
-export function VerifyOtp({ phone, error, verifying, sending, resendTimer, onBack, onResend, onVerify, mode = 'signup' }: VerifyOtpProps) {
+export function VerifyOtp({ phone, error, verifying, sending, resendTimer, onBack, onResend, onVerify, mode = 'signup', captcha }: VerifyOtpProps) {
   const [otp, setOtp] = useState(EMPTY_OTP);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const complete = otp.every(Boolean);
@@ -131,6 +133,7 @@ export function VerifyOtp({ phone, error, verifying, sending, resendTimer, onBac
             {verifying ? 'Verifying…' : mode === 'signup' ? 'Verify & continue' : 'Verify & sign in'}
           </button>
 
+          {captcha}
           <div className="flex items-center justify-center gap-[5px] text-[15px] leading-[normal] whitespace-nowrap lg:gap-[6px] lg:text-[16px]">
             <span className="text-partner-muted">Didn&apos;t get it?</span>
             {resendTimer > 0 ? (

@@ -11,6 +11,7 @@ export const profileKeys = {
   parent: ['profile', 'parent'] as const,
   helpRequests: ['profile', 'help-requests'] as const,
   deleteInfo: ['profile', 'delete-info'] as const,
+  sessions: ['profile', 'sessions'] as const,
   planSummary: (examId: number) => ['profile', 'plan-summary', examId] as const,
 };
 
@@ -79,6 +80,20 @@ export function usePlanSummary(exam: Pick<ExamConfig, 'examId' | 'category'>) {
 
 export function useDeleteInfo() {
   return useQuery({ queryKey: profileKeys.deleteInfo, queryFn: profileApi.deleteInfo, staleTime: 60_000 });
+}
+
+/** The account's signed-in devices ("Your devices" on My Account). */
+export function useDeviceSessions() {
+  return useQuery({ queryKey: profileKeys.sessions, queryFn: profileApi.sessions });
+}
+
+/** Logs another device out, then reloads the list (also when it was already gone: 404 SESSION_NOT_FOUND). */
+export function useEndDeviceSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => profileApi.endSession(id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: profileKeys.sessions }),
+  });
 }
 
 /** navigator.onLine, kept in sync with the browser's online / offline events. */

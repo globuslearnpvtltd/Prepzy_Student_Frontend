@@ -249,6 +249,17 @@ for (const type of ['syllabus', 'trend']) {
 }
 MOCKS['/api/v4/dashboard/competitive/2/classes/20/subject-scores'] = MOCKS['/api/v1/student/getsubjectGraphData/20'];
 MOCKS['/api/v4/student/account'] = { success: true, data: { ...student, language: { id: 1, name: 'english' } } };
+// My Account → Your devices.
+MOCKS['/api/v4/student/account/sessions'] = {
+  success: true,
+  message: 'Sessions fetched',
+  data: {
+    sessions: [
+      { id: 'current', browser: 'Chrome on macOS', created_at: '2026-12-10T09:00:00.000Z', current: true },
+      { id: 'phone', browser: 'Safari on iPhone', created_at: '2026-12-02T18:30:00.000Z', current: false },
+    ],
+  },
+};
 // Content mediums (the change-medium dialog).
 MOCKS['/api/v4/languages'] = {
   success: true,

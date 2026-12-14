@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { routes } from '@/shared/config/routes';
 import { userMessage } from '@/shared/lib/errors';
+import { useCaptcha } from '@/shared/ui/captcha';
 import { authApi } from '../api';
 import { useOnboardingStore } from '../onboarding-store';
 import { phoneFormSchema } from '../schemas';
@@ -47,8 +48,11 @@ export function SignupForm() {
     }
   }, [searchParams, setPreselection]);
 
+  const captcha = useCaptcha({ className: 'mb-2' });
   const register = useMutation({
-    mutationFn: authApi.register,
+    mutationFn: async (phone: string) => authApi.register(phone, await captcha.token()),
+    // Turnstile tokens are single-use (also after a 403 CAPTCHA_FAILED).
+    onSettled: captcha.reset,
     onSuccess: ({ otpVerified }, phone) => {
       startOtp(phone, 'signup');
       router.push(otpVerified ? routes.examSelection() : routes.verifyOtp('signup'));
@@ -71,6 +75,7 @@ export function SignupForm() {
         error={error}
         labelClassName="text-onboarding-label"
       />
+      {captcha.widget}
       <AuthSubmit form={FORM_ID} variant="signup" loading={register.isPending}>
         Get OTP on WhatsApp
       </AuthSubmit>

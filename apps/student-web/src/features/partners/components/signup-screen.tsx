@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useCaptcha } from '@/shared/ui/captcha';
 import { partnerApi, partnerRoutes, type SignupInput } from '../api';
 import { toNameChars, toTenDigits } from '../format';
 import { firstError, signupSchema, type SignupValues } from '../schemas';
@@ -50,6 +51,8 @@ export function PartnerSignup() {
   const [serverError, setServerError] = useState('');
   const [verifying, setVerifying] = useState(false);
   const countdown = useCountdown();
+  // One widget: above the send button, then above Resend on the code step.
+  const captcha = useCaptcha();
   const form = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: { firstName: '', lastName: '', phone: '' },
@@ -63,11 +66,14 @@ export function PartnerSignup() {
   const sendOtp = form.handleSubmit(async () => {
     setServerError('');
     try {
-      await partnerApi.sendSignupOtp(input());
+      await partnerApi.sendSignupOtp(input(), await captcha.token());
       setStep('otp');
       countdown.start();
     } catch (error) {
       setServerError(errorText(error, 'Failed to send OTP. Please try again.'));
+    } finally {
+      // Turnstile tokens are single-use (also after a 403 CAPTCHA_FAILED).
+      captcha.reset();
     }
   });
 
@@ -102,6 +108,7 @@ export function PartnerSignup() {
           resendTimer={countdown.seconds}
           onBack={restart}
           onResend={() => void sendOtp()}
+          captcha={captcha.widget}
           onVerify={verify}
         />
       </div>
@@ -226,6 +233,7 @@ export function PartnerSignup() {
             />
           </div>
 
+          {captcha.widget}
           <button type="submit" disabled={sending} className={primaryButton}>
             {sending ? 'Sending…' : 'Get OTP on WhatsApp'}
           </button>

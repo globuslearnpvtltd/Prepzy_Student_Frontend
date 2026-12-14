@@ -154,5 +154,5 @@ export function normalizePhone(input: string): string {
   return `+91${digits}`;
 }
 
-export const isValidPhone = (phone: string) =>
-  phone.startsWith('+91') ? /^\+91[6-9]\d{9}$/.test(phone) : /^\+\d{10,15}$/.test(phone);
+/** Any number of digits after the country code (user, 2026-12-14: no digit-count or first-digit rules). */
+export const isValidPhone = (phone: string) => /^\+\d+$/.test(phone);

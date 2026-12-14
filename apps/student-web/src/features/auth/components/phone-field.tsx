@@ -5,9 +5,8 @@ import { useMemo } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { COUNTRY_DIAL_CODES } from '../countries';
 
-/** The longest national number (E.164 allows 15 digits including the country code). */
-export const PHONE_MAX_DIGITS = 15;
-export const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PHONE_MAX_DIGITS);
+/** Digits only, any length (user, 2026-12-14: no limit on the number of digits). */
+export const digitsOnly = (value: string) => value.replace(/\D/g, '');
 
 const flagOf = (iso: string) => String.fromCodePoint(...[...iso.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)));
 
@@ -79,7 +78,6 @@ export function PhoneField({
           type="tel"
           inputMode="numeric"
           pattern="[0-9]*"
-          maxLength={PHONE_MAX_DIGITS}
           autoComplete="tel-national"
           aria-invalid={!!error}
           aria-describedby={error ? 'phone-error' : undefined}

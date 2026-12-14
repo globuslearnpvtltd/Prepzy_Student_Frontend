@@ -191,7 +191,7 @@ describe('PhoneField', () => {
     const input = screen.getByLabelText('Mobile number');
     await userEvent.type(input, '98a76b5-43 2x10');
     expect(input).toHaveValue('9876543210');
-    expect(input).toHaveAttribute('maxLength', '15');
+    expect(input).not.toHaveAttribute('maxLength');
   });
 
   it('links the error message to the input', () => {
@@ -221,7 +221,10 @@ describe('phone schemas', () => {
   it('builds the international number from the picked country', () => {
     expect(phoneFormSchema.parse({ country: 'GB', phone: '7700 900123' })).toBe('+447700900123');
     expect(phoneFormSchema.parse({ country: 'XX', phone: '98765 43210' })).toBe('+919876543210');
-    expect(phoneFormSchema.safeParse({ country: 'IN', phone: '12345' }).success).toBe(false);
+    // Any number of digits (no 10-digit rule)
+    expect(phoneFormSchema.parse({ country: 'IN', phone: '12345' })).toBe('+9112345');
+    expect(phoneFormSchema.parse({ country: 'IN', phone: '1234567890123456789' })).toBe('+911234567890123456789');
+    expect(phoneFormSchema.safeParse({ country: 'IN', phone: '' }).success).toBe(false);
     // Letters are refused, not silently stripped
     const lettered = phoneFormSchema.safeParse({ country: 'IN', phone: '98765abc43210' });
     expect(lettered.success).toBe(false);

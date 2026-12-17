@@ -1,0 +1,20 @@
+# Never in an image: secrets, local builds, dependencies (installed fresh for Linux), git, test output.
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/.next-*
+**/.builds
+**/coverage
+**/playwright-report
+**/test-results
+**/visual-output
+**/*.tsbuildinfo
+**/.DS_Store
+**/npm-debug.log*
+.git
+.github
+.githooks
+.claude
+Dockerfile
+docker-compose*.yml

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import { legacyLearnRedirects } from './src/shared/config/legacy-learn-redirects';
 import { legacyPortalRedirects } from './src/shared/config/legacy-portal-redirects';
@@ -11,6 +12,11 @@ import { REMOTE_IMAGE_PATTERNS, securityHeaders } from './src/shared/config/secu
 const nextConfig: NextConfig = {
   // Test builds (Playwright) use their own folder so they never overwrite a running `next dev`.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Docker images (NEXT_OUTPUT=standalone, set by the Dockerfile): a self-contained server in .next/standalone, traced
+  // from the repo root so the design-system package is included. Normal builds (`next start`) are unchanged.
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? { output: 'standalone' as const, outputFileTracingRoot: path.join(__dirname, '../..') }
+    : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   // The design system ships TypeScript source; Next compiles it with the app.

@@ -1,0 +1,30 @@
+# Prepzy student app (and the parents, schools, partners portals) in Docker. See DOCKER.md.
+#
+# One image for every environment. APP_ENV picks THIS server's env file, mounted into the container at start:
+#   APP_ENV=development  -> apps/student-web/.env.development   (your Mac)
+#   APP_ENV=staging      -> apps/student-web/.env.staging
+#   APP_ENV=production   -> apps/student-web/.env.production
+#
+#   Image from Docker Hub:  APP_ENV=staging IMAGE=globuslearnindia/prepzy-student-web:<commit> docker compose up -d
+#   Build it here instead:  APP_ENV=development docker compose up --build
+#
+# The first start of a new image or changed env file builds the app (a few minutes); restarts take seconds.
+services:
+  student-web:
+    image: ${IMAGE:-prepzy-student-web:local}
+    build: .
+    init: true
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ./apps/student-web/.env.${APP_ENV:?Set APP_ENV to development, staging or production}
+        target: /repo/apps/student-web/.env.production
+        read_only: true
+        bind:
+          create_host_path: false
+      - builds:/repo/apps/student-web/.builds
+    # Only this machine (nginx) reaches it; nginx or the load balancer does TLS.
+    ports: ['${BIND:-127.0.0.1}:3000:3000']
+
+volumes:
+  builds:

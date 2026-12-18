@@ -27,8 +27,6 @@ import { useAccountExam } from './use-account-exam';
 export function ExamFrame({ design: config, children }: { design: ExamDesign; children: React.ReactNode }) {
   const catalog = useExamCatalog();
 
-  useEffect(() => rememberExam(config.slug), [config.slug]);
-
   // The exam id used for API calls comes from the backend (exam_table), matched by exam_slice and category. Until
   // then (or for an exam that isn't active) only the design is used: the frame shows a spinner or a status screen.
   const fromBackend = catalog.data?.find((e) => e.examSlice === config.examSlice && e.category === config.category);
@@ -94,7 +92,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
         <AppHeader exam={exam} category={exam.category} />
         <AdvantageSidebar exam={exam} />
         <div className="mx-auto w-full max-w-[1440px] pb-[100px] md:pb-[60px]">
-          <main id="main" className="m-4 max-w-[1300px] md:m-5 md:ml-[140px] bg-red-500">
+          <main id="main" className="m-4 max-w-[1300px] bg-red-500 md:m-5 md:ml-[140px]">
             {children}
           </main>
         </div>
@@ -182,16 +180,25 @@ function AccessGate({ exam, children }: { exam: ExamConfig; children: React.Reac
   if (purchased.isError) {
     return <StatusScreen title="We couldn't load your account" description={userMessage(purchased.error)} />;
   }
-  // A crash course starts free from its own pages ("Start free" grants Basic), so having no plan of it yet is fine.
-  if (!owned && exam.category === 'crash-course') return <>{children}</>;
-  // No plan for this exam (old bookmark, a link, the default route after login): say so and offer the purchase page
-  // (previous app's upgrade block screen), plus the dashboard of an exam the student does own.
+  // No plan for this exam (old bookmark, a website link, the default route after login): say so and offer the purchase
+  // page (previous app's upgrade block screen), plus the dashboard of an exam the student does own. Every category,
+  // crash course included (user, 2026-12-18): a student with no crash plan is no longer put on Basic silently.
   if (!owned) return <NoPlanModal exam={exam} ownedExam={ownedExam} />;
   return (
     <>
+      <RememberExam slug={exam.slug} />
       <ExamLanguageSync exam={exam} />
       <ActivityTracker />
       {children}
     </>
   );
+}
+
+/**
+ * Remembers the exam on screen as the student's current one (the `prepzy_exam` cookie behind / and /login redirects),
+ * only once the student owns it: browsing an exam they have no plan for (e.g. from a website link) keeps their goal.
+ */
+function RememberExam({ slug }: { slug: string }) {
+  useEffect(() => rememberExam(slug), [slug]);
+  return null;
 }

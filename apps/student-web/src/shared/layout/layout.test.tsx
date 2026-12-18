@@ -170,6 +170,45 @@ describe('ExamFrame access check', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('shows the same modal for a crash course the student has no plan of, and keeps their saved exam', async () => {
+    document.cookie = 'prepzy_exam=cbse; path=/';
+    server.use(
+      http.get(`${API}/api/v4/exams`, () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            { exam_id: 1, exam_name: 'CBSE', exam_slice: 'cbse', category: 'board' },
+            { exam_id: 7, exam_name: 'CBSE Crash Course', exam_slice: 'cbse-crash-course', category: 'crash-course' },
+          ],
+        }),
+      ),
+      purchased(['cbse', 'CBSE']),
+    );
+    const design = examDesignFor({
+      examSlice: 'cbse-crash-course',
+      name: 'CBSE Crash Course',
+      category: 'crash-course',
+    })!;
+    renderWithProviders(
+      <ExamFrame design={design}>
+        <p>Today page</p>
+      </ExamFrame>,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'No plan purchased for CBSE Crash Course' });
+    expect(within(dialog).getByRole('link', { name: 'Upgrade Now' })).toHaveAttribute(
+      'href',
+      '/purchase?exam=cbse-crash-course',
+    );
+    expect(within(dialog).getByRole('link', { name: 'Go to my CBSE dashboard' })).toHaveAttribute(
+      'href',
+      '/cbse/dashboard',
+    );
+    expect(screen.queryByText('Today page')).not.toBeInTheDocument();
+    // Browsing an exam without a plan doesn't change the student's saved exam.
+    expect(document.cookie).toContain('prepzy_exam=cbse');
+    expect(document.cookie).not.toContain('prepzy_exam=cbse-crash-course');
+  });
+
   it('only offers the purchase page when the student has no exam at all', async () => {
     server.use(purchased());
     renderWithProviders(

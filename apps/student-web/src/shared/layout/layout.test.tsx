@@ -153,37 +153,86 @@ describe('ExamFrame access check', () => {
     expect(document.cookie).toContain('prepzy_exam=cbse');
   });
 
-  it('asks a student without a plan for this exam to purchase one, with a way to the exam they own', async () => {
+  it('sends a student without a plan for this exam straight to its purchase page', async () => {
     server.use(purchased(['neet-ug', 'NEET-UG']));
     renderWithProviders(
       <ExamFrame design={getExam('cbse')!}>
         <p>Dashboard content</p>
       </ExamFrame>,
     );
-    const dialog = await screen.findByRole('dialog', { name: 'No plan purchased for CBSE' });
-    expect(within(dialog).getByText(/You don.t have an active plan for CBSE yet/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Upgrade Now' })).toHaveAttribute('href', '/purchase?exam=cbse');
-    expect(within(dialog).getByRole('link', { name: 'Go to my NEET UG dashboard' })).toHaveAttribute(
-      'href',
-      '/neet/dashboard',
-    );
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/purchase?exam=cbse'));
     expect(screen.queryByText('Dashboard content')).not.toBeInTheDocument();
-    expect(navigation.replace).not.toHaveBeenCalled();
-    // It can't be dismissed: the exam's pages need a plan.
-    await userEvent.keyboard('{Escape}');
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('only offers the purchase page when the student has no exam at all', async () => {
-    server.use(purchased());
+  it('does the same for a crash course the student has no plan of, and keeps their saved exam', async () => {
+    document.cookie = 'prepzy_exam=cbse; path=/';
+    server.use(
+      http.get(`${API}/api/v4/exams`, () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            { exam_id: 1, exam_name: 'CBSE', exam_slice: 'cbse', category: 'board' },
+            { exam_id: 7, exam_name: 'CBSE Crash Course', exam_slice: 'cbse-crash-course', category: 'crash-course' },
+          ],
+        }),
+      ),
+      purchased(['cbse', 'CBSE']),
+    );
+    const design = examDesignFor({
+      examSlice: 'cbse-crash-course',
+      name: 'CBSE Crash Course',
+      category: 'crash-course',
+    })!;
+    navigation.searchParams = new URLSearchParams('class_id=31');
+    renderWithProviders(
+      <ExamFrame design={design}>
+        <p>Today page</p>
+      </ExamFrame>,
+    );
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/purchase?exam=cbse-crash-course&CLASSID=31'));
+    expect(screen.queryByText('Today page')).not.toBeInTheDocument();
+    // Browsing an exam without a plan doesn't change the student's saved exam.
+    expect(document.cookie).toContain('prepzy_exam=cbse');
+    expect(document.cookie).not.toContain('prepzy_exam=cbse-crash-course');
+  });
+
+  it("a website link's class: switches to the student's plan of it, else opens its purchase page", async () => {
+    navigation.pathname = '/cbse/dashboard';
+    navigation.searchParams = new URLSearchParams('class_id=12&ref=x');
+    server.use(purchased(['cbse', 'CBSE']), plans(boardPlan({ plan_id: 4, class_id: 12 })));
+    const { unmount } = renderWithProviders(
+      <ExamFrame design={getExam('cbse')!}>
+        <p>Dashboard content</p>
+      </ExamFrame>,
+    );
+    expect(await screen.findByText('Dashboard content')).toBeInTheDocument();
+    await waitFor(() => expect(usePlanSelection.getState().planId).toBe(4));
+    expect(navigation.replace).toHaveBeenCalledWith('/cbse/dashboard?ref=x', { scroll: false });
+    unmount();
+
+    navigation.replace.mockClear();
+    navigation.searchParams = new URLSearchParams('class_id=10');
+    renderWithProviders(
+      <ExamFrame design={getExam('cbse')!}>
+        <p>Dashboard content</p>
+      </ExamFrame>,
+    );
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/purchase?exam=cbse&CLASSID=10'));
+    expect(screen.queryByText('Dashboard content')).not.toBeInTheDocument();
+  });
+
+  it("a competitive link's target year: a plan of another year opens the purchase page with that year", async () => {
+    navigation.searchParams = new URLSearchParams('class_id=20&target_year=2028');
+    server.use(purchased(['neet-ug', 'NEET-UG']), plans(boardPlan({ plan_id: 5, class_id: 20, year: 2027 })));
     renderWithProviders(
       <ExamFrame design={getExam('neet')!}>
         <p>Dashboard content</p>
       </ExamFrame>,
     );
-    const dialog = await screen.findByRole('dialog', { name: 'No plan purchased for NEET UG' });
-    expect(within(dialog).getByRole('link', { name: 'Upgrade Now' })).toHaveAttribute('href', '/purchase?exam=neet');
-    expect(within(dialog).queryByRole('link', { name: /dashboard/ })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(navigation.replace).toHaveBeenCalledWith('/purchase?exam=neet&CLASSID=20&target_year=2028'),
+    );
   });
 });
 
@@ -523,7 +572,8 @@ describe('competitive shell', () => {
     const rail = screen.getByRole('navigation', { name: 'Main' });
     expect(within(rail).getByRole('link', { name: 'Mock Tests' })).toHaveAttribute('aria-current', 'page');
     expect(within(rail).getByRole('link', { name: 'Custom Exam' })).toHaveAttribute('href', '/neet/custom-test');
-    expect(within(rail).getByRole('button', { name: 'Daily Practice' })).toBeInTheDocument();
+    // Daily Practice opens its list (today's paper + every paper), not today's test.
+    expect(within(rail).getByRole('link', { name: 'Daily Practice' })).toHaveAttribute('href', '/neet/daily-practice');
     expect(await screen.findByText('Topper NEET-UG 2027 + CBSE')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Manage plan' })).toHaveAttribute('href', '/manage-plans');
 
@@ -561,24 +611,15 @@ describe('competitive shell', () => {
     expect(loggedOut).toBe(true);
   });
 
-  it('opens the navigation drawer from the header and resolves Daily Practice to the live paper', async () => {
-    server.use(
-      purchased(['neet-ug', 'NEET-UG']),
-      account,
-      neetPlan,
-      http.get(`${API}/api/v4/assessments/competitive/2/dpp/live`, () =>
-        HttpResponse.json({
-          success: true,
-          data: { dpp: { dpp_id: 31, dpp_name: 'DPP #3' }, question_count: 10, attempt: null },
-        }),
-      ),
-    );
+  it('opens the navigation drawer from the header; Daily Practice goes to its list and closes it', async () => {
+    server.use(purchased(['neet-ug', 'NEET-UG']), account, neetPlan);
     const { container } = renderShell('neet');
     await screen.findByText('Page');
     await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
     expect(container.querySelector('aside[data-open="true"]')).not.toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Daily Practice' }));
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/neet/tests/dpp/31'));
+    const link = screen.getByRole('link', { name: 'Daily Practice' });
+    expect(link).toHaveAttribute('href', '/neet/daily-practice');
+    await userEvent.click(link);
     expect(container.querySelector('aside[data-open="false"]')).not.toBeNull();
   });
 

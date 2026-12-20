@@ -7,9 +7,10 @@
 
 /**
  * Every exam category (exam_types.type_key). Prepzy Advantage (reference books with workbooks and tests) replaced the
- * earlier `reference` placeholder category. `crash-course`: fixed-calendar board crash courses ("Final Over"). A crash
- * exam's classes are its programs; its pages are the plan screens (features/crash-course) plus the board test players.
- * Sign-up offers it like any exam (user, 2026-12-04): the student picks a program and starts Basic on the plan on sale.
+ * earlier `reference` placeholder category.
+ * `crash-course`: fixed-calendar board crash courses ("Final Over"). A crash exam's classes are its programs; its pages
+ * are the plan screens (features/crash-course) plus the board test players. Sign-up offers it like any exam (user,
+ * 2026-12-04): the student picks a program and starts Basic on the plan on sale that day.
  */
 export type ExamCategory = 'board' | 'competitive' | 'prepzy-advantage' | 'crash-course';
 
@@ -117,6 +118,9 @@ export const examList: readonly ExamDesign[] = Object.values(EXAMS);
 export type PageCategory = ExamCategory;
 export const isPageCategory = (category: string): category is PageCategory =>
   category === 'board' || category === 'competitive' || category === 'prepzy-advantage' || category === 'crash-course';
+
+/** Categories a student can pick at sign-up (/exam-selection). Prepzy Advantage isn't offered at sign-up. */
+export const ONBOARDING_CATEGORIES: readonly ExamCategory[] = ['board', 'competitive', 'crash-course'];
 
 /** Categories whose pages and test players work like a board exam's (classes, the board test player). */
 export const isBoardLike = (category: ExamCategory | null | undefined): boolean =>

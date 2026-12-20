@@ -8,7 +8,20 @@ type TierCommission = Extract<PartnerCommission, { source: 'tier' }>;
 
 const IST_MS = 330 * 60 * 1000;
 const MONTHS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 /** 1 April of `year`, 00:00 India time, as a timestamp. */
 const aprilFirst = (year: number) => Date.UTC(year, 3, 1) - IST_MS;
@@ -23,12 +36,14 @@ export function academicStartYear(label: string, now: Date = new Date()): number
 }
 
 /** "April 2026 – March 2027" */
-export const academicYearSpan = (startYear: number) => `${MONTH_NAMES[3]} ${startYear} – ${MONTH_NAMES[2]} ${startYear + 1}`;
+export const academicYearSpan = (startYear: number) =>
+  `${MONTH_NAMES[3]} ${startYear} – ${MONTH_NAMES[2]} ${startYear + 1}`;
 
 /** "Individual" / "Institution" */
 const trackLabel = (track: PartnerProfile['track']) => (track === 'institution' ? 'Institution' : 'Individual');
 
-const chipClass = 'bg-neutral-0 border-accent-400 rounded-[8px] border px-2 py-[3px] text-[11px] leading-[16px] font-semibold text-brand-950';
+const chipClass =
+  'bg-neutral-0 border-accent-400 rounded-[8px] border px-2 py-[3px] text-[11px] leading-[16px] font-semibold text-brand-950';
 
 const box = { left: 48, right: 620, base: 186, top: 30 };
 
@@ -40,7 +55,8 @@ export function PaidReferralsChart({ commission, now = new Date() }: { commissio
   const startYear = academicStartYear(commission.academicYear, now);
   const start = aprilFirst(startYear);
   const end = aprilFirst(startYear + 1);
-  const x = (time: number) => box.left + (Math.min(Math.max(time, start), end) - start) / (end - start) * (box.right - box.left);
+  const x = (time: number) =>
+    box.left + ((Math.min(Math.max(time, start), end) - start) / (end - start)) * (box.right - box.left);
 
   const count = commission.paidThisYear;
   const topStart = commission.tiers.length > 0 ? commission.tiers[commission.tiers.length - 1]!.startsAt : 0;
@@ -65,7 +81,12 @@ export function PaidReferralsChart({ commission, now = new Date() }: { commissio
   const labelY = Math.max(pointY - 40, 4);
 
   return (
-    <svg role="img" aria-label={`Paid referrals this academic year: ${label}`} viewBox="0 0 640 214" className="block h-auto w-full">
+    <svg
+      role="img"
+      aria-label={`Paid referrals this academic year: ${label}`}
+      viewBox="0 0 640 214"
+      className="block h-auto w-full"
+    >
       <line x1={box.left} x2={box.right} y1={box.base} y2={box.base} className="stroke-partner-border" />
       {commission.tiers.slice(1).map((tier) => (
         <g key={tier.tierNumber}>
@@ -87,11 +108,24 @@ export function PaidReferralsChart({ commission, now = new Date() }: { commissio
       <path d={line} fill="none" className="stroke-brand-700" strokeWidth={2.5} strokeLinejoin="round" />
       <circle cx={today} cy={pointY} r={6} className="fill-brand-700 stroke-neutral-0" strokeWidth={2} />
       <rect x={labelX} y={labelY} width={labelWidth} height={26} rx={8} className="fill-brand-700" />
-      <text x={labelX + labelWidth / 2} y={labelY + 17} fontSize={12} fontWeight={600} textAnchor="middle" className="fill-neutral-0">
+      <text
+        x={labelX + labelWidth / 2}
+        y={labelY + 17}
+        fontSize={12}
+        fontWeight={600}
+        textAnchor="middle"
+        className="fill-neutral-0"
+      >
         {label}
       </text>
       {MONTHS.map((month, index) => (
-        <text key={month} x={x(monthStart(startYear, 3 + index)) + 2} y={206} fontSize={11} className="fill-partner-grey">
+        <text
+          key={month}
+          x={x(monthStart(startYear, 3 + index)) + 2}
+          y={206}
+          fontSize={11}
+          className="fill-partner-grey"
+        >
           {month}
         </text>
       ))}
@@ -102,7 +136,8 @@ export function PaidReferralsChart({ commission, now = new Date() }: { commissio
 /** "Commission 15%", "₹300 per paid student" or "Commission not set yet". */
 export function commissionHeadline(commission: PartnerCommission | null): string {
   if (!commission) return 'Commission not set yet';
-  if (commission.source === 'legacy' && commission.type === 'fixed') return `${inr(commission.fixedAmount)} per paid student`;
+  if (commission.source === 'legacy' && commission.type === 'fixed')
+    return `${inr(commission.fixedAmount)} per paid student`;
   return `Commission ${percent(commission.rate)}`;
 }
 
@@ -122,8 +157,13 @@ export function TermsPanel({ profile, now = new Date() }: { profile: PartnerProf
       ? inr(commission.fixedAmount)
       : percent(commission.rate);
   return (
-    <section aria-label="Your partnership terms" className="border-partner-border bg-neutral-0 min-w-0 flex-[2_1_460px] rounded-[20px] border p-6">
-      <div className="text-brand-700 mb-3 text-[12px] font-semibold tracking-[1.5px] uppercase">Your partnership terms</div>
+    <section
+      aria-label="Your partnership terms"
+      className="border-partner-border bg-neutral-0 min-w-0 flex-[2_1_460px] rounded-[20px] border p-6"
+    >
+      <div className="text-brand-700 mb-3 text-[12px] font-semibold tracking-[1.5px] uppercase">
+        Your partnership terms
+      </div>
       {!commission || big === null ? (
         <p className="text-partner-grey m-0 text-[14px]">Your commission will show here once Prepzy sets it.</p>
       ) : (
@@ -149,7 +189,9 @@ export function TermsPanel({ profile, now = new Date() }: { profile: PartnerProf
               </div>
             </>
           ) : (
-            <p className="text-partner-grey m-0 text-[13px] leading-[20px]">{afterLegacy(commission.until, commission.tiers)}</p>
+            <p className="text-partner-grey m-0 text-[13px] leading-[20px]">
+              {afterLegacy(commission.until, commission.tiers)}
+            </p>
           )}
         </>
       )}
@@ -175,7 +217,12 @@ export function TermsSidebarCard({ profile }: { profile: PartnerProfile }) {
           {trackLabel(profile.track)}
         </span>
       </div>
-      <a href={PARTNER_TERMS_URL} target="_blank" rel="noopener noreferrer" className="text-brand-700 mt-1 text-[12px] font-semibold">
+      <a
+        href={PARTNER_TERMS_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-brand-700 mt-1 text-[12px] font-semibold"
+      >
         Partner Terms
       </a>
     </section>

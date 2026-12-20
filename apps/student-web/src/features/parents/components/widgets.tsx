@@ -21,11 +21,11 @@ function SectionState({ loading, error }: { loading: boolean; error: boolean }) 
 
 function EngagementRow({ label, value, caption }: { label: string; value: string; caption: string }) {
   return (
-    <div className="bg-brand-50 shadow-sm flex w-full items-center justify-between gap-[10px] rounded-[10px] p-[10px]">
-      <p className="text-neutral-900 text-[12px]/[16px] font-medium">{label}</p>
+    <div className="bg-brand-50 flex w-full items-center justify-between gap-[10px] rounded-[10px] p-[10px] shadow-sm">
+      <p className="text-[12px]/[16px] font-medium text-neutral-900">{label}</p>
       <div className="flex flex-col gap-[1px] text-right">
         <p className="text-brand-700 text-[16px]/[18px] font-bold">{value}</p>
-        <p className="text-neutral-900 text-[10px]/[12px] font-medium">{caption}</p>
+        <p className="text-[10px]/[12px] font-medium text-neutral-900">{caption}</p>
       </div>
     </div>
   );
@@ -93,7 +93,7 @@ function ActivityCard({
       <div className="mb-[10px] flex items-start justify-between">
         <div className="flex flex-col gap-[4px]">
           {icon}
-          <h3 className="text-neutral-900 text-[16px]/[24px] font-bold">{title}</h3>
+          <h3 className="text-[16px]/[24px] font-bold text-neutral-900">{title}</h3>
         </div>
         <span className={cx('text-[28px] leading-none font-bold', totalClass)}>{total}</span>
       </div>
@@ -117,7 +117,7 @@ function ShareBar({ items }: { items: (CountItem & { fill: string })[] }) {
         {items.map((s) => (
           <li key={s.id} className="flex items-center gap-[5px]">
             <span aria-hidden className="inline-block size-[10px] rounded-[2px]" style={{ backgroundColor: s.fill }} />
-            <span className="text-neutral-900 text-[12px]/[16px]">
+            <span className="text-[12px]/[16px] text-neutral-900">
               {s.name}: <span className="font-semibold">{s.count}</span>
             </span>
           </li>
@@ -131,12 +131,12 @@ function ScoreRow({ label, value, width, color }: { label: string; value: string
   return (
     <div className="flex flex-col gap-[6px]">
       <div className="flex items-center justify-between">
-        <span className="text-neutral-900 text-[13px]/[22px]">{label}</span>
+        <span className="text-[13px]/[22px] text-neutral-900">{label}</span>
         <span className="text-[13px]/[22px] font-bold" style={{ color }}>
           {value}
         </span>
       </div>
-      <div className="bg-neutral-100 h-[5px] w-full overflow-hidden rounded-full">
+      <div className="h-[5px] w-full overflow-hidden rounded-full bg-neutral-100">
         <div className="h-full rounded-full" style={{ width, backgroundColor: color }} />
       </div>
     </div>
@@ -148,7 +148,10 @@ const withFill = (items: CountItem[]) => items.map((item, i) => ({ ...item, fill
 function VideoIcon() {
   return (
     <svg aria-hidden width="30" height="30" viewBox="0 0 32 32" fill="none">
-      <path d="M27 4H5a3 3 0 0 0-3 3v18a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3Z" className="fill-plan-rose-deep" />
+      <path
+        d="M27 4H5a3 3 0 0 0-3 3v18a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3Z"
+        className="fill-plan-rose-deep"
+      />
       <path d="M5 4a3 3 0 0 0-3 3v18a3 3 0 0 0 3 3h11V4H5Z" className="fill-danger-450" />
       <path d="M25 24H7a1 1 0 1 1 0-2h18a1 1 0 1 1 0 2Z" className="fill-neutral-100" />
       <path d="M19 25a1 1 0 0 1-1-1v-2a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1Z" className="fill-neutral-100" />
@@ -173,9 +176,20 @@ function DoubtIcon() {
 
 function TestIcon() {
   return (
-    <svg aria-hidden width="30" height="30" viewBox="0 0 48 48" fill="none" className="fill-success-100 stroke-success-450">
+    <svg
+      aria-hidden
+      width="30"
+      height="30"
+      viewBox="0 0 48 48"
+      fill="none"
+      className="fill-success-100 stroke-success-450"
+    >
       <path d="M38 38a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4h14l10 10v22Z" strokeWidth="1" />
-      <path d="M15 33h18M15 37h12M20 17l-5 12M20 17l5 12M17 26h6M30 23v6M27 26h6" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M15 33h18M15 37h12M20 17l-5 12M20 17l5 12M17 26h6M30 23v6M27 26h6"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -200,7 +214,7 @@ export function LecturesCard(query: StudentQuery) {
             {data.chapters.map((chapter) => (
               <li
                 key={chapter}
-                className="text-neutral-900 border-schools-line bg-schools-faint rounded-[6px] border px-[10px] py-[4px] text-[12px]/[22px] font-medium"
+                className="border-schools-line bg-schools-faint rounded-[6px] border px-[10px] py-[4px] text-[12px]/[22px] font-medium text-neutral-900"
               >
                 {chapter}
               </li>
@@ -229,7 +243,13 @@ export function DoubtsCard(query: StudentQuery) {
           <ShareBar items={withFill(data.subjects)} />
           <p className={cx(smallCaps, 'mt-[10px]')}>Chatbot wise data</p>
           {withFill(data.categories).map((c) => (
-            <ScoreRow key={c.id} label={c.name} value={String(c.count)} width={`${Math.min(100, c.count)}%`} color={c.fill} />
+            <ScoreRow
+              key={c.id}
+              label={c.name}
+              value={String(c.count)}
+              width={`${Math.min(100, c.count)}%`}
+              color={c.fill}
+            />
           ))}
         </>
       )}

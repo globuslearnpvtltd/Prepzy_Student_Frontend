@@ -12,7 +12,10 @@ const cbse = testExam('cbse');
 const DIAGNOSTIC = `${API}/api/v4/diagnostic/${cbse.category}/${cbse.examId}`;
 
 const activePlan = http.get(`${API}/api/v4/student/plans/active`, () =>
-  HttpResponse.json({ success: true, data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', duration_months: 12, status: 'active' }] } }),
+  HttpResponse.json({
+    success: true,
+    data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', duration_months: 12, status: 'active' }] },
+  }),
 );
 
 const subjects = [
@@ -51,7 +54,9 @@ describe('report overview', () => {
   });
 
   it('with no subjects has nothing to say about strengths', () => {
-    const { lines, cards, strongest, weakest } = overview(toResult({ profiling_parameters: { learning_pace: { band: 'rushing' } } }));
+    const { lines, cards, strongest, weakest } = overview(
+      toResult({ profiling_parameters: { learning_pace: { band: 'rushing' } } }),
+    );
     expect(strongest).toBeNull();
     expect(weakest).toBeNull();
     expect(lines).toEqual([expect.stringContaining('moved quickly')]);
@@ -61,7 +66,9 @@ describe('report overview', () => {
 
 describe('DiagnosticResultScreen', () => {
   it('asks for a class without an active plan', async () => {
-    server.use(http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans: [] } })));
+    server.use(
+      http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans: [] } })),
+    );
     renderWithProviders(<DiagnosticResultScreen />, { exam: cbse });
     expect(await screen.findByText('No active class')).toBeInTheDocument();
   });
@@ -86,7 +93,9 @@ describe('DiagnosticResultScreen', () => {
           },
         }),
       ),
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () => HttpResponse.json({ success: true, data: { can_create: false, has_plan: true } })),
+      http.get(`${API}/api/v4/study-plan/classes/12/status`, () =>
+        HttpResponse.json({ success: true, data: { can_create: false, has_plan: true } }),
+      ),
     );
     renderWithProviders(<DiagnosticResultScreen />, { exam: cbse });
     expect(await screen.findByText('Based on 30 questions across 3 subjects')).toBeInTheDocument();

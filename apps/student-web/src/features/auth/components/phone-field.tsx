@@ -5,9 +5,8 @@ import { useMemo } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { COUNTRY_DIAL_CODES } from '../countries';
 
-/** The longest national number (E.164 allows 15 digits including the country code). */
-export const PHONE_MAX_DIGITS = 15;
-export const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PHONE_MAX_DIGITS);
+/** Digits only, any length (user, 2026-12-14: no limit on the number of digits). */
+export const digitsOnly = (value: string) => value.replace(/\D/g, '');
 
 const flagOf = (iso: string) => String.fromCodePoint(...[...iso.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)));
 
@@ -43,7 +42,7 @@ export function PhoneField({
         Mobile number
       </label>
       <div
-        className={`bg-surface relative mb-2.5 flex h-[64px] items-stretch rounded-lg border-2 transition-[box-shadow,border-color] focus-within:ring-4 focus-within:ring-brand/10 lg:h-[68px] ${
+        className={`bg-surface focus-within:ring-brand/10 relative mb-2.5 flex h-[64px] items-stretch rounded-lg border-2 transition-[box-shadow,border-color] focus-within:ring-4 lg:h-[68px] ${
           error ? 'border-onboarding-error shadow-onboarding-field-error' : 'border-brand shadow-onboarding-field'
         }`}
       >
@@ -79,7 +78,6 @@ export function PhoneField({
           type="tel"
           inputMode="numeric"
           pattern="[0-9]*"
-          maxLength={PHONE_MAX_DIGITS}
           autoComplete="tel-national"
           aria-invalid={!!error}
           aria-describedby={error ? 'phone-error' : undefined}

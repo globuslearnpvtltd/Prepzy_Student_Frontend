@@ -3,23 +3,27 @@
 import { Alert, Skeleton, cx } from '@prepzy/design-system';
 import { ArrowLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { userMessage } from '@/shared/lib/errors';
 import type { LibraryStatus } from './api';
 import { CrumbTrail } from '@/shared/ui/crumb-trail';
+import { useGoBack } from '@/shared/hooks/use-history-back';
 
 export const panel = 'bg-surface rounded-[20px] border border-neutral-100 shadow-sm';
 
 /** "Back · Dashboard > Page" bar used on the competitive hubs. */
 export function HubBreadcrumb({ label }: { label: string }) {
   const exam = useExam();
-  const router = useRouter();
+  const goBack = useGoBack();
   const box = 'bg-surface flex h-12 items-center rounded-xl px-4 shadow-sm';
   return (
     <div className="flex min-w-0 gap-2">
-      <button type="button" onClick={() => router.back()} className={cx(box, 'shrink-0 gap-2 text-sm font-medium')}>
+      <button
+        type="button"
+        onClick={() => goBack(routes.dashboard(exam.slug))}
+        className={cx(box, 'shrink-0 gap-2 text-sm font-medium')}
+      >
         <ArrowLeft aria-hidden className="size-4" />
         Back
       </button>

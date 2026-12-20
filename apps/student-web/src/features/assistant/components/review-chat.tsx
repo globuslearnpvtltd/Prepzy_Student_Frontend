@@ -90,7 +90,7 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
   const competitive = exam.category === 'competitive';
   const chat = useReviewChat(exam, context, true);
   const voice = useLiveVoice();
-  const audio = useReadAloud();
+  const audio = useReadAloud({ identifier: 'post-assessment' });
   const bottom = useRef<HTMLDivElement>(null);
   const last = chat.messages.at(-1);
   useEffect(() => {
@@ -119,7 +119,13 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
   useEffect(() => {
     if (!session || appended.current === session.turns) return;
     appended.current = session.turns;
-    appendTurns(session.turns.map((t) => ({ role: t.role, text: t.role === 'assistant' ? voiceReplyToPlain(t.text) : t.text, image: t.image ?? null })));
+    appendTurns(
+      session.turns.map((t) => ({
+        role: t.role,
+        text: t.role === 'assistant' ? voiceReplyToPlain(t.text) : t.text,
+        image: t.image ?? null,
+      })),
+    );
   }, [session, appendTurns]);
   // Saved turns are part of the thread now, so the next call doesn't need them as extra history.
   const saved = !!session?.saved;
@@ -141,7 +147,11 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div aria-hidden className="bg-night-900/30 absolute inset-0" onClick={close} />
-      <section role="dialog" aria-label="Discuss with Vedica" className="bg-surface relative z-10 flex h-full w-full max-w-[460px] flex-col shadow-lg">
+      <section
+        role="dialog"
+        aria-label="Discuss with Vedica"
+        className="bg-surface relative z-10 flex h-full w-full max-w-[460px] flex-col shadow-lg"
+      >
         <header className="border-socrates-divider flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
           <div className="flex items-center gap-3">
             <Avatar src={VEDICA_IMAGE} size={40} />
@@ -153,7 +163,12 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
               </p>
             </div>
           </div>
-          <button type="button" aria-label="Close chat" onClick={close} className="text-socrates-muted hover:bg-socrates-soft flex size-8 items-center justify-center rounded-full">
+          <button
+            type="button"
+            aria-label="Close chat"
+            onClick={close}
+            className="text-socrates-muted hover:bg-socrates-soft flex size-8 items-center justify-center rounded-full"
+          >
             <X aria-hidden className="size-5" />
           </button>
         </header>
@@ -173,18 +188,26 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
             voice && !voice.isActive ? (
               <div className="border-voice-indigo-line from-voice-indigo-soft to-voice-soft flex items-center gap-3 rounded-lg border bg-linear-to-br p-[14px]">
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-voice-ink text-[14px] leading-[1.3] font-semibold">Rather talk it through?</span>
+                  <span className="text-voice-ink text-[14px] leading-[1.3] font-semibold">
+                    Rather talk it through?
+                  </span>
                   <span className="text-socrates-muted text-[12px] leading-[1.45]">
                     Vedica already has your answer and {competitive ? 'the explanation' : 'marks'}. Just ask out loud.
                   </span>
                 </div>
-                <button type="button" onClick={talkLive} className={talkLiveButton('h-9 pr-[14px] pl-[6px] text-[13px]')}>
+                <button
+                  type="button"
+                  onClick={talkLive}
+                  className={talkLiveButton('h-9 pr-[14px] pl-[6px] text-[13px]')}
+                >
                   <LiveWaveIcon />
                   Talk live
                 </button>
               </div>
             ) : (
-              <p className="text-socrates-muted py-6 text-center text-[13px]">Ask Vedica anything about this question.</p>
+              <p className="text-socrates-muted py-6 text-center text-[13px]">
+                Ask Vedica anything about this question.
+              </p>
             )
           ) : (
             <ol aria-label="Conversation" className="flex flex-col gap-4">
@@ -217,7 +240,11 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
                           type="button"
                           disabled={audio.loading === message.id}
                           aria-label={audio.playing === message.id ? 'Pause audio' : 'Play audio'}
-                          onClick={() => (audio.playing === message.id ? audio.stop() : void audio.play(message.id, htmlToPlain(message.text)))}
+                          onClick={() =>
+                            audio.playing === message.id
+                              ? audio.stop()
+                              : void audio.play(message.id, htmlToPlain(message.text))
+                          }
                           className="border-socrates-line bg-surface text-socrates-ink mt-2 flex size-8 items-center justify-center rounded-sm border-[1.5px] disabled:opacity-50"
                         >
                           {audio.loading === message.id ? (
@@ -254,12 +281,19 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
 
         <div className="border-socrates-divider shrink-0 border-t px-4 pt-3 pb-3">
           {voice && session && !voice.isActive && (
-            <div role="status" className="bg-voice-ok-soft mb-[10px] flex items-center gap-2 rounded-[12px] py-[6px] pr-[6px] pl-3">
+            <div
+              role="status"
+              className="bg-voice-ok-soft mb-[10px] flex items-center gap-2 rounded-[12px] py-[6px] pr-[6px] pl-3"
+            >
               <Check aria-hidden className="text-voice-ok size-4" strokeWidth={2.6} />
               <span className="text-voice-ink flex-1 text-[12px] font-medium">
                 Live talk ended, {formatDuration(session.durationSec)} · {session.saved ? 'saved to chat' : 'saving…'}
               </span>
-              <button type="button" onClick={talkLive} className="text-voice-indigo hover:bg-voice-ok-hover h-[30px] rounded-[10px] px-[10px] text-[12px] font-semibold">
+              <button
+                type="button"
+                onClick={talkLive}
+                className="text-voice-indigo hover:bg-voice-ok-hover h-[30px] rounded-[10px] px-[10px] text-[12px] font-semibold"
+              >
                 Talk again
               </button>
               <button
@@ -287,10 +321,14 @@ function ReviewChatPanel({ context, onClose }: { context: ReviewContext; onClose
                   // a live talk is another way to ask: not while an answer is on the way
                   disabled={chat.streaming && !voice.isActive}
                   aria-label={voice.isActive ? 'Open live talk with Vedica' : 'Talk live with Vedica'}
-                  className={talkLiveButton('h-[30px] pr-3 pl-1 text-[12px] disabled:cursor-not-allowed disabled:opacity-50')}
+                  className={talkLiveButton(
+                    'h-[30px] pr-3 pl-1 text-[12px] disabled:cursor-not-allowed disabled:opacity-50',
+                  )}
                 >
                   <LiveWaveIcon live={voice.isActive} />
-                  <span className="whitespace-nowrap tabular-nums">{voice.isActive ? `Live ${formatClock(voice.elapsed)}` : 'Talk live'}</span>
+                  <span className="whitespace-nowrap tabular-nums">
+                    {voice.isActive ? `Live ${formatClock(voice.elapsed)}` : 'Talk live'}
+                  </span>
                 </button>
               ) : null
             }

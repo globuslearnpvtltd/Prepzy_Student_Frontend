@@ -101,7 +101,7 @@ export const routes = {
     `/${exam}/pyq-trends${subjectId ? `?subject_id=${subjectId}` : ''}`,
   doubtSolver: section('doubt-solver'),
   /** Ask Socrates: one step of the solver (start options, ask, question bank, the solving chat). */
-  doubtSolverStep: (exam: string, step: 'start' | 'ask' | 'question-bank' | 'chat') =>
+  doubtSolverStep: (exam: string, step: 'subject' | 'start' | 'ask' | 'question-bank' | 'chat') =>
     `/${exam}/doubt-solver?step=${step}`,
   /** Dashboard with the Atlas chat open (previous app's `?atlas=1`). */
   atlas: (exam: string) => `/${exam}/dashboard?atlas=1`,
@@ -162,7 +162,6 @@ export const routes = {
     review?: boolean,
   ) =>
     `/${exam}/my-books/${courseId}/${chapterId}/practice${attemptId ? `?attempt=${attemptId}${review ? '&review=1' : ''}` : ''}`,
-
   /* ---- crash course (category crash-course; features/crash-course) ---- */
   /** The full plan (calendar and by subject). Today is the exam's dashboard. */
   crashPlan: (exam: string) => `/${exam}/plan`,

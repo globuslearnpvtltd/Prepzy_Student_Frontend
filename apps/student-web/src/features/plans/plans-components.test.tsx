@@ -360,6 +360,35 @@ describe('plans chrome (/purchase)', () => {
   });
 });
 
+describe('checkout review step: annual offer', () => {
+  it('names the 12-month plan by its own name', async () => {
+    const onSwitchPlan = vi.fn();
+    const basic = plan({ priceId: 1, isFree: true, price: 0, durationMonths: 0, tier: 'basic', name: 'Basic CBSE' });
+    const annual = plan({ priceId: 2, durationMonths: 12, tier: 'yearly', name: 'Topper CBSE Academic', saved: 2346 });
+    render(
+      <ReviewStep
+        chosen={basic}
+        plans={[basic, annual]}
+        scope="Class 12 PCM"
+        quote={null}
+        coupon={{ input: '', applied: null, error: '', checking: false }}
+        coupons={[]}
+        busy={false}
+        onBack={() => undefined}
+        onSwitchPlan={onSwitchPlan}
+        onCouponInput={() => undefined}
+        onApplyCoupon={() => undefined}
+        onRemoveCoupon={() => undefined}
+        onPay={() => undefined}
+      />,
+    );
+    expect(screen.getByText('Topper CBSE Academic saves ₹2,346 till your exam')).toBeInTheDocument();
+    expect(screen.queryByText(/Annual plan saves|Switch to annual/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to Topper CBSE Academic' }));
+    expect(onSwitchPlan).toHaveBeenCalledWith(2);
+  });
+});
+
 describe('checkout review step', () => {
   const review = (chosen: Plan) =>
     render(

@@ -1,15 +1,35 @@
 'use client';
 
-import { Dialog, DialogContent, DialogTitle, DialogTrigger, Spinner, Tabs, TabsList, TabsTrigger, cx } from '@prepzy/design-system';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  Spinner,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  cx,
+} from '@prepzy/design-system';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Calendar, CircleCheck, Clock, Trophy } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTestContext } from '@/features/exam-engine';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { libraryApi, type LibraryKind, type LibrarySet, type LibraryStatus, type MockVariant } from './api';
-import { EmptyState, formatDate, formatHours, GridSkeleton, HubBreadcrumb, LoadError, panel, StatTile, StatusPill } from './kit';
+import {
+  EmptyState,
+  formatDate,
+  formatHours,
+  GridSkeleton,
+  HubBreadcrumb,
+  LoadError,
+  panel,
+  StatTile,
+  StatusPill,
+} from './kit';
 
 const COPY: Record<LibraryKind, { title: string; crumb: string; text: string; all: string }> = {
   mock: {
@@ -59,10 +79,18 @@ export function TestLibrary({ kind }: { kind: LibraryKind }) {
     enabled: !!context,
   });
 
-  const list = sets.data ?? [];
+  const list = useMemo(() => sets.data ?? [], [sets.data]);
+  // Subject mock tests: one tab per subject, in the backend's order, the first picked (previous app's subject tabs).
+  // The summary tiles, the ongoing card and previous submissions cover every subject; the papers grid only the tab's.
+  const subjects = useMemo(
+    () => (kind === 'mock' && variant === 'subject' ? subjectTabs(list) : []),
+    [kind, variant, list],
+  );
+  const [pickedSubject, setPickedSubject] = useState<string | null>(null);
+  const subjectId = subjects.some((s) => s.id === pickedSubject) ? pickedSubject : (subjects[0]?.id ?? null);
   const shown = filter === 'all' ? list : list.filter((s) => s.status === filter);
   const ongoing = shown.filter((s) => s.status === 'in-progress');
-  const rest = shown.filter((s) => s.status !== 'in-progress');
+  const rest = shown.filter((s) => s.status !== 'in-progress' && (subjectId === null || s.subjectId === subjectId));
   const attempts = recent.data ?? [];
   const hasSide = ongoing.length > 0 || attempts.length > 0;
 
@@ -91,13 +119,48 @@ export function TestLibrary({ kind }: { kind: LibraryKind }) {
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile icon={BookOpen} value={list.length} label="Total" />
-        <StatTile icon={CircleCheck} tone="accent" value={list.filter((s) => s.status === 'completed').length} label="Completed" />
+        <StatTile
+          icon={CircleCheck}
+          tone="accent"
+          value={list.filter((s) => s.status === 'completed').length}
+          label="Completed"
+        />
         <StatTile icon={Clock} value={list.filter((s) => s.status === 'pending').length} label="Pending" />
-        <StatTile icon={Trophy} tone="accent" value={best.data ? `${best.data.obtained}/${best.data.total}` : '—'} label="Best Score" />
+        <StatTile
+          icon={Trophy}
+          tone="accent"
+          value={best.data ? `${best.data.obtained}/${best.data.total}` : '—'}
+          label="Best Score"
+        />
       </section>
 
-      <div className="flex justify-end">
-        <label className="bg-surface text-foreground-soft flex h-11 items-center gap-2 rounded-xl border border-neutral-150 px-4 text-sm">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {subjects.length > 0 ? (
+          <div role="group" aria-label="Subject" className="flex items-center gap-1 overflow-x-auto sm:gap-2">
+            {subjects.map((subject) => {
+              const active = subject.id === subjectId;
+              return (
+                <button
+                  key={subject.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPickedSubject(subject.id)}
+                  className={cx(
+                    'flex-1 shrink-0 rounded-[10px] px-3.5 py-2 text-sm whitespace-nowrap transition-colors lg:flex-none lg:px-4',
+                    active
+                      ? 'bg-brand text-on-brand font-semibold shadow-card'
+                      : 'text-foreground-soft hover:text-brand lg:bg-surface lg:border-neutral-150 font-medium lg:border',
+                  )}
+                >
+                  {subject.name}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="hidden lg:block" />
+        )}
+        <label className="bg-surface text-foreground-soft border-neutral-150 flex h-11 items-center gap-2 self-end rounded-xl border px-4 text-sm">
           Status:
           <select
             value={filter}
@@ -137,7 +200,9 @@ export function TestLibrary({ kind }: { kind: LibraryKind }) {
                   <SetCard set={set} kind={kind} />
                 </li>
               ))}
-              {shown.length === 0 && <li className="text-foreground-muted text-sm">No tests match this filter.</li>}
+              {rest.length === 0 && !ongoing.some((s) => subjectId === null || s.subjectId === subjectId) && (
+                <li className="text-foreground-muted text-sm">No tests match this filter.</li>
+              )}
             </ul>
           </div>
         </div>
@@ -146,10 +211,19 @@ export function TestLibrary({ kind }: { kind: LibraryKind }) {
   );
 }
 
+/** The subjects of a paper list, once each, in list order (papers without a subject are skipped). */
+function subjectTabs(list: LibrarySet[]) {
+  const seen = new Map<string, string>();
+  for (const set of list) {
+    if (set.subjectId && !seen.has(set.subjectId)) seen.set(set.subjectId, set.subjectName ?? 'Subject');
+  }
+  return [...seen].map(([id, name]) => ({ id, name }));
+}
+
 function OngoingCard({ set }: { set: LibrarySet }) {
   const exam = useExam();
   return (
-    <article className="from-accent-300 to-accent-400 text-on-brand flex flex-col gap-4 rounded-[20px] bg-linear-to-br p-6 shadow-card">
+    <article className="from-accent-300 to-accent-400 text-on-brand shadow-card flex flex-col gap-4 rounded-[20px] bg-linear-to-br p-6">
       {set.remainingSeconds !== null && (
         <span className="border-on-brand/50 bg-on-brand/20 w-fit rounded-md border px-4 py-2 text-[11px] font-bold">
           {remaining(set.remainingSeconds)}
@@ -170,7 +244,9 @@ function OngoingCard({ set }: { set: LibrarySet }) {
 function SetCard({ set, kind }: { set: LibrarySet; kind: LibraryKind }) {
   const exam = useExam();
   const play = routes.testPlayer(exam.slug, kind, set.setId);
-  const meta = [`${set.questionCount} Qs`, formatHours(set.durationMinutes), set.subjectName ?? 'All subjects'].join(' • ');
+  const meta = [`${set.questionCount} Qs`, formatHours(set.durationMinutes), set.subjectName ?? 'All subjects'].join(
+    ' • ',
+  );
   return (
     <article className={cx(panel, 'flex h-full flex-col gap-3 p-6')}>
       <div className="flex items-start justify-between gap-2">
@@ -185,12 +261,18 @@ function SetCard({ set, kind }: { set: LibrarySet; kind: LibraryKind }) {
         {set.attemptCount > 0 ? (
           <>
             <AttemptsDialog set={set} kind={kind} />
-            <Link href={play} className="bg-brand text-on-brand flex h-[60px] flex-1 items-center justify-center rounded-xl text-center text-sm font-semibold">
+            <Link
+              href={play}
+              className="bg-brand text-on-brand flex h-[60px] flex-1 items-center justify-center rounded-xl text-center text-sm font-semibold"
+            >
               Attempt Again
             </Link>
           </>
         ) : (
-          <Link href={play} className="bg-brand text-on-brand flex h-10 flex-1 items-center justify-center rounded-xl text-sm font-semibold">
+          <Link
+            href={play}
+            className="bg-brand text-on-brand flex h-10 flex-1 items-center justify-center rounded-xl text-sm font-semibold"
+          >
             Start Test
           </Link>
         )}
@@ -247,7 +329,10 @@ function RecentAttempts({
       <h2 className="border-neutral-150 border-b pb-3 text-lg font-bold">{title}</h2>
       <ul className="flex flex-col gap-3">
         {attempts.map((a) => (
-          <li key={a.attemptId} className="border-neutral-150 flex items-center justify-between gap-3 rounded-xl border p-4">
+          <li
+            key={a.attemptId}
+            className="border-neutral-150 flex items-center justify-between gap-3 rounded-xl border p-4"
+          >
             <div>
               <p className="text-lg font-semibold">{a.name}</p>
               <p className="text-foreground-soft flex items-center gap-1.5 text-sm font-medium">
@@ -257,7 +342,10 @@ function RecentAttempts({
             </div>
             <div className="flex flex-col items-end gap-1">
               <p className="text-foreground-muted text-sm">
-                Marks: <span className="text-foreground font-semibold">{a.obtained} / {a.total}</span>
+                Marks:{' '}
+                <span className="text-foreground font-semibold">
+                  {a.obtained} / {a.total}
+                </span>
               </p>
               <Link
                 href={routes.testResult(exam.slug, kind, a.attemptId)}

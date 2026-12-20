@@ -19,14 +19,14 @@ import { SetupForm } from './setup-form';
 vi.mock('@/shared/ui/toast', () => ({ notify: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }));
 
 // GET /api/v4/exams: JEE Main is active in the backend but has no pages yet; an unknown category (the old
-// 'reference') is not a sign-up exam.
+// 'unsupported') is not a sign-up exam.
 const EXAM_LIST = {
   success: true,
   data: [
     { exam_id: 1, exam_name: 'CBSE', exam_slice: 'cbse', category: 'board' },
     { exam_id: 2, exam_name: 'NEET-UG', exam_slice: 'neet-ug', category: 'competitive' },
     { exam_id: 3, exam_name: 'JEE Main', exam_slice: 'jee-main', category: 'competitive' },
-    { exam_id: 4, exam_name: 'Reference Books', exam_slice: 'reference-books', category: 'reference' },
+    { exam_id: 4, exam_name: 'Other Books', exam_slice: 'other-books', category: 'unsupported' },
     // A slice that can't be a URL segment: no pages, so it's listed as coming soon.
     { exam_id: 5, exam_name: 'Olympiad', exam_slice: 'olympiad 2027', category: 'board' },
     // Bought from /purchase, not signed up for: coming soon here although it has pages.
@@ -61,10 +61,18 @@ describe('ExamPicker', () => {
     // Prepzy Advantage is bought from /purchase: not offered at sign-up at all.
     expect(screen.queryByRole('radio', { name: /Prepzy Advantage/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Prepzy Advantage/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: /Reference Books/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Other Books/ })).not.toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
     // Nothing chosen yet.
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  });
+
+  it('preselects the exam a website link names by its exam_slice', async () => {
+    useOnboardingStore.getState().startOtp('+919876543210', 'signup');
+    useOnboardingStore.getState().setPreselection({ exam: 'neet-ug' });
+    server.use(http.get(`${API}/api/v4/exams`, () => HttpResponse.json(EXAM_LIST)));
+    renderWithProviders(<ExamPicker />);
+    expect(await screen.findByRole('radio', { name: /NEET-UG/ })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('stores the chosen exam and moves on to setup', async () => {
@@ -174,7 +182,12 @@ function PhoneHarness({ error }: { error?: string }) {
   );
 }
 
-const registration = { name: 'phone', onChange: async () => undefined, onBlur: async () => undefined, ref: () => undefined };
+const registration = {
+  name: 'phone',
+  onChange: async () => undefined,
+  onBlur: async () => undefined,
+  ref: () => undefined,
+};
 
 describe('PhoneField', () => {
   it('shows the dial code of the chosen country', async () => {
@@ -191,7 +204,7 @@ describe('PhoneField', () => {
     const input = screen.getByLabelText('Mobile number');
     await userEvent.type(input, '98a76b5-43 2x10');
     expect(input).toHaveValue('9876543210');
-    expect(input).toHaveAttribute('maxLength', '15');
+    expect(input).not.toHaveAttribute('maxLength');
   });
 
   it('links the error message to the input', () => {
@@ -206,9 +219,7 @@ describe('PhoneField', () => {
     const original = Intl.DisplayNames;
     Object.defineProperty(Intl, 'DisplayNames', { value: undefined, configurable: true });
     try {
-      renderWithProviders(
-        <PhoneField country="ZZ" onCountryChange={() => undefined} registration={registration} />,
-      );
+      renderWithProviders(<PhoneField country="ZZ" onCountryChange={() => undefined} registration={registration} />);
       expect(screen.getByRole('option', { name: 'IN (+91)' })).toBeInTheDocument();
       expect(screen.getByText('+91')).toBeInTheDocument();
     } finally {
@@ -221,7 +232,10 @@ describe('phone schemas', () => {
   it('builds the international number from the picked country', () => {
     expect(phoneFormSchema.parse({ country: 'GB', phone: '7700 900123' })).toBe('+447700900123');
     expect(phoneFormSchema.parse({ country: 'XX', phone: '98765 43210' })).toBe('+919876543210');
-    expect(phoneFormSchema.safeParse({ country: 'IN', phone: '12345' }).success).toBe(false);
+    // Any number of digits (no 10-digit rule)
+    expect(phoneFormSchema.parse({ country: 'IN', phone: '12345' })).toBe('+9112345');
+    expect(phoneFormSchema.parse({ country: 'IN', phone: '1234567890123456789' })).toBe('+911234567890123456789');
+    expect(phoneFormSchema.safeParse({ country: 'IN', phone: '' }).success).toBe(false);
     // Letters are refused, not silently stripped
     const lettered = phoneFormSchema.safeParse({ country: 'IN', phone: '98765abc43210' });
     expect(lettered.success).toBe(false);
@@ -275,7 +289,9 @@ describe('Onboarding step screens', () => {
     navigation.searchParams = new URLSearchParams('flow=signup');
     useOnboardingStore.getState().startOtp('+919876543210', 'signup');
     renderWithProviders(<OtpForm />);
-    screen.getAllByRole('link', { name: 'Back' }).forEach((link) => expect(link).toHaveAttribute('href', '/get-started'));
+    screen
+      .getAllByRole('link', { name: 'Back' })
+      .forEach((link) => expect(link).toHaveAttribute('href', '/get-started'));
   });
 
   it('lists the live and upcoming exams under the exam cards', async () => {
@@ -343,7 +359,9 @@ describe('Onboarding step screens', () => {
       http.get(`${API}/api/v4/billing/board/1/onboarding-options`, () =>
         HttpResponse.json({ success: true, data: { choose: 'class', plan_lengths: [] } }),
       ),
-      http.get(`${API}/api/v4/learn/board/1/classes`, () => HttpResponse.json({ success: true, data: { classes: [] } })),
+      http.get(`${API}/api/v4/learn/board/1/classes`, () =>
+        HttpResponse.json({ success: true, data: { classes: [] } }),
+      ),
     );
     renderWithProviders(<SetupForm />);
     expect(await screen.findByRole('status')).toHaveTextContent('No classes are available for CBSE yet.');
@@ -415,7 +433,9 @@ describe('OtpForm (more flows)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Verify & continue' }));
 
     expect(await screen.findByText('Device limit reached')).toBeInTheDocument();
-    expect(screen.getByText(/signed in on too many devices \(limit: 2 devices\)\. Log out of all devices/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/signed in on too many devices \(limit: 2 devices\)\. Log out of all devices/),
+    ).toBeInTheDocument();
 
     // Confirmation first: Cancel keeps the student here without calling the backend
     await userEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));

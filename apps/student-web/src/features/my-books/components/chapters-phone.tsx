@@ -17,6 +17,7 @@ import {
 } from '../api';
 import { Cover } from './continue-swipe';
 import { ASSETS, MaskIcon, plural, SubjectIcon } from './kit';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 // Prepzy Advantage · a book's chapters on phones (Figma Web + Responsive M · 04.1 first visit, 04.1a a chapter open,
 // 04.1b scrolled with the sticky progress row, 04.2 returning; 04.2a step states, 04.2b row states).
@@ -89,13 +90,13 @@ export function ChaptersPhoneView({
     <div className="flex w-full flex-col gap-4">
       {/* The page's own top bar in the app header's place (Figma M · 04.1). */}
       <div className="bg-surface fixed inset-x-0 top-0 z-[60] flex h-[70px] items-center gap-3 px-4">
-        <Link
+        <HistoryBackLink
           href={routes.myBooks(exam.slug, book.subjectId)}
           aria-label="Back to My Books"
           className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-neutral-50 text-neutral-900"
         >
           <ChevronLeft aria-hidden className="size-5" />
-        </Link>
+        </HistoryBackLink>
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="m-0 truncate text-[17px] leading-6 font-semibold text-neutral-900">{basedOn(book.title)}</p>
           {byLine && <p className="text-spotlight-muted m-0 truncate text-[12px] leading-[18px]">{byLine}</p>}

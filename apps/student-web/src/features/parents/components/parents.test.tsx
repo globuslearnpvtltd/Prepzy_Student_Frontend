@@ -31,7 +31,11 @@ describe('ParentLoginScreen', () => {
       }),
       http.post(VERIFY, async ({ request }) => {
         bodies.push(await request.json());
-        return HttpResponse.json({ success: true, message: 'Logged in successfully', data: { parent_data: { account_id: 5 } } });
+        return HttpResponse.json({
+          success: true,
+          message: 'Logged in successfully',
+          data: { parent_data: { account_id: 5 } },
+        });
       }),
     );
     renderWithProviders(<ParentLoginScreen />);
@@ -110,7 +114,12 @@ describe('ParentLoginScreen', () => {
     server.use(
       http.post(GENERATE, () =>
         HttpResponse.json(
-          { success: false, message: 'This phone number or email is not registered.', code: 'ACCOUNT_NOT_FOUND', data: null },
+          {
+            success: false,
+            message: 'This phone number or email is not registered.',
+            code: 'ACCOUNT_NOT_FOUND',
+            data: null,
+          },
           { status: 404 },
         ),
       ),
@@ -265,7 +274,10 @@ function dashboardHandlers(seen: string[] = []) {
       }),
     ),
     http.get(`${PARENTS}/students/:studentId/assessments`, () =>
-      HttpResponse.json({ success: true, data: { assessments: { total: 12, categories: [{ label: 'Quiz', count: 6, percentage: 72 }] } } }),
+      HttpResponse.json({
+        success: true,
+        data: { assessments: { total: 12, categories: [{ label: 'Quiz', count: 6, percentage: 72 }] } },
+      }),
     ),
   ];
 }
@@ -302,11 +314,7 @@ describe('ParentDashboard', () => {
   });
 
   it('explains when no student is linked', async () => {
-    server.use(
-      http.get(`${PARENTS}/students`, () =>
-        HttpResponse.json({ success: true, data: { student_data: [] } }),
-      ),
-    );
+    server.use(http.get(`${PARENTS}/students`, () => HttpResponse.json({ success: true, data: { student_data: [] } })));
     renderWithProviders(<ParentDashboard />);
     expect(await screen.findByText('No students linked yet')).toBeInTheDocument();
   });
@@ -316,7 +324,9 @@ describe('ParentDashboard', () => {
     server.use(
       http.get(`${PARENTS}/students`, () => {
         calls++;
-        return calls === 1 ? HttpResponse.json({ message: 'Bad request' }, { status: 400 }) : HttpResponse.json(children);
+        return calls === 1
+          ? HttpResponse.json({ message: 'Bad request' }, { status: 400 })
+          : HttpResponse.json(children);
       }),
       ...dashboardHandlers().slice(1),
     );
@@ -347,7 +357,15 @@ describe('ParentHeader', () => {
       http.get(`${PARENTS}/auth/me`, () =>
         HttpResponse.json({
           success: true,
-          data: { parent_data: { account_id: 5, first_name: 'Sunita', last_name: 'Kumar', email: 'sunita@example.com', phone: '+919876500000' } },
+          data: {
+            parent_data: {
+              account_id: 5,
+              first_name: 'Sunita',
+              last_name: 'Kumar',
+              email: 'sunita@example.com',
+              phone: '+919876500000',
+            },
+          },
         }),
       ),
       http.post(`${PARENTS}/auth/logout`, () => {

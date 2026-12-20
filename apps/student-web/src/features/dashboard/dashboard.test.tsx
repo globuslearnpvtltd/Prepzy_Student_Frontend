@@ -215,7 +215,17 @@ describe('board dashboard (CBSE)', () => {
       http.get(`${API}/api/v4/dashboard/board/1/classes/12/continue-courses`, () =>
         HttpResponse.json({
           success: true,
-          data: { courses: [{ course_id: 6, course_name: 'Optics', class_name: 'CLASS 12', subject_name: 'PHYSICS', progress_percentage: 10 }] },
+          data: {
+            courses: [
+              {
+                course_id: 6,
+                course_name: 'Optics',
+                class_name: 'CLASS 12',
+                subject_name: 'PHYSICS',
+                progress_percentage: 10,
+              },
+            ],
+          },
         }),
       ),
     );
@@ -549,6 +559,9 @@ describe('dashboard logic', () => {
     expect(DASHBOARD_WIDGETS.board.columns[1]!.widgets.map((w) => w.name)).not.toContain('ProfileCard');
     expect(DASHBOARD_WIDGETS.competitive.columns).toHaveLength(2);
     expect(Object.keys(DASHBOARD_WIDGETS)).toEqual(['board', 'competitive', 'prepzy-advantage', 'crash-course']);
+    expect(DASHBOARD_WIDGETS['crash-course'].columns.map((column) => column.widgets.map((w) => w.name))).toEqual([
+      ['TodayScreen'],
+    ]);
     expect(DASHBOARD_WIDGETS['prepzy-advantage'].columns.map((column) => column.widgets.map((w) => w.name))).toEqual([
       ['AdvantageWelcome', 'ContinueLearningRow', 'AdvantageSubjects'],
       ['ConceptSpotlight'],

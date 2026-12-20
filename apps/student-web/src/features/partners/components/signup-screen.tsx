@@ -151,7 +151,9 @@ export function PartnerSignup() {
           className={`${authCard} [@media(min-width:1024px)_and_(max-height:780px)]:gap-[12px] [@media(min-width:1024px)_and_(max-height:780px)]:p-[26px]`}
         >
           <ErrorBanner message={error} />
-          <h2 className="font-display text-partner-ink m-0 hidden text-[28px] leading-[normal] font-semibold lg:block">Become a partner</h2>
+          <h2 className="font-display text-partner-ink m-0 hidden text-[28px] leading-[normal] font-semibold lg:block">
+            Become a partner
+          </h2>
           <p className="text-partner-muted m-0 hidden text-[16px] leading-[normal] lg:block">
             Tell us who you are. We will send a one-time code on WhatsApp.
           </p>

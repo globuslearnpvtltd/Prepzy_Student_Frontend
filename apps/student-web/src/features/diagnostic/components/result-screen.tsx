@@ -6,6 +6,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { useScrollToTopOn } from '@/shared/hooks/use-scroll-to-top';
 import { useClassContext, usePlanStatus } from '@/features/study-plan';
 import { BackButton, Breadcrumb, Notice, ScreenLoader } from '@/features/study-plan/ui';
 import { routes } from '@/shared/config/routes';
@@ -35,7 +36,9 @@ export const thinkingReasonCopy = (reason: string | null) =>
       : 'You performed evenly across question types.';
 
 /** Strongest and weakest subject; a lone subject at 0% counts as "needs time". */
-export function pickExtremes<T extends Pick<SubjectStrength, 'pct'>>(subjects: T[]): { strongest: T | null; weakest: T | null } {
+export function pickExtremes<T extends Pick<SubjectStrength, 'pct'>>(
+  subjects: T[],
+): { strongest: T | null; weakest: T | null } {
   const ranked = [...subjects].sort((a, b) => b.pct - a.pct);
   if (ranked.length === 1)
     return ranked[0]!.pct === 0 ? { strongest: null, weakest: ranked[0]! } : { strongest: ranked[0]!, weakest: null };
@@ -174,6 +177,7 @@ export function DiagnosticResultScreen() {
   });
   const status = usePlanStatus(classId);
   const [step, setStep] = useState<StepKey>('overview');
+  useScrollToTopOn(step);
   const slug = exam?.slug ?? '';
   // Competitive exams (NEET) get their own report tabs, a back bar and "Physics" for "NEET-PHYSICS".
   const competitive = exam?.category === 'competitive';
@@ -221,7 +225,7 @@ export function DiagnosticResultScreen() {
 
   const backBar = competitive && (
     <>
-      <div className="flex items-center gap-4 md:h-20 md:rounded-[24px] md:border md:border-brand-75 md:bg-surface md:px-5 md:shadow-[0px_16px_40px_rgba(61,52,139,0.08)]">
+      <div className="md:border-brand-75 md:bg-surface flex items-center gap-4 md:h-20 md:rounded-[24px] md:border md:px-5 md:shadow-[0px_16px_40px_rgba(61,52,139,0.08)]">
         <BackButton href={routes.dashboard(slug)} />
         <nav aria-label="Breadcrumb" className="hidden items-center gap-[10px] md:flex">
           <Link href={routes.dashboard(slug)} className="text-brand text-[14px] font-bold hover:opacity-70">
@@ -315,10 +319,20 @@ export function DiagnosticResultScreen() {
             ))}
           </div>
           {competitive && step === 'overview' && (
-            <CompetitiveOverview result={data} strongest={strongest} weakest={weakest} onSeePace={() => setStep('how')} />
+            <CompetitiveOverview
+              result={data}
+              strongest={strongest}
+              weakest={weakest}
+              onSeePace={() => setStep('how')}
+            />
           )}
           {competitive && step === 'subjects' && (
-            <CompetitiveSubjects subjects={data.subjects} chapters={data.chapters} strongest={strongest} weakest={weakest} />
+            <CompetitiveSubjects
+              subjects={data.subjects}
+              chapters={data.chapters}
+              strongest={strongest}
+              weakest={weakest}
+            />
           )}
           {competitive && step === 'how' && <CompetitiveHowYouLearn result={data} />}
           {!competitive && step === 'overview' && (

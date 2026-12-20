@@ -322,7 +322,7 @@ describe('ResultView', () => {
       renderWithProviders(
         <ResultContent
           category="competitive"
-          home={{ label: 'Learn', href: '/neet/learn' }}
+          home={{ label: 'Dashboard', href: '/neet/dashboard' }}
           result={{
             title: 'Chapter practice',
             totalMarks: 0,
@@ -336,7 +336,7 @@ describe('ResultView', () => {
       );
       await userEvent.click(screen.getByRole('button', { name: /^Back/ }));
       expect(navigation.back).toHaveBeenCalled();
-      expect(navigation.push).not.toHaveBeenCalledWith('/neet/learn');
+      expect(navigation.push).not.toHaveBeenCalledWith('/neet/dashboard');
     } finally {
       delete nav.navigation;
     }

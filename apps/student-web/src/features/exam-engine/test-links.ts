@@ -28,6 +28,8 @@ export function testHome(exam: ExamConfig, testType: TestTypeKey): { label: stri
     case 'custom':
       return { label: 'Custom Test', href: routes.customTest(exam.slug) };
     default:
-      return { label: 'Learn', href: routes.learn(exam.slug) };
+      // Chapter tests (practice, chapter PYQ, …) open from a chapter; /{competitive exam}/learn is only a placeholder,
+      // so their fallback is the dashboard (and the breadcrumb is Dashboard > Test).
+      return { label: 'Dashboard', href: routes.dashboard(exam.slug) };
   }
 }

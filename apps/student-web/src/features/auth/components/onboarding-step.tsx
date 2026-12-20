@@ -11,7 +11,15 @@ export const SIGNUP_STEPS = 5;
  * "‹ Back" at the top of an onboarding step: grey on the page, white on the mobile hero. A link to the previous page,
  * or a button (`onClick`) for a step inside the same page (e.g. back from the bundle choice to the target year).
  */
-export function BackLink({ href, onClick, onBrand = false }: { href?: string; onClick?: () => void; onBrand?: boolean }) {
+export function BackLink({
+  href,
+  onClick,
+  onBrand = false,
+}: {
+  href?: string;
+  onClick?: () => void;
+  onBrand?: boolean;
+}) {
   const className = `flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-[13px] font-semibold ${
     onBrand ? 'text-on-brand' : 'text-foreground-soft hover:text-brand transition-colors'
   }`;
@@ -154,7 +162,9 @@ export function OnboardingStep({
               todo="bg-on-brand/30 w-4 rounded-full"
             />
           </div>
-          <h1 className="font-display text-on-brand text-[26px] leading-[1.2] font-extrabold tracking-[-0.4px]">{title}</h1>
+          <h1 className="font-display text-on-brand text-[26px] leading-[1.2] font-extrabold tracking-[-0.4px]">
+            {title}
+          </h1>
           <p className="text-on-brand/75 mt-2 text-[13px] font-medium">{mobileSubtitle}</p>
         </div>
         <Waves className="h-[110px]" lines={2} />
@@ -165,7 +175,9 @@ export function OnboardingStep({
           <h1 className="font-display text-ink hidden text-[34px] leading-[1.2] font-bold tracking-[-0.5px] lg:block">
             {title}
           </h1>
-          <p className={`text-foreground-subtle mt-2 hidden text-[14px] font-medium lg:block ${ui.subtitle}`}>{subtitle}</p>
+          <p className={`text-foreground-subtle mt-2 hidden text-[14px] font-medium lg:block ${ui.subtitle}`}>
+            {subtitle}
+          </p>
           {children}
         </div>
       </main>
@@ -220,7 +232,7 @@ export function ChoiceDot({ selected, className = '' }: { selected: boolean; cla
         selected ? 'border-brand bg-brand' : 'border-onboarding-radio bg-surface'
       } ${className}`}
     >
-      {selected && <span className="size-2 rounded-full bg-on-brand" />}
+      {selected && <span className="bg-on-brand size-2 rounded-full" />}
     </span>
   );
 }

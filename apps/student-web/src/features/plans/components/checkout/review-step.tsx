@@ -3,8 +3,9 @@
 import { cx } from '@prepzy/design-system';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, PiggyBank, Ticket, X, Zap } from 'lucide-react';
 import { useState } from 'react';
+import type { ExamCategory } from '@/shared/config/exams';
 import type { Coupon, Quote } from '../../api';
-import { bundledTitles, planHighlights, priceCadence, tierPill, type Plan } from '../../catalog';
+import { bundledTitles, planHighlights, priceCadence, tierPill, type FeatureLimit, type Plan } from '../../catalog';
 import { formatAmount, formatInr, formatPlanDate } from '../../money';
 import { MobileActionBar } from './primitives';
 
@@ -202,6 +203,7 @@ export function ReviewStep({
   chosen,
   plans,
   scope,
+  limits = [],
   quote,
   coupon,
   coupons,
@@ -213,10 +215,13 @@ export function ReviewStep({
   onRemoveCoupon,
   onPay,
   nonRefundable = false,
+  category = null,
 }: {
   chosen: Plan;
   plans: Plan[];
   scope: string;
+  /** The exam's feature limits (GET …/feature-limits): the "What's included" list. */
+  limits?: FeatureLimit[];
   /** POST /quote for the chosen price (with the applied coupon); null while it loads. */
   quote: Quote | null;
   coupon: CouponState;
@@ -230,6 +235,8 @@ export function ReviewStep({
   onPay: () => void;
   /** One-time, non-refundable purchase (crash course Topper): paying needs the student's tick first. */
   nonRefundable?: boolean;
+  /** The exam's category: crash courses list their study plan instead of the generic features. */
+  category?: ExamCategory | null;
 }) {
   const [accepted, setAccepted] = useState(false);
   const needsConsent = nonRefundable && !chosen.isFree && !accepted;
@@ -306,7 +313,7 @@ export function ReviewStep({
                 What&apos;s included in {chosen.isFree ? 'Basic' : 'Topper'} access:
               </p>
               <ul className="mt-3 grid grid-cols-1 gap-x-5 gap-y-2.5 sm:grid-cols-2">
-                {planHighlights(chosen, scope).map((item) => (
+                {planHighlights(chosen, scope, limits, category).map((item) => (
                   <li key={item} className="text-plan-deep flex items-start gap-2 text-[12px]">
                     <span className="bg-plan-violet text-on-brand mt-px flex size-[15px] shrink-0 items-center justify-center rounded-full">
                       <Check aria-hidden size={9} strokeWidth={4} />
@@ -333,7 +340,8 @@ export function ReviewStep({
                 </span>
                 <div className="min-w-0">
                   <p className="text-plan-save-deep m-0 text-[13px] font-bold">
-                    Annual plan saves {formatInr(annualSaving)} till your exam
+                    {/* The plan's own name ("Topper CBSE Academic", "Topper NEET-UG 2027"), not "Annual plan". */}
+                    {annual.name} saves {formatInr(annualSaving)} till your exam
                   </p>
                   <p className="text-plan-muted m-0 mt-0.5 text-[11px]">
                     Lock in 12 months of unlimited preparation for the lowest rate.
@@ -345,7 +353,7 @@ export function ReviewStep({
                 onClick={() => onSwitchPlan(annual.priceId)}
                 className="bg-plan-save text-on-brand hover:bg-plan-save-deep shrink-0 rounded-[10px] px-4 py-[9px] text-[12px] font-semibold"
               >
-                Switch to annual
+                Switch to {annual.name}
               </button>
             </div>
           )}

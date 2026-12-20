@@ -2,13 +2,13 @@
 
 import { cx } from '@prepzy/design-system';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { useIsPhone } from '@/shared/hooks/use-is-phone';
 import { ASSETS, MaskIcon } from './kit';
+import { useGoBack } from '@/shared/hooks/use-history-back';
 
 export interface Crumb {
   label: string;
@@ -44,14 +44,15 @@ export function TopBar({
   onBack?: () => void;
 }) {
   const exam = useExam();
-  const router = useRouter();
   const isPhone = useIsPhone();
+  const goBack = useGoBack();
+  const back = () => goBack(routes.dashboard(exam.slug));
   if (phone && isPhone) {
     return (
       <div className="bg-surface fixed inset-x-0 top-0 z-[60] flex h-[70px] items-center gap-3 px-4">
         <button
           type="button"
-          onClick={phone.onBack ?? (() => router.back())}
+          onClick={phone.onBack ?? back}
           aria-label="Back"
           className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-neutral-50 text-neutral-900"
         >
@@ -72,7 +73,7 @@ export function TopBar({
       {/* Phones: an icon button (the bar keeps room for the current page's name). */}
       <button
         type="button"
-        onClick={onBack ?? (() => router.back())}
+        onClick={onBack ?? back}
         aria-label="Back"
         className="border-spotlight-tile bg-surface text-spotlight-text flex size-12 shrink-0 items-center justify-center gap-4 rounded-[16px] border text-[14px] leading-5 font-semibold hover:bg-neutral-50 sm:h-[62px] sm:w-auto sm:justify-start sm:rounded-[20px] sm:px-5"
       >

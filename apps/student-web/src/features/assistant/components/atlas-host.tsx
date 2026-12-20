@@ -1,6 +1,6 @@
 'use client';
 
-import { cx } from '@prepzy/design-system';
+import { cx, Dialog, DialogContent, DialogDescription, DialogTitle } from '@prepzy/design-system';
 import { Play } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -221,6 +221,9 @@ const OPTIONS = [
   },
 ] as const;
 
+/** Atlas vs Socrates demo (the same video as the chapter PYQs' "How Socrates works"). */
+const COMPARISON_VIDEO = '/media/socrates-how-it-works.mp4';
+
 /** Mobile "Ask" sheet above the bottom bar: Atlas (quick answers) or Socrates (step by step). */
 export function AskOptionsSheet({
   onClose,
@@ -301,23 +304,26 @@ export function AskOptionsSheet({
             );
           })}
         </div>
-        {video ? (
-          <p className="text-socrates-muted mt-3 text-center text-[12px]">
-            Atlas gives you the full answer; Socrates guides you to it, one step at a time.
-          </p>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setVideo(true)}
-            className="mt-3 flex w-full items-center justify-center gap-2"
-          >
-            <span className="bg-brand text-on-brand flex size-5 items-center justify-center rounded-full">
-              <Play aria-hidden className="size-2.5 fill-current" />
-            </span>
-            <span className="text-brand text-[13px] leading-[18px] font-semibold">Not sure? See how they differ</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setVideo(true)}
+          className="mt-3 flex w-full items-center justify-center gap-2"
+        >
+          <span className="bg-brand text-on-brand flex size-5 items-center justify-center rounded-full">
+            <Play aria-hidden className="size-2.5 fill-current" />
+          </span>
+          <span className="text-brand text-[13px] leading-[18px] font-semibold">Not sure? See how they differ</span>
+        </button>
       </div>
+      <Dialog open={video} onOpenChange={setVideo}>
+        <DialogContent className="max-w-[860px] gap-0 overflow-hidden bg-neutral-950 p-0">
+          <DialogTitle className="sr-only">Atlas and Socrates compared</DialogTitle>
+          <DialogDescription className="sr-only">
+            Atlas gives you the full answer; Socrates guides you to it, one step at a time.
+          </DialogDescription>
+          <video src={COMPARISON_VIDEO} controls autoPlay playsInline className="aspect-video w-full" />
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

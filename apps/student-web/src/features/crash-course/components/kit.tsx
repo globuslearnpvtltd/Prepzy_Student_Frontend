@@ -20,11 +20,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import type { ComponentProps, ComponentType, MouseEvent, ReactNode } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { userMessage } from '@/shared/lib/errors';
-import { canGoBackInApp } from '@/shared/lib/history';
 import type { CrashState, ItemType, Subject } from '../api';
+import { useHistoryBack } from '@/shared/hooks/use-history-back';
 
 /** White card with a thin border (~16px radius), the crash pages' one container. */
 export function Card({ className, ...props }: ComponentProps<'section'>) {
@@ -300,27 +299,8 @@ export function stateTone(state: CrashState): 'done' | 'solid' | 'catch' | 'grey
   return 'grey';
 }
 
-/**
- * Back buttons go to the previous page (user, 2026-12-08): a plain click with an earlier page of the app in this tab
- * goes back in history; opened directly (or a ctrl / cmd / middle click) the link's own page.
- */
-export function useHistoryBack() {
-  const router = useRouter();
-  return (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    if (!canGoBackInApp()) return;
-    event.preventDefault();
-    router.back();
-  };
-}
+/** Back buttons go to the previous page (shared with every exam). */
+export { useHistoryBack };
 
 /** "‹ Day 20", "‹ Science": back to the previous page, else `href` (one level up). */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {

@@ -156,6 +156,52 @@ describe('plan names and cards', () => {
     ).toEqual(['Board Y']);
   });
 
+  it('lists the names of the exam\'s features as "What\'s included" (no limits; not those at 0 for the plan), else the default list', () => {
+    const [basic, topper] = toPlans(
+      [apiPlan({ price_id: 1, duration_months: 0, price: 0, cost_price: 0 }), apiPlan({ price_id: 2 })],
+      { oneTime: true },
+      NOW,
+    );
+    const limits = [
+      { name: 'Step By Step Doubt Solver', label: null, unit: null, free: 3, premium: null },
+      { name: 'Quiz', label: null, unit: null, free: 0, premium: 5 },
+      { name: 'Diagnostic Test', label: null, unit: null, free: 1, premium: 2 },
+      { name: 'Revision Planner', label: 'Revision planner', unit: 'week', free: 0, premium: 0 },
+    ];
+    expect(planHighlights(topper!, 'Class 10', limits)).toEqual([
+      'Topper access for Class 10',
+      'Doubt Solver',
+      'Quiz',
+      'Diagnostic Test',
+    ]);
+    expect(planHighlights(basic!, 'Class 10', limits)).toEqual([
+      'Core Class 10 lessons and notes',
+      'Doubt Solver',
+      'Diagnostic Test',
+    ]);
+    expect(planHighlights(topper!, 'Class 10')[1]).toBe('Full Mock Tests, PYQs & Custom Exams');
+  });
+
+  it('crash courses list their day-by-day study plan and what each tier gets in it', () => {
+    const [basic, topper] = toPlans(
+      [apiPlan({ price_id: 1, duration_months: 0, price: 0, cost_price: 0 }), apiPlan({ price_id: 2 })],
+      { oneTime: true },
+      NOW,
+    );
+    const limits = [{ name: 'Atlas Dashboard Chats', label: null, unit: null, free: 3, premium: null }];
+    const topperLines = planHighlights(topper!, 'CLASS 10', limits, 'crash-course');
+    expect(topperLines.slice(0, 2)).toEqual([
+      'Day-by-day study plan to your CLASS 10 board paper',
+      'Full plan calendar with daily sessions',
+    ]);
+    expect(topperLines).toContain('Catch up');
+    expect(topperLines).not.toContain('Atlas Dashboard Chats');
+    const basicLines = planHighlights(basic!, 'CLASS 10', limits, 'crash-course');
+    expect(basicLines[0]).toBe('Day-by-day study plan to your CLASS 10 board paper');
+    expect(basicLines).toContain('Summary videos and notes');
+    expect(basicLines).not.toContain('Catch up');
+  });
+
   it('marks a crash Topper that would move the student to another plan', () => {
     const [basic, topper] = toPlans(
       [
@@ -315,7 +361,7 @@ const neet = testExam('neet');
 
 describe('plan api normalisers', () => {
   it('handles odd values', () => {
-    expect(isPlanCategory('reference' as ExamCategory)).toBe(false);
+    expect(isPlanCategory('unsupported' as ExamCategory)).toBe(false);
     expect(isPlanCategory(null)).toBe(false);
     expect(classLabel('CLASS 12', 'PCB')).toBe('Class 12 PCB');
     expect(classLabel('Dropper')).toBe('Dropper');
@@ -407,6 +453,20 @@ describe('plansApi (v4 billing)', () => {
       category: 'board',
       variants: [],
     });
+  });
+
+  it("asks for a class's feature limits with ?class_id=", async () => {
+    let url = '';
+    server.use(
+      http.get(billingUrl(cbse, '/feature-limits'), ({ request }) => {
+        url = request.url;
+        return billingOk({ features: [{ id: 1, feature_name: 'Quiz', free_limit: 2, premium_limit: null }] });
+      }),
+    );
+    await expect(plansApi.featureLimits(cbse, 6)).resolves.toHaveLength(1);
+    expect(new URL(url).searchParams.get('class_id')).toBe('6');
+    await plansApi.featureLimits(cbse);
+    expect(new URL(url).searchParams.has('class_id')).toBe(false);
   });
 
   it('reads feature limits (null and negative = unlimited) and coupons', async () => {

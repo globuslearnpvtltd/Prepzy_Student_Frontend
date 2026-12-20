@@ -197,12 +197,60 @@ describe('JourneyCard states', () => {
   });
 
   it.each([
-    ['tasks_partial', { completed_count: 2, task_count: 5 }, 'You have completed', '2 of 5 tasks', 'Continue task', '/cbse/study-plan', 'inline'],
-    ['tasks_done', { task_count: 3 }, 'You have completed all', '3 tasks for today', 'View next day', '/cbse/study-plan', 'inline'],
-    ['catch_up', { missed_tasks: 6 }, 'Waiting from earlier days', '6 tasks to catch up', 'Catch up now', '/cbse/study-plan', 'inline'],
-    ['build_plan', {}, 'Your next steps just got clearer', 'STUDY PLAN IS READY!', 'Build My Plan', '/cbse/study-plan/chapters', 'stacked'],
-    ['rest_day', {}, 'Nothing scheduled today', 'ENJOY YOUR REST DAY!', 'Preview tomorrow', '/cbse/study-plan', 'stacked'],
-    ['halfway', {}, 'You’ve already covered', 'HALF THE PLAN for your study plan!', 'Keep Going', '/cbse/study-plan', 'stacked'],
+    [
+      'tasks_partial',
+      { completed_count: 2, task_count: 5 },
+      'You have completed',
+      '2 of 5 tasks',
+      'Continue task',
+      '/cbse/study-plan',
+      'inline',
+    ],
+    [
+      'tasks_done',
+      { task_count: 3 },
+      'You have completed all',
+      '3 tasks for today',
+      'View next day',
+      '/cbse/study-plan',
+      'inline',
+    ],
+    [
+      'catch_up',
+      { missed_tasks: 6 },
+      'Waiting from earlier days',
+      '6 tasks to catch up',
+      'Catch up now',
+      '/cbse/study-plan',
+      'inline',
+    ],
+    [
+      'build_plan',
+      {},
+      'Your next steps just got clearer',
+      'STUDY PLAN IS READY!',
+      'Build My Plan',
+      '/cbse/study-plan/chapters',
+      'stacked',
+    ],
+    [
+      'rest_day',
+      {},
+      'Nothing scheduled today',
+      'ENJOY YOUR REST DAY!',
+      'Preview tomorrow',
+      '/cbse/study-plan',
+      'stacked',
+    ],
+    [
+      'halfway',
+      {},
+      'You’ve already covered',
+      'HALF THE PLAN for your study plan!',
+      'Keep Going',
+      '/cbse/study-plan',
+      'stacked',
+    ],
   ])('draws the slim card for %s', async (state, extra, lead, hand, cta, href, layout) => {
     server.use(activePlan, journey({ state, ...extra }));
     const { container } = renderWithProviders(<JourneyCard />, { exam: cbse });

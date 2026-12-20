@@ -1,16 +1,31 @@
 'use client';
 
 import { cx } from '@prepzy/design-system';
-import { ChevronDown, ChevronUp, History, Loader2, Maximize2, Minimize2, Pause, SquarePen, Volume2, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  History,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Pause,
+  SquarePen,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { htmlToPlain, LiveTalkMiniBar, LiveTalkSummary, useLiveVoice, type VoiceTurn } from '@/features/live-voice';
 import type { ExamConfig } from '@/shared/config/exams';
-import type { AtlasSurface, ChatMessage, ChatSources } from '../api';
+import type { AtlasSurface, ChatMessage, ChatSources, SpeechVoice } from '../api';
 import { useAtlasChat, useAtlasHistory, useReadAloud } from '../hooks';
 import { ATLAS_IMAGE, Avatar, ChatImage, ChatText, Drawer, HistoryList, TypingDots } from './chat-kit';
 import { Composer } from './composer';
 
-const SUGGESTIONS = ['What is photosynthesis?', 'Explain Newton’s third law with an example', 'Difference between weather and climate'];
+const SUGGESTIONS = [
+  'What is photosynthesis?',
+  'Explain Newton’s third law with an example',
+  'Difference between weather and climate',
+];
 
 const iconButton =
   'bg-socrates-chip text-brand hover:bg-socrates-chip-hover flex size-8 items-center justify-center rounded-full disabled:opacity-50';
@@ -30,7 +45,11 @@ export function AtlasPanel({ exam, surface, expanded, onExpand, onClose }: Atlas
   const history = useAtlasHistory(exam, surface, historyOpen || expanded);
   const bottom = useRef<HTMLDivElement>(null);
   const isLecture = surface.kind === 'lecture';
-  const name = isLecture ? (chat.avatar?.name ?? (exam.category === 'competitive' ? 'Prepzy NEET Tutor' : 'your tutor')) : 'Atlas';
+  // Answers are read aloud in the shown tutor's own voice.
+  const readVoice: SpeechVoice = { identifier: isLecture ? 'lecture' : 'dashboard', avatarId: chat.avatar?.id ?? null };
+  const name = isLecture
+    ? (chat.avatar?.name ?? (exam.category === 'competitive' ? 'Prepzy NEET Tutor' : 'your tutor'))
+    : 'Atlas';
   const avatarSrc = isLecture ? (chat.avatar?.image ?? null) : null;
 
   // Live voice (provided by the host above the panel, so a call outlives closing the chat).
@@ -42,7 +61,9 @@ export function AtlasPanel({ exam, surface, expanded, onExpand, onClose }: Atlas
       .map((m): VoiceTurn => ({ role: m.fromStudent ? 'user' : 'assistant', text: htmlToPlain(m.text) }))
       .filter((turn) => turn.text);
     voice.requestStart({
-      avatar: isLecture ? (chat.avatar ?? null) : { name: chat.avatar?.name ?? 'Atlas', image: chat.avatar?.image ?? ATLAS_IMAGE },
+      avatar: isLecture
+        ? (chat.avatar ?? null)
+        : { name: chat.avatar?.name ?? 'Atlas', image: chat.avatar?.image ?? ATLAS_IMAGE },
       chatId: chat.chatId,
       history,
     });
@@ -121,12 +142,22 @@ export function AtlasPanel({ exam, surface, expanded, onExpand, onClose }: Atlas
         <div className="flex min-w-0 items-center gap-3">
           <Avatar src={avatarSrc} size={44} pending={isLecture && chat.avatarPending} />
           <div className="flex min-w-0 flex-col">
-            <h2 className="text-socrates-ink truncate font-serif text-[18px] leading-[22px] font-semibold">{isLecture ? name : 'Atlas'}</h2>
-            <p className="text-socrates-muted truncate text-[12px] leading-4">{isLecture ? 'Ask about this lecture' : 'Quick answers, any subject'}</p>
+            <h2 className="text-socrates-ink truncate font-serif text-[18px] leading-[22px] font-semibold">
+              {isLecture ? name : 'Atlas'}
+            </h2>
+            <p className="text-socrates-muted truncate text-[12px] leading-4">
+              {isLecture ? 'Ask about this lecture' : 'Quick answers, any subject'}
+            </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" aria-label="Chat history" title="Chat history" onClick={() => setHistoryOpen(true)} className={cx(iconButton, expanded && 'md:hidden')}>
+          <button
+            type="button"
+            aria-label="Chat history"
+            title="Chat history"
+            onClick={() => setHistoryOpen(true)}
+            className={cx(iconButton, expanded && 'md:hidden')}
+          >
             <History aria-hidden className="size-4" />
           </button>
           <button
@@ -136,7 +167,10 @@ export function AtlasPanel({ exam, surface, expanded, onExpand, onClose }: Atlas
             onClick={() => {
               voice?.dismissSummary();
               chat.newChat();
-            }} disabled={chat.busy} className={cx(iconButton, expanded && 'md:hidden')}>
+            }}
+            disabled={chat.busy}
+            className={cx(iconButton, expanded && 'md:hidden')}
+          >
             <SquarePen aria-hidden className="size-4" />
           </button>
           <button
@@ -149,7 +183,13 @@ export function AtlasPanel({ exam, surface, expanded, onExpand, onClose }: Atlas
             {expanded ? <Minimize2 aria-hidden className="size-4" /> : <Maximize2 aria-hidden className="size-4" />}
           </button>
           <span aria-hidden className="bg-socrates-line mx-1 h-[22px] w-px" />
-          <button type="button" aria-label="Close chat" title="Close" onClick={onClose} className="text-socrates-muted hover:bg-socrates-soft flex size-8 items-center justify-center rounded-full">
+          <button
+            type="button"
+            aria-label="Close chat"
+            title="Close"
+            onClick={onClose}
+            className="text-socrates-muted hover:bg-socrates-soft flex size-8 items-center justify-center rounded-full"
+          >
             <X aria-hidden className="size-5" />
           </button>
         </div>
@@ -172,16 +212,24 @@ export function AtlasPanel({ exam, surface, expanded, onExpand, onClose }: Atlas
               <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                 <p className="text-socrates-ink font-serif text-[18px] font-semibold">{name} is taking a short break</p>
                 <p className="text-socrates-muted text-[13px]">We couldn&apos;t load your chat. Please try again.</p>
-                <button type="button" onClick={chat.retry} className="bg-brand text-on-brand rounded-full px-5 py-2 text-[13px] font-semibold">
+                <button
+                  type="button"
+                  onClick={chat.retry}
+                  className="bg-brand text-on-brand rounded-full px-5 py-2 text-[13px] font-semibold"
+                >
                   Try again
                 </button>
               </div>
             ) : messages.length === 0 && !chat.thinking && !voiceSession ? (
               <div className="flex min-h-full flex-col items-center justify-center px-4 text-center">
                 <Avatar src={avatarSrc} size={76} pending={isLecture && chat.avatarPending} />
-                <h3 className="text-socrates-ink mt-3 font-serif text-[20px] leading-7 font-semibold">Ask {name} anything</h3>
+                <h3 className="text-socrates-ink mt-3 font-serif text-[20px] leading-7 font-semibold">
+                  Ask {name} anything
+                </h3>
                 <p className="text-socrates-muted mt-2 max-w-[260px] text-[13px] leading-[19px]">
-                  {isLecture ? 'Stuck on something in this lecture? Ask away.' : 'Quick, complete answers to any doubt, in any subject.'}
+                  {isLecture
+                    ? 'Stuck on something in this lecture? Ask away.'
+                    : 'Quick, complete answers to any doubt, in any subject.'}
                 </p>
                 {!isLecture && (
                   <div className="mt-6 flex flex-col items-center gap-2.5">
@@ -202,7 +250,12 @@ export function AtlasPanel({ exam, surface, expanded, onExpand, onClose }: Atlas
               <ol className="flex flex-col gap-4" aria-label="Conversation">
                 {messages.map((message) => (
                   <li key={message.id}>
-                    <Message message={message} avatarSrc={avatarSrc} competitive={exam.category === 'competitive'} />
+                    <Message
+                      message={message}
+                      avatarSrc={avatarSrc}
+                      voice={readVoice}
+                      competitive={exam.category === 'competitive'}
+                    />
                   </li>
                 ))}
                 {chat.thinking && (
@@ -271,14 +324,21 @@ function Sources({ sources, competitive }: { sources: ChatSources; competitive: 
   const [open, setOpen] = useState(false);
   return (
     <div className="border-socrates-divider mt-2.5 border-t pt-2">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-brand flex items-center gap-1 text-[11.5px] font-semibold">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="text-brand flex items-center gap-1 text-[11.5px] font-semibold"
+      >
         View source{!competitive && ' · CBSE textbook'}
         {open ? <ChevronUp aria-hidden className="size-3.5" /> : <ChevronDown aria-hidden className="size-3.5" />}
       </button>
       {open && (
         <div className="text-socrates-body mt-1.5 flex flex-col gap-0.5 text-[12px] leading-[17px]">
           <span>
-            {competitive ? `${sources.subject ? `${sources.subject} • ` : ''}${sources.book ?? ''} ${sources.className ?? ''}` : `NCERT ${sources.book ?? ''} ${sources.className ?? ''}`}
+            {competitive
+              ? `${sources.subject ? `${sources.subject} • ` : ''}${sources.book ?? ''} ${sources.className ?? ''}`
+              : `NCERT ${sources.book ?? ''} ${sources.className ?? ''}`}
           </span>
           {sources.chapter && <span>Chapter: {sources.chapter}</span>}
           {sources.lecture && <span>Lecture: {sources.lecture}</span>}
@@ -288,10 +348,24 @@ function Sources({ sources, competitive }: { sources: ChatSources; competitive: 
   );
 }
 
-const plainText = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const plainText = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-function Message({ message, avatarSrc, competitive }: { message: ChatMessage; avatarSrc: string | null; competitive: boolean }) {
-  const audio = useReadAloud();
+function Message({
+  message,
+  avatarSrc,
+  voice,
+  competitive,
+}: {
+  message: ChatMessage;
+  avatarSrc: string | null;
+  voice: SpeechVoice;
+  competitive: boolean;
+}) {
+  const audio = useReadAloud(voice);
   if (message.fromStudent) {
     return (
       <div className="flex flex-col items-end gap-1.5">
@@ -313,7 +387,11 @@ function Message({ message, avatarSrc, competitive }: { message: ChatMessage; av
           {(message.textbookImage || message.image) && (
             <div className="border-socrates-line bg-socrates-soft mb-2.5 rounded-md border p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={message.textbookImage ?? message.image ?? ''} alt="Diagram" className="max-h-[260px] w-full rounded-sm object-contain" />
+              <img
+                src={message.textbookImage ?? message.image ?? ''}
+                alt="Diagram"
+                className="max-h-[260px] w-full rounded-sm object-contain"
+              />
             </div>
           )}
           <ChatText text={message.text} />

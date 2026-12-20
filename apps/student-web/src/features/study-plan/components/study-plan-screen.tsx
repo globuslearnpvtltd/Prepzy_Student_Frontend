@@ -348,7 +348,8 @@ function TaskRow({
   );
 }
 
-const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.');
+const errorText = (error: unknown) =>
+  error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.';
 
 /** Opens the live daily practice paper in a new tab (resolved after the click, so the tab is opened first). */
 function openDailyPractice(exam: ExamConfig) {
@@ -387,7 +388,9 @@ function DayPanel({
   const competitive = exam.category === 'competitive';
   // const locked = competitive && isFutureDay(date);
   // const warnLocked = () => notify.error(unlockMessage(date), { id: 'study-plan-future-day' });
-  const onError = competitive ? { onError: (error: unknown) => notify.error(errorText(error), { id: 'study-plan-error' }) } : undefined;
+  const onError = competitive
+    ? { onError: (error: unknown) => notify.error(errorText(error), { id: 'study-plan-error' }) }
+    : undefined;
 
   const open = (task: PlanTask) => {
     const href = taskHref(exam.slug, task, exam.category);

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { cx } from '@prepzy/design-system';
 import { PORTALS } from '@/shared/config/portals';
+import { MarketingLogoLink } from '@/shared/ui/marketing-logo-link';
 import { useParent, useParentLogout } from '../hooks';
 import { fullName, initials } from '../model';
 
@@ -58,12 +59,12 @@ export function ParentHeader() {
   return (
     <div className="bg-surface shadow-header sticky top-0 z-20 w-full">
       <header className="bg-surface mx-auto hidden h-[76px] w-full max-w-[1440px] items-center justify-between px-8 md:flex">
-        <Link
-          href={PORTALS.parents.home}
+        <MarketingLogoLink
+          fallback={PORTALS.parents.home}
           className="w-[160px] shrink-0 transition-transform duration-300 ease-in-out hover:scale-[1.05]"
         >
           <Image src="/brand/logo.png" alt="Prepzy" width={96} height={35} priority className="h-[35px] w-auto" />
-        </Link>
+        </MarketingLogoLink>
         <div className="flex items-center gap-5">
           <Link
             href={PORTALS.parents.home}
@@ -85,7 +86,7 @@ export function ParentHeader() {
             {menuOpen && (
               <div className="bg-surface border-schools-menu shadow-schools-pop absolute top-[52px] right-0 z-50 w-[240px] rounded-[16px] border p-4">
                 <div className="border-schools-menu mb-3 border-b pb-3">
-                  <p className="text-neutral-950 text-[14px]/[20px] font-semibold">{name}</p>
+                  <p className="text-[14px]/[20px] font-semibold text-neutral-950">{name}</p>
                   {contacts.map((c) => (
                     <p key={c} className="text-schools-muted text-[12px]/[16px] break-words">
                       {c}
@@ -111,9 +112,9 @@ export function ParentHeader() {
       </header>
 
       <header className="bg-surface flex h-[70px] w-full items-center justify-between px-4 md:hidden">
-        <Link href={PORTALS.parents.home}>
+        <MarketingLogoLink fallback={PORTALS.parents.home}>
           <Image src="/brand/logo-mark.png" alt="Prepzy" width={40} height={40} priority className="size-10" />
-        </Link>
+        </MarketingLogoLink>
         <button
           type="button"
           aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
@@ -142,7 +143,7 @@ export function ParentHeader() {
       >
         <div className="mt-5 flex flex-1 flex-col gap-3 overflow-y-auto px-3">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-neutral-900 text-[24px]/[32px] font-semibold">MENU</span>
+            <span className="text-[24px]/[32px] font-semibold text-neutral-900">MENU</span>
             <button
               type="button"
               aria-label="Close menu"
@@ -179,7 +180,7 @@ export function ParentHeader() {
               </svg>
             </span>
             <span className="ml-3 flex flex-1 flex-col">
-              <span className="text-neutral-950 text-[14px]/[20px] font-bold">Dashboard</span>
+              <span className="text-[14px]/[20px] font-bold text-neutral-950">Dashboard</span>
               <span className="text-schools-muted text-[10px]/[14px]">Go to your dashboard</span>
             </span>
             <ChevronRight size={19} className="text-schools-muted" />

@@ -40,7 +40,9 @@ export function SignupSuccess({ onGoToDashboard }: { onGoToDashboard: () => void
     <>
       {/* Mobile: celebration banner, link card pulled up over its rounded bottom, then the CTA. */}
       <div className="flex min-w-0 flex-1 flex-col lg:hidden">
-        <header className={`relative min-h-[392px] overflow-hidden rounded-b-[30px] px-[24px] pt-[26px] pb-[94px] ${HERO_GRADIENT.success}`}>
+        <header
+          className={`relative min-h-[392px] overflow-hidden rounded-b-[30px] px-[24px] pt-[26px] pb-[94px] ${HERO_GRADIENT.success}`}
+        >
           <div className="pointer-events-none absolute top-[202px] left-0 h-[230px] w-full overflow-hidden">
             <Image
               src={`${ASSET}/brand-waves-mobile.svg`}
@@ -77,8 +79,12 @@ export function SignupSuccess({ onGoToDashboard }: { onGoToDashboard: () => void
                 </span>
               </span>
             </span>
-            <h1 className="font-display text-neutral-0 m-0 text-[38px] leading-[normal] font-extrabold">You&apos;re in</h1>
-            <p className="text-partner-hero-text m-0 text-[16.5px] leading-[24px]">Your partner link is live. Share it and start earning.</p>
+            <h1 className="font-display text-neutral-0 m-0 text-[38px] leading-[normal] font-extrabold">
+              You&apos;re in
+            </h1>
+            <p className="text-partner-hero-text m-0 text-[16.5px] leading-[24px]">
+              Your partner link is live. Share it and start earning.
+            </p>
           </div>
         </header>
 
@@ -89,7 +95,9 @@ export function SignupSuccess({ onGoToDashboard }: { onGoToDashboard: () => void
                 <Image src={`${ASSET}/icon-crown.svg`} alt="" width={20} height={20} />
               </span>
               <div className="flex flex-col gap-[2px] leading-[normal] font-semibold">
-                <h2 className="font-display text-partner-ink m-0 text-[19px] leading-[normal] font-semibold">Your partner link</h2>
+                <h2 className="font-display text-partner-ink m-0 text-[19px] leading-[normal] font-semibold">
+                  Your partner link
+                </h2>
                 <span className="text-partner-green text-[14px]">Works for every exam</span>
               </div>
             </div>
@@ -142,7 +150,9 @@ export function SignupSuccess({ onGoToDashboard }: { onGoToDashboard: () => void
         </span>
 
         <div className="relative flex w-full max-w-[564px] flex-col items-center gap-[10px] text-center">
-          <h1 className="font-display text-partner-ink m-0 text-[44px] leading-[normal] font-extrabold">You&apos;re in</h1>
+          <h1 className="font-display text-partner-ink m-0 text-[44px] leading-[normal] font-extrabold">
+            You&apos;re in
+          </h1>
           <p className="text-partner-muted m-0 text-[18px] leading-[normal]">
             Your Prepzy Partner account is activated, Now you can start
             <br />
@@ -156,7 +166,9 @@ export function SignupSuccess({ onGoToDashboard }: { onGoToDashboard: () => void
               <Image src={`${ASSET}/icon-crown-23.svg`} alt="" width={23} height={23} />
             </span>
             <div className="flex flex-col gap-[3px] leading-[normal] font-semibold">
-              <h2 className="font-display text-partner-ink m-0 text-[21px] leading-[normal] font-semibold">Your partner link</h2>
+              <h2 className="font-display text-partner-ink m-0 text-[21px] leading-[normal] font-semibold">
+                Your partner link
+              </h2>
               <span className="text-partner-green text-[15px]">Works for every exam</span>
             </div>
           </div>
@@ -174,7 +186,10 @@ export function SignupSuccess({ onGoToDashboard }: { onGoToDashboard: () => void
         >
           Go to my dashboard
         </button>
-        <Link href={partnerRoutes.payouts} className="text-brand-700 relative text-[15px] leading-[normal] font-bold no-underline hover:underline">
+        <Link
+          href={partnerRoutes.payouts}
+          className="text-brand-700 relative text-[15px] leading-[normal] font-bold no-underline hover:underline"
+        >
           How payouts work
         </Link>
       </main>

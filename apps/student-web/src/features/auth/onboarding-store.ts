@@ -12,11 +12,21 @@ interface OnboardingState {
   /** From marketing links: /get-started?class_id=…&exam=…&ref=… */
   preselectedClassId: number | null;
   preselectedExam: string | null;
+  /** Target year a website link names (`target_year`), preselected on the target-year step. */
+  preselectedTargetYear: number | null;
+  /** The page a website link points to (`?next=`, or its exam's dashboard), opened once sign-up is done. */
+  next: string | null;
   referralCode: string | null;
 
   startOtp: (phone: string, flow: Flow) => void;
   selectExam: (examId: number, examName: string) => void;
-  setPreselection: (values: { classId?: number | null; exam?: string | null; referralCode?: string | null }) => void;
+  setPreselection: (values: {
+    classId?: number | null;
+    exam?: string | null;
+    targetYear?: number | null;
+    next?: string | null;
+    referralCode?: string | null;
+  }) => void;
   reset: () => void;
 }
 
@@ -27,6 +37,8 @@ const initial = {
   examName: null,
   preselectedClassId: null,
   preselectedExam: null,
+  preselectedTargetYear: null,
+  next: null,
   referralCode: null,
 };
 
@@ -40,10 +52,12 @@ export const useOnboardingStore = create<OnboardingState>()(
       ...initial,
       startOtp: (phone, flow) => set({ phone, flow }),
       selectExam: (examId, examName) => set({ examId, examName }),
-      setPreselection: ({ classId, exam, referralCode }) =>
+      setPreselection: ({ classId, exam, targetYear, next, referralCode }) =>
         set((state) => ({
           preselectedClassId: classId ?? state.preselectedClassId,
           preselectedExam: exam ?? state.preselectedExam,
+          preselectedTargetYear: targetYear ?? state.preselectedTargetYear,
+          next: next ?? state.next,
           referralCode: referralCode ?? state.referralCode,
         })),
       reset: () => set(initial),

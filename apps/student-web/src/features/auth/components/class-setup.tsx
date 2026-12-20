@@ -2,7 +2,17 @@
 
 import { Alert, Skeleton } from '@prepzy/design-system';
 import { useQuery } from '@tanstack/react-query';
-import { Atom, BookOpen, ChartLine, Check, ChevronLeft, DraftingCompass, FlaskConical, Landmark, type LucideIcon } from 'lucide-react';
+import {
+  Atom,
+  BookOpen,
+  ChartLine,
+  Check,
+  ChevronLeft,
+  DraftingCompass,
+  FlaskConical,
+  Landmark,
+  type LucideIcon,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ExamConfig } from '@/shared/config/exams';
@@ -37,11 +47,18 @@ const GRADE_CAPTION: Record<number, string> = {
 function streamMeta(streamName: string): { subjects: string; Icon: LucideIcon; tone: string } {
   const s = streamName.toLowerCase();
   if (s.includes('pcmb')) return { subjects: 'Physics · Chemistry · Maths · Biology', Icon: Atom, tone: 'text-brand' };
-  if (s.includes('pcm')) return { subjects: 'Physics · Chemistry · Maths', Icon: DraftingCompass, tone: 'text-onboarding-stream-pcm' };
-  if (s.includes('pcb')) return { subjects: 'Physics · Chemistry · Biology', Icon: FlaskConical, tone: 'text-onboarding-stream-pcb' };
-  if (s.includes('commerce')) return { subjects: 'Accountancy · Business · Economics', Icon: ChartLine, tone: 'text-onboarding-gold' };
+  if (s.includes('pcm'))
+    return { subjects: 'Physics · Chemistry · Maths', Icon: DraftingCompass, tone: 'text-onboarding-stream-pcm' };
+  if (s.includes('pcb'))
+    return { subjects: 'Physics · Chemistry · Biology', Icon: FlaskConical, tone: 'text-onboarding-stream-pcb' };
+  if (s.includes('commerce'))
+    return { subjects: 'Accountancy · Business · Economics', Icon: ChartLine, tone: 'text-onboarding-gold' };
   if (s.includes('humanities') || s.includes('arts')) {
-    return { subjects: 'History · Political Science · Geography', Icon: Landmark, tone: 'text-onboarding-stream-humanities' };
+    return {
+      subjects: 'History · Political Science · Geography',
+      Icon: Landmark,
+      tone: 'text-onboarding-stream-humanities',
+    };
   }
   return { subjects: '', Icon: BookOpen, tone: 'text-brand' };
 }
@@ -67,7 +84,8 @@ function groupClasses(classes: ClassOption[]): ClassGroup[] {
 const hasStreams = (group: ClassGroup) => group.items.length > 1 && group.items.some((c) => !!c.streamName);
 
 /** "Class 9" for a numbered class (as the previous app showed it), else the class title as stored. */
-const classLabel = (group: ClassGroup) => (Number.isFinite(group.grade) ? `Class ${group.grade}` : group.items[0]!.title);
+const classLabel = (group: ClassGroup) =>
+  Number.isFinite(group.grade) ? `Class ${group.grade}` : group.items[0]!.title;
 
 /** Sections of the class list: Foundation (6–8), Secondary · Boards (9–10), Senior (11+ and any class with streams). */
 function sectionsOf(groups: ClassGroup[]) {
@@ -151,7 +169,7 @@ export function ClassSetup({
 
       <main
         id="main"
-        className="flex flex-1 flex-col px-4 pt-4 pb-28 lg:min-h-0 lg:overflow-y-auto lg:px-10 lg:pt-8 lg:pb-8 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
+        className="flex flex-1 flex-col px-4 pt-4 pb-28 lg:min-h-0 lg:[scrollbar-width:none] lg:overflow-y-auto lg:px-10 lg:pt-8 lg:pb-8 lg:[&::-webkit-scrollbar]:hidden"
       >
         <BackButton onClick={back} className="hidden self-start lg:flex" />
 
@@ -326,7 +344,9 @@ function ClassCard({
       }`}
     >
       <span className="flex items-center gap-2">
-        <span className="font-display text-onboarding-ink text-[20px] leading-none font-extrabold lg:text-[22px]">{label}</span>
+        <span className="font-display text-onboarding-ink text-[20px] leading-none font-extrabold lg:text-[22px]">
+          {label}
+        </span>
         {selected && (
           <span aria-hidden className="bg-brand flex size-5 items-center justify-center rounded-full">
             <Check size={12} strokeWidth={3.5} className="text-on-brand" />
@@ -355,7 +375,9 @@ function StreamCard({ item, selected, onClick }: { item: ClassOption; selected: 
       aria-pressed={selected}
       onClick={onClick}
       className={`flex w-full cursor-pointer items-center gap-4 rounded-[12px] border p-4 text-left transition-all lg:px-[14px] lg:py-[15px] ${
-        selected ? 'border-brand bg-onboarding-class-pick border-[1.5px]' : 'border-line bg-surface hover:border-brand/40'
+        selected
+          ? 'border-brand bg-onboarding-class-pick border-[1.5px]'
+          : 'border-line bg-surface hover:border-brand/40'
       }`}
     >
       <span
@@ -368,7 +390,7 @@ function StreamCard({ item, selected, onClick }: { item: ClassOption; selected: 
           {item.streamName || item.title}
         </span>
         {subjects && (
-          <span className="mt-1 block text-[11px] font-semibold text-neutral-650 lg:text-[12px]">{subjects}</span>
+          <span className="text-neutral-650 mt-1 block text-[11px] font-semibold lg:text-[12px]">{subjects}</span>
         )}
       </span>
       <span

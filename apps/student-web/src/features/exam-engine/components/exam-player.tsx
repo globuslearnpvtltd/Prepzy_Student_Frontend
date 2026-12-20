@@ -12,6 +12,7 @@ import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { PageSpinner, StatusScreen } from '@/shared/layout/status-screens';
 import { isApiError, isFeatureRestricted, userMessage } from '@/shared/lib/errors';
+import { canGoBackInApp } from '@/shared/lib/history';
 import type { TestAdapter } from '../adapters';
 import { countStatuses } from '../attempt';
 import { useAdapter, useCountdown, useExamAttempt, useExamSession, useTestContext } from '../hooks';
@@ -160,9 +161,12 @@ function PlayerScreen({
     counts,
     home,
     onSubmit: () => setConfirmOpen(true),
+    // Back saves the answers and returns to the page the test was opened from (e.g. the NEET chapter's practice step);
+    // opened directly (no earlier page of the app in this tab), the test's section page.
     onExit: () => {
       attempt.saveNow();
-      router.push(home.href);
+      if (canGoBackInApp()) router.back();
+      else router.push(home.href);
     },
     onNext: () => {
       // Save & Next on a blank question counts it as skipped (an answered one stays answered).

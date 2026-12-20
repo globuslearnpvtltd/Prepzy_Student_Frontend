@@ -2,6 +2,7 @@ import { cx, Spinner } from '@prepzy/design-system';
 import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { CrumbTrail } from '@/shared/ui/crumb-trail';
+import { useHistoryBack } from '@/shared/hooks/use-history-back';
 
 /** Centred notice (no class / no plan / errors), as on the previous study plan and diagnostic pages. */
 export function Notice({
@@ -63,6 +64,7 @@ export function BackButton({
   href?: string;
   label?: string;
 }) {
+  const historyBack = useHistoryBack();
   const mobile =
     'border-info-50 bg-surface text-neutral-850 flex size-10 shrink-0 items-center justify-center rounded-full border-2 hover:opacity-80 md:hidden';
   const desktop =
@@ -76,10 +78,10 @@ export function BackButton({
   if (href)
     return (
       <>
-        <Link href={href} aria-label={label} className={mobile}>
+        <Link href={href} onClick={historyBack} aria-label={label} className={mobile}>
           <ChevronLeft aria-hidden className="size-5" />
         </Link>
-        <Link href={href} aria-label={label} className={desktop}>
+        <Link href={href} onClick={historyBack} aria-label={label} className={desktop}>
           <ArrowLeft aria-hidden className="size-[18px]" />
         </Link>
       </>
@@ -106,7 +108,12 @@ export function Breadcrumb({
   className?: string;
 }) {
   return (
-    <div className={cx('border-neutral-150 bg-surface flex w-full min-w-0 rounded-md border px-[21px] py-[18px]', className)}>
+    <div
+      className={cx(
+        'border-neutral-150 bg-surface flex w-full min-w-0 rounded-md border px-[21px] py-[18px]',
+        className,
+      )}
+    >
       <CrumbTrail
         className="gap-[10px]"
         crumbs={[{ label: 'Dashboard', href: dashboardHref }, { label: current }]}

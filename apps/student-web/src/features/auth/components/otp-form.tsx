@@ -25,6 +25,7 @@ import { authApi } from '../api';
 import { getDeviceFingerprint, rememberExam } from '../device';
 import { authKeys, homeFor } from '../hooks';
 import { otpFormSchema as schema } from '../schemas';
+import { safeNext } from '@/shared/config/entry-link';
 import { useOnboardingHydrated, useOnboardingStore } from '../onboarding-store';
 import { HERO_GRADIENT, Waves } from './auth-screen';
 import { BackLink, StepDashes, StepLabel } from './onboarding-step';
@@ -35,9 +36,7 @@ const CODE_LENGTH = 6;
 const OTP_STEP = 2;
 
 /** Only same-site relative paths are allowed as post-login destinations. */
-export function safeNext(next: string | null): string | null {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
-}
+export { safeNext };
 
 /** 22-unit icon paths drawn in a 20px box with a 24-unit view box, exactly as the original nested its SVGs. */
 const icon = (paths: ReactNode) => (
@@ -168,12 +167,19 @@ export function OtpForm() {
         <BackLink href={backHref} />
         <span className="flex items-center gap-2.5">
           <StepLabel step={OTP_STEP} className="text-foreground-subtle text-[12px] font-bold" />
-          <StepDashes current={OTP_STEP} active="bg-brand w-[22px] rounded-[3px]" done="bg-brand w-3.5 rounded-[3px]" todo="bg-line w-3.5 rounded-[3px]" />
+          <StepDashes
+            current={OTP_STEP}
+            active="bg-brand w-[22px] rounded-[3px]"
+            done="bg-brand w-3.5 rounded-[3px]"
+            todo="bg-line w-3.5 rounded-[3px]"
+          />
         </span>
       </header>
 
       {/* Mobile: the same on a rounded gradient hero. */}
-      <div className={`${HERO_GRADIENT} relative shrink-0 overflow-hidden rounded-b-[28px] px-6 pt-4 pb-[52px] lg:hidden`}>
+      <div
+        className={`${HERO_GRADIENT} relative shrink-0 overflow-hidden rounded-b-[28px] px-6 pt-4 pb-[52px] lg:hidden`}
+      >
         <div className="relative z-10 mb-[22px] flex items-center justify-between py-1.5">
           <BackLink href={backHref} onBrand />
           <StepLabel step={OTP_STEP} className="sr-only" />
@@ -189,7 +195,7 @@ export function OtpForm() {
         <h1 className="font-display text-on-brand relative z-10 mb-2 text-[26px] leading-[1.2] font-extrabold tracking-[-0.3px]">
           Verify your number
         </h1>
-        <p className="font-plain relative z-10 text-[13px] leading-[1.5] text-on-brand/75">{sentTo}</p>
+        <p className="font-plain text-on-brand/75 relative z-10 text-[13px] leading-[1.5]">{sentTo}</p>
         <Waves className="h-[90px]" lines={2} />
       </div>
 
@@ -197,7 +203,9 @@ export function OtpForm() {
         <h1 className="font-display text-ink mb-2 hidden text-center text-[32px] leading-[1.15] font-black tracking-[-0.3px] lg:block">
           Verify your number
         </h1>
-        <p className="font-plain text-foreground-soft mb-7 hidden text-center text-[14px] leading-[1.6] lg:block">{sentTo}</p>
+        <p className="font-plain text-foreground-soft mb-7 hidden text-center text-[14px] leading-[1.6] lg:block">
+          {sentTo}
+        </p>
 
         <form
           noValidate
@@ -242,7 +250,11 @@ export function OtpForm() {
               disabled={secondsLeft > 0 || resend.isPending}
               onClick={() => resend.mutate()}
               className={`font-bold ${
-                secondsLeft > 0 ? 'text-accent-400' : resend.isPending ? 'text-foreground-subtle' : 'text-brand cursor-pointer'
+                secondsLeft > 0
+                  ? 'text-accent-400'
+                  : resend.isPending
+                    ? 'text-foreground-subtle'
+                    : 'text-brand cursor-pointer'
               }`}
             >
               {secondsLeft > 0 ? `Resend in ${secondsLeft}s` : resend.isPending ? 'Sending…' : 'Resend OTP'}
@@ -267,7 +279,7 @@ export function OtpForm() {
                   <span className="font-display text-ink mb-0.5 block text-[14px] font-bold lg:mb-[3px]">
                     {feature.name}
                   </span>
-                  <span className="font-display lg:font-sans text-foreground-soft block text-[12px] leading-[1.5]">
+                  <span className="font-display text-foreground-soft block text-[12px] leading-[1.5] lg:font-sans">
                     {feature.desc}
                   </span>
                 </span>
@@ -310,7 +322,13 @@ function DeviceLimitNotice({
         {maxDevices ? ` (limit: ${maxDevices} ${maxDevices === 1 ? 'device' : 'devices'})` : ''}. Log out of all devices
         to continue here.
       </p>
-      <Button type="button" intent="danger" loading={pending} onClick={() => setConfirming(true)} className="mt-3 w-full">
+      <Button
+        type="button"
+        intent="danger"
+        loading={pending}
+        onClick={() => setConfirming(true)}
+        className="mt-3 w-full"
+      >
         Log out of all devices
       </Button>
       <Dialog open={confirming} onOpenChange={setConfirming}>
@@ -318,7 +336,9 @@ function DeviceLimitNotice({
           <span className="bg-brand-50 text-brand mx-auto mb-5 flex size-14 items-center justify-center rounded-full">
             <LogOut aria-hidden className="size-7" />
           </span>
-          <DialogTitle className="mb-3 text-[20px] leading-7 font-semibold text-neutral-950">Log out everywhere?</DialogTitle>
+          <DialogTitle className="mb-3 text-[20px] leading-7 font-semibold text-neutral-950">
+            Log out everywhere?
+          </DialogTitle>
           <DialogDescription className="mb-8 text-[14px] leading-relaxed text-neutral-600">
             You&apos;ll be signed out on all other devices and logged in here.
           </DialogDescription>
@@ -333,7 +353,7 @@ function DeviceLimitNotice({
             >
               Log out &amp; continue
             </button>
-            <DialogClose className="border-line text-ink hover:bg-neutral-50 flex w-full items-center justify-center rounded-lg border px-6 py-3 font-medium transition-colors duration-200">
+            <DialogClose className="border-line text-ink flex w-full items-center justify-center rounded-lg border px-6 py-3 font-medium transition-colors duration-200 hover:bg-neutral-50">
               Cancel
             </DialogClose>
           </div>

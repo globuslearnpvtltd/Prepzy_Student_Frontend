@@ -53,7 +53,8 @@ export function CompetitiveBreadcrumb({
           className="gap-2 text-sm font-semibold"
           crumbs={[
             { label: 'Dashboard', href: routes.dashboard(exam.slug) },
-            { label: home.label, href: home.href },
+            // No section crumb when the test's home is the dashboard itself (chapter tests).
+            ...(home.href === routes.dashboard(exam.slug) ? [] : [{ label: home.label, href: home.href }]),
             { label: current },
           ]}
           separator={<ChevronRight aria-hidden className="text-foreground-subtle size-4 shrink-0" />}

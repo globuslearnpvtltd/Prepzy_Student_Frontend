@@ -8,6 +8,7 @@ import { Toaster } from 'sonner';
 import { FeatureRestrictedDialog } from '@/features/feature-access/ui';
 import { SessionExpiredDialog } from '@/features/auth/ui';
 import { LimitDialog } from '@/shared/layout/limit-dialog';
+import { ScrollToTop } from '@/shared/layout/scroll-to-top';
 import { createQueryClient } from '@/shared/lib/query-client';
 
 const Devtools =
@@ -19,6 +20,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(createQueryClient);
   return (
     <QueryClientProvider client={queryClient}>
+      <ScrollToTop />
       {children}
       <LimitDialog />
       <FeatureRestrictedDialog />

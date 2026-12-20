@@ -106,7 +106,8 @@ function handlers() {
         data: [
           { exam_id: 7, exam_name: 'ICSE', exam_slice: 'icse', category: 'board' },
           { exam_id: 9, exam_name: 'JEE', exam_slice: 'jee', category: 'competitive' },
-          { exam_id: 11, exam_name: 'Reference', exam_slice: 'ref', category: 'reference' },
+          { exam_id: 11, exam_name: 'Other', exam_slice: 'other', category: 'unsupported' },
+          { exam_id: 12, exam_name: 'Prepzy Advantage', exam_slice: 'prepzy-advantage', category: 'prepzy-advantage' },
         ],
       }),
     ),
@@ -162,13 +163,17 @@ describe('a new board and competitive exam (DB rows only)', () => {
     );
     renderWithProviders(<Checkout />);
 
-    // The student's class 10 of the page's exam is preselected; the unknown-category exam has no card.
+    // The student's class 10 of the page's exam is preselected; an exam of a category the app can't sell is listed,
+    // disabled. Prepzy Advantage is sold like any other category.
     expect(await screen.findByRole('button', { name: /^Topper ICSE Academic$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^ICSE ?Prepare for your board exams/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(screen.queryByRole('button', { name: /^Reference/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Other ?Plans coming soon/ })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /^Prepzy Advantage ?Reference books, workbooks and tests/ }),
+    ).toBeInTheDocument();
     expect(await screen.findByRole('row', { name: /Final Mock Exam/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Class 11' }));
     expect(screen.getByRole('button', { name: 'Class 11' })).toHaveAttribute('aria-pressed', 'true');

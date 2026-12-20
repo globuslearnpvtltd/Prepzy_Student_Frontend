@@ -4,9 +4,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActivePlan } from '@/features/auth';
 import type { ExamConfig } from '@/shared/config/exams';
-import { assistantApi, reviewApi, type AtlasSurface, type ChatMessage, type ReviewContext } from './api';
+import {
+  assistantApi,
+  reviewApi,
+  type AtlasSurface,
+  type ChatMessage,
+  type ReviewContext,
+  type SpeechVoice,
+} from './api';
 
-const surfaceKey = (surface: AtlasSurface) => (surface.kind === 'lecture' ? `lecture-${surface.courseId}` : 'dashboard');
+const surfaceKey = (surface: AtlasSurface) =>
+  surface.kind === 'lecture' ? `lecture-${surface.courseId}` : 'dashboard';
 
 export const atlasKeys = {
   all: ['atlas'] as const,
@@ -153,8 +161,10 @@ export function useAtlasHistory(exam: ExamConfig, surface: AtlasSurface, enabled
   });
 }
 
-/** Read-aloud of one answer; only one plays at a time. */
-export function useReadAloud() {
+/** Read-aloud of one answer in the tutor's own voice (`voice`); only one plays at a time. */
+export function useReadAloud(voice?: SpeechVoice) {
+  const identifier = voice?.identifier ?? 'dashboard';
+  const avatarId = voice?.avatarId ?? null;
   const [playing, setPlaying] = useState<string | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -171,7 +181,7 @@ export function useReadAloud() {
       stop();
       setLoading(id);
       try {
-        const blob = await assistantApi.speech(text);
+        const blob = await assistantApi.speech(text, { identifier, avatarId });
         const player = new Audio(URL.createObjectURL(blob));
         player.onended = () => setPlaying(null);
         audio.current = player;
@@ -183,7 +193,7 @@ export function useReadAloud() {
         setLoading(null);
       }
     },
-    [stop],
+    [stop, identifier, avatarId],
   );
   return { playing, loading, play, stop };
 }
@@ -205,12 +215,21 @@ export function useReviewChat(exam: ExamConfig, ctx: ReviewContext, enabled: boo
   const abort = useRef<AbortController | null>(null);
 
   const history = useQuery({
-    queryKey: ['atlas', exam.slug, 'review', ctx.assessmentId, ctx.questionId, ctx.attemptId, ctx.subQuestionId ?? null],
+    queryKey: [
+      'atlas',
+      exam.slug,
+      'review',
+      ctx.assessmentId,
+      ctx.questionId,
+      ctx.attemptId,
+      ctx.subQuestionId ?? null,
+    ],
     queryFn: () => reviewApi.history(exam, ctx),
     enabled,
   });
   useEffect(() => {
-    if (history.data) setMessages(history.data.map((m) => ({ id: m.id, fromStudent: m.fromStudent, text: m.text, image: m.image })));
+    if (history.data)
+      setMessages(history.data.map((m) => ({ id: m.id, fromStudent: m.fromStudent, text: m.text, image: m.image })));
   }, [history.data]);
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -232,7 +251,14 @@ export function useReviewChat(exam: ExamConfig, ctx: ReviewContext, enabled: boo
       const update = (patch: Partial<ReviewMessage>) =>
         setMessages((list) => list.map((m) => (m.id === replyId ? { ...m, ...patch } : m)));
       try {
-        const reply = await reviewApi.ask(exam, ctx, trimmed, (partial) => update({ text: partial }), controller.signal, image);
+        const reply = await reviewApi.ask(
+          exam,
+          ctx,
+          trimmed,
+          (partial) => update({ text: partial }),
+          controller.signal,
+          image,
+        );
         setFollowups(reply.followups);
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -247,7 +273,15 @@ export function useReviewChat(exam: ExamConfig, ctx: ReviewContext, enabled: boo
   /** Puts a finished live talk's turns into the thread (the save to the server runs in the background). */
   const appendTurns = useCallback((turns: { role: 'user' | 'assistant'; text: string; image?: string | null }[]) => {
     const stamp = Date.now();
-    setMessages((list) => [...list, ...turns.map((turn, i) => ({ id: `voice-${stamp}-${i}`, fromStudent: turn.role === 'user', text: turn.text, image: turn.image ?? null }))]);
+    setMessages((list) => [
+      ...list,
+      ...turns.map((turn, i) => ({
+        id: `voice-${stamp}-${i}`,
+        fromStudent: turn.role === 'user',
+        text: turn.text,
+        image: turn.image ?? null,
+      })),
+    ]);
     setFollowups([]);
   }, []);
 

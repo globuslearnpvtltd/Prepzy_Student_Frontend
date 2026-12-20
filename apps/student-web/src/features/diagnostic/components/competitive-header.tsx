@@ -3,6 +3,7 @@
 import { cx } from '@prepzy/design-system';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { useHistoryBack } from '@/shared/hooks/use-history-back';
 
 // Competitive (NEET) desktop header of the diagnostic screens (previous app's NEETDiagnosticHeader / report bar):
 // a "Back" card + a card with the "Dashboard > …" breadcrumb and, on the setup flow, the 3-step stepper.
@@ -28,6 +29,7 @@ export function CompetitiveDiagnosticHeader({
   backHref?: string;
   className?: string;
 }) {
+  const historyBack = useHistoryBack();
   const backClass = cx(
     card,
     'hover:bg-neutral-50 shrink-0 gap-4 px-[21px] text-[14px] font-semibold text-neutral-900/70 transition-colors',
@@ -45,7 +47,7 @@ export function CompetitiveDiagnosticHeader({
           {back}
         </button>
       ) : (
-        <Link href={backHref} className={backClass}>
+        <Link href={backHref} onClick={historyBack} className={backClass}>
           {back}
         </Link>
       )}
@@ -54,8 +56,8 @@ export function CompetitiveDiagnosticHeader({
           <Link href={dashboardHref} className="text-brand text-[14px] font-bold whitespace-nowrap hover:opacity-70">
             Dashboard
           </Link>
-          <ChevronRight aria-hidden className="size-4 shrink-0 text-neutral-550" />
-          <span className="truncate text-[14px] font-semibold text-neutral-550">{crumb}</span>
+          <ChevronRight aria-hidden className="text-neutral-550 size-4 shrink-0" />
+          <span className="text-neutral-550 truncate text-[14px] font-semibold">{crumb}</span>
         </nav>
         {current !== undefined && (
           <ol aria-label="Steps" className="flex shrink-0 items-center gap-4">
@@ -63,27 +65,34 @@ export function CompetitiveDiagnosticHeader({
               const n = i + 1;
               const lit = current >= n;
               return (
-                  <li key={label} className="flex shrink-0 items-center gap-2" aria-current={current === n ? 'step' : undefined}>
-                    <span
-                      className={cx(
-                        'flex size-7 items-center justify-center rounded-[14px] text-[13px] font-bold tabular-nums',
-                        lit ? 'bg-brand text-on-brand' : 'bg-brand-125 text-neutral-550',
-                      )}
-                    >
-                      {n}
-                    </span>
-                    <span
-                      className={cx(
-                        'hidden text-[14px] font-semibold whitespace-nowrap lg:inline',
-                        lit ? 'text-brand' : 'text-neutral-550',
-                      )}
-                    >
-                      {label}
-                    </span>
-                    {n < STEPS.length && (
-                      <span aria-hidden className={cx('ml-2 h-1 w-8 shrink-0 rounded-full', lit ? 'bg-brand' : 'bg-neutral-200')} />
+                <li
+                  key={label}
+                  className="flex shrink-0 items-center gap-2"
+                  aria-current={current === n ? 'step' : undefined}
+                >
+                  <span
+                    className={cx(
+                      'flex size-7 items-center justify-center rounded-[14px] text-[13px] font-bold tabular-nums',
+                      lit ? 'bg-brand text-on-brand' : 'bg-brand-125 text-neutral-550',
                     )}
-                  </li>
+                  >
+                    {n}
+                  </span>
+                  <span
+                    className={cx(
+                      'hidden text-[14px] font-semibold whitespace-nowrap lg:inline',
+                      lit ? 'text-brand' : 'text-neutral-550',
+                    )}
+                  >
+                    {label}
+                  </span>
+                  {n < STEPS.length && (
+                    <span
+                      aria-hidden
+                      className={cx('ml-2 h-1 w-8 shrink-0 rounded-full', lit ? 'bg-brand' : 'bg-neutral-200')}
+                    />
+                  )}
+                </li>
               );
             })}
           </ol>

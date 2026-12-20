@@ -13,6 +13,7 @@ import { basedOn, JOURNEY_STEPS, myBooksApi, type JourneyStep, type NotesPage, t
 import { bookKey } from './chapters-screen';
 import { ASSETS, bottomSheet, MaskIcon, SheetGrip } from './kit';
 import { TryAnswerNotes } from './try-answer-notes';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 // Prepzy Advantage · a chapter's notes on phones (Figma Web + Responsive M · 05.1 change chapter, 05.2 notes, 05.2b
 // scrolled, 05.2c "In this chapter", 05.2d marked as read, 05.2e button states, 05.4 offline). Every step stays
@@ -105,13 +106,13 @@ export function NotesPhoneView({
     <div className="bg-surface -mx-4 -mt-4 flex min-h-[calc(100dvh-170px)] flex-col gap-4 px-4 pt-3 pb-6">
       {/* The page's own top bar, in the app header's place (Figma M · 05.2). */}
       <div className="bg-surface fixed inset-x-0 top-0 z-[60] flex h-[70px] items-center gap-3 px-4">
-        <Link
+        <HistoryBackLink
           href={routes.myBook(exam.slug, courseId, moduleId)}
           aria-label="Back to chapters"
           className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-neutral-50 text-neutral-900"
         >
           <ChevronLeft aria-hidden className="size-5" />
-        </Link>
+        </HistoryBackLink>
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="m-0 truncate text-[17px] leading-6 font-semibold text-neutral-900">
             {page ? basedOn(page.bookTitle) : 'Notes'}

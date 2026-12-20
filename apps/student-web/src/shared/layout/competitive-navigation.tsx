@@ -1,11 +1,10 @@
 'use client';
 
 import { cx } from '@prepzy/design-system';
-import { useQueryClient } from '@tanstack/react-query';
 import { Crown, Lock, X } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
 import { useActivePlan } from '@/features/auth';
 import { useFeatureAccess } from '@/features/feature-access';
 import { useActivePlanName } from '@/features/plans';
@@ -14,7 +13,7 @@ import { isActivePath, isNavLocked, navigationFor, type NavItem } from '@/shared
 import { routes } from '@/shared/config/routes';
 import { lockedClick, lockLabel } from './board-navigation';
 import { useMobileNav } from './mobile-nav-store';
-import { shellApi, shellKeys } from './shell-api';
+import { shellApi } from './shell-api';
 
 /**
  * Where "Daily Practice" goes, like the previous app: today's live paper (its result once submitted),
@@ -116,25 +115,11 @@ function PlanCard({ exam, onNavigate }: { exam: ExamConfig; onNavigate: () => vo
  */
 export function CompetitiveSidebar({ exam, rail = true }: { exam: ExamConfig; rail?: boolean }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const { open, setOpen } = useMobileNav();
-  const [resolving, setResolving] = useState(false);
   const { restricted } = useFeatureAccess(exam);
   const close = () => setOpen(false);
 
   useEffect(() => setOpen(false), [pathname, setOpen]);
-
-  const openDailyPractice = async () => {
-    if (resolving) return;
-    setResolving(true);
-    close();
-    const href = await resolveDailyPractice(exam, () =>
-      queryClient.fetchQuery({ queryKey: shellKeys.liveDpp(exam.slug), queryFn: () => shellApi.liveDpp(exam) }),
-    );
-    setResolving(false);
-    router.push(href);
-  };
 
   const item = (nav: NavItem) => {
     const href = nav.href(exam.slug);
@@ -153,7 +138,10 @@ export function CompetitiveSidebar({ exam, rail = true }: { exam: ExamConfig; ra
         <span className="relative shrink-0">
           <nav.icon aria-hidden className="size-[22px]" strokeWidth={2} />
           {locked && (
-            <span title={lockLabel(locked)} className="bg-surface text-brand absolute -top-1.5 -right-1.5 rounded-full p-0.5 shadow-sm">
+            <span
+              title={lockLabel(locked)}
+              className="bg-surface text-brand absolute -top-1.5 -right-1.5 rounded-full p-0.5 shadow-sm"
+            >
               <Lock aria-label={lockLabel(locked)} className="size-3" />
             </span>
           )}
@@ -177,17 +165,6 @@ export function CompetitiveSidebar({ exam, rail = true }: { exam: ExamConfig; ra
           >
             {body}
           </button>
-        ) : nav.opens === 'live-dpp' ? (
-          <button
-            type="button"
-            onClick={openDailyPractice}
-            disabled={resolving}
-            aria-busy={resolving}
-            aria-label={nav.label}
-            className={cx(className, 'disabled:cursor-wait disabled:opacity-60')}
-          >
-            {body}
-          </button>
         ) : (
           <Link
             href={href}
@@ -205,13 +182,13 @@ export function CompetitiveSidebar({ exam, rail = true }: { exam: ExamConfig; ra
 
   return (
     <>
-      {open && <div className="bg-neutral-950/40 fixed inset-0 z-[90] md:hidden" onClick={close} aria-hidden="true" />}
+      {open && <div className="fixed inset-0 z-[90] bg-neutral-950/40 md:hidden" onClick={close} aria-hidden="true" />}
       {rail && <div className="bg-surface hidden w-[92px] shrink-0 md:block" aria-hidden="true" />}
       <aside
         data-open={open}
         className={cx(
           // Same 14px side padding collapsed and expanded, so the icons don't move when the rail opens.
-          'group/rail border-rail-line bg-surface fixed left-0 flex flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-r-2 border-solid px-[14px] py-10 transition-all duration-300',
+          'group/rail border-rail-line bg-surface fixed left-0 flex [scrollbar-width:none] flex-col overflow-x-hidden overflow-y-auto border-r-2 border-solid px-[14px] py-10 transition-all duration-300 [&::-webkit-scrollbar]:hidden',
           'top-0 z-[100] h-dvh w-[227px] md:top-[76px] md:z-30 md:h-[calc(100dvh-76px)] md:w-[92px] md:translate-x-0 md:hover:w-[227px]',
           open ? 'translate-x-0' : '-translate-x-full',
           // Chapter pages show the chapter sidebar instead; the menu drawer still opens on mobile.

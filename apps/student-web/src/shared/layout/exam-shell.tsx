@@ -1,15 +1,16 @@
 'use client';
 
 import { cx } from '@prepzy/design-system';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo } from 'react';
 import { ActivityTracker } from '@/features/activity/ui';
 import { useAtlas } from '@/features/assistant';
 import { AtlasHost } from '@/features/assistant/ui';
 import { CrashChrome } from '@/features/crash-course/ui';
-import { rememberExam, usePurchasedExams } from '@/features/auth';
+import { rememberExam, usePlanSelection, usePlans, usePurchasedExams, type ActivePlan } from '@/features/auth';
 import { ExamLanguageSync } from '@/features/language/ui';
-import { examFromCatalog, type ExamConfig, type ExamDesign } from '@/shared/config/exams';
+import { linkGoal } from '@/shared/config/entry-link';
+import { type ExamConfig, type ExamDesign } from '@/shared/config/exams';
 import { competitiveChrome } from '@/shared/config/navigation';
 import { routes } from '@/shared/config/routes';
 import { ExamProvider, useExam } from '@/shared/hooks/use-exam';
@@ -20,7 +21,6 @@ import { AppHeader } from './app-header';
 import { BoardBottomBar, BoardSidebar } from './board-navigation';
 import { CompetitiveSidebar } from './competitive-navigation';
 import { PageSpinner, StatusScreen } from './status-screens';
-import { NoPlanModal } from './no-plan-modal';
 import { useAccountExam } from './use-account-exam';
 
 /** Wraps every /[exam]/… page: exam context, the exam's theme and the access check. */
@@ -169,21 +169,67 @@ export function AccountFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
+type Goal = ReturnType<typeof linkGoal>;
+
+/** The student's active plan that covers a link's class and target year (a plan without a year counts), else null. */
+export function planForGoal(plans: ActivePlan[], goal: Goal): ActivePlan | null {
+  return (
+    plans.find(
+      (plan) =>
+        plan.status === 'active' &&
+        (!goal.classId || plan.classId === goal.classId) &&
+        (!goal.targetYear || plan.year === null || plan.year === goal.targetYear),
+    ) ?? null
+  );
+}
+
+/** The purchase page for an exam with a link's class and target year selected. */
+export function purchaseFor(exam: Pick<ExamConfig, 'slug'>, goal: Goal): string {
+  const query: Record<string, number> = {};
+  if (goal.classId) query.CLASSID = goal.classId;
+  if (goal.targetYear) query.target_year = goal.targetYear;
+  return routes.plansPurchase(exam.slug, query);
+}
+
+/**
+ * Who may see an exam's pages (user, 2026-12-19). No plan for the exam (a website link, an old bookmark, the default
+ * route after login) → straight to the purchase page for that exam, every category, crash course included (it used
+ * to show a "No plan purchased" modal). A link naming a class / target year (`?class_id=…&target_year=…`, see
+ * shared/config/entry-link.ts) needs an active plan for that class: the goal switcher moves to it and the query is
+ * dropped, else the purchase page opens with that class and year selected.
+ */
 function AccessGate({ exam, children }: { exam: ExamConfig; children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const goal = useMemo(() => linkGoal(new URLSearchParams(params.toString())), [params]);
+  const linked = goal.classId !== null || goal.targetYear !== null;
   const purchased = usePurchasedExams();
   const owned = purchased.data?.some((p) => p.examSlice === exam.examSlice);
-  const catalog = useExamCatalog();
-  const ownedExam =
-    purchased.data?.map((p) => examFromCatalog(catalog.data, p.examSlice)).find((e): e is ExamConfig => !!e) ?? null;
+  const plans = usePlans(exam);
+  const selectPlan = usePlanSelection((state) => state.select);
+  const match = linked && plans.data ? planForGoal(plans.data, goal) : null;
+  const deciding = linked && owned === true && plans.isPending;
+  const toPurchase = owned === false || (linked && owned === true && !!plans.data && !match);
 
-  if (purchased.isPending) return <PageSpinner />;
+  useEffect(() => {
+    if (toPurchase) router.replace(purchaseFor(exam, goal));
+  }, [toPurchase, router, exam, goal]);
+
+  // The link's class is the student's: show it in the goal switcher and drop the link's query from the address.
+  useEffect(() => {
+    if (!match) return;
+    selectPlan(match.planId);
+    const rest = new URLSearchParams(params.toString());
+    for (const key of ['class_id', 'CLASSID', 'target_year', 'target-year']) rest.delete(key);
+    const query = rest.toString();
+    router.replace(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
+  }, [match, selectPlan, params, pathname, router]);
+
+  if (purchased.isPending || deciding || toPurchase) return <PageSpinner />;
   if (purchased.isError) {
     return <StatusScreen title="We couldn't load your account" description={userMessage(purchased.error)} />;
   }
-  // No plan for this exam (old bookmark, a website link, the default route after login): say so and offer the purchase
-  // page (previous app's upgrade block screen), plus the dashboard of an exam the student does own. Every category,
-  // crash course included (user, 2026-12-18): a student with no crash plan is no longer put on Basic silently.
-  if (!owned) return <NoPlanModal exam={exam} ownedExam={ownedExam} />;
   return (
     <>
       <RememberExam slug={exam.slug} />

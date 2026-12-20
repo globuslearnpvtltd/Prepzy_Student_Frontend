@@ -22,15 +22,15 @@ const flag = (value: unknown) => value === true || value === 1 || value === '1' 
  * - lecture: the tutor inside a lecture / NEET video step, scoped to the course
  */
 export type AtlasSurface =
-  | { kind: 'dashboard' }
-  | { kind: 'lecture'; courseId: number; moduleId?: number | null; lectureId?: number | null };
+  { kind: 'dashboard' } | { kind: 'lecture'; courseId: number; moduleId?: number | null; lectureId?: number | null };
 
 /** v4 chat routes of an exam: one set per category, the exam picked by its id (from the catalog). */
 export const chatApiBase = (exam: ExamRef) => `/api/v4/chat/${exam.category}/${exam.examId}`;
 
 /** Atlas routes of a surface: the dashboard chats of the exam, or the lecture tutor's chats of one course. */
 export function atlasEndpoints(exam: ExamRef, surface: AtlasSurface) {
-  const base = surface.kind === 'lecture' ? `${chatApiBase(exam)}/lectures/${surface.courseId}` : `${chatApiBase(exam)}/dashboard`;
+  const base =
+    surface.kind === 'lecture' ? `${chatApiBase(exam)}/lectures/${surface.courseId}` : `${chatApiBase(exam)}/dashboard`;
   return {
     conversations: `${base}/conversation`,
     messages: (chatId: number) => `${base}/chats/${chatId}/messages`,
@@ -72,8 +72,16 @@ export interface HistoryItem {
 }
 
 export interface Avatar {
+  /** avatars.id: picks the avatar's own read-aloud voice. */
+  id?: number | null;
   name: string;
   image: string | null;
+}
+
+/** Whose voice reads an answer aloud: the page's tutor ('post-assessment' = Vedica), its avatar when known. */
+export interface SpeechVoice {
+  identifier: 'dashboard' | 'lecture' | 'post-assessment';
+  avatarId?: number | null;
 }
 
 export interface AtlasAnswer {
@@ -123,21 +131,37 @@ export function toConversation(body: unknown): Conversation {
 
 export function toHistory(body: unknown): HistoryItem[] {
   return toArray(asRaw(asRaw(body).data).chats)
-    .map((row) => ({ chatId: num(row.chat_id) ?? 0, title: str(row.title) ?? 'Untitled chat', lastMessageAt: str(row.last_message_at) }))
+    .map((row) => ({
+      chatId: num(row.chat_id) ?? 0,
+      title: str(row.title) ?? 'Untitled chat',
+      lastMessageAt: str(row.last_message_at),
+    }))
     .filter((item) => item.chatId > 0);
 }
 
 export function toAnswer(body: unknown): AtlasAnswer {
   const answer = asRaw(asRaw(asRaw(assertOk(body)).data).answer);
-  if (!str(answer.text)) throw new ApiError({ status: 502, code: 'EMPTY_ANSWER', message: "Atlas couldn't answer that. Please try again." });
-  const followups = Array.isArray(answer.followups) ? answer.followups.filter((f): f is string => typeof f === 'string') : [];
-  return { message: { ...toMessage(answer), id: nextId(), fromStudent: false, createdAt: new Date().toISOString() }, followups };
+  if (!str(answer.text))
+    throw new ApiError({ status: 502, code: 'EMPTY_ANSWER', message: "Atlas couldn't answer that. Please try again." });
+  const followups = Array.isArray(answer.followups)
+    ? answer.followups.filter((f): f is string => typeof f === 'string')
+    : [];
+  return {
+    message: { ...toMessage(answer), id: nextId(), fromStudent: false, createdAt: new Date().toISOString() },
+    followups,
+  };
 }
 
 export function toAvatar(body: unknown): Avatar | null {
   const first = toArray(asRaw(asRaw(body).data).avatar)[0];
   const name = first && str(first.name);
-  return name ? { name: name.split(',')[0]!.trim(), image: str(first.image) } : null;
+  const id = Number(first?.id);
+  if (!name) return null;
+  return {
+    ...(Number.isInteger(id) && id > 0 ? { id } : {}),
+    name: name.split(',')[0]!.trim(),
+    image: str(first.image),
+  };
 }
 
 export interface SendInput {
@@ -160,7 +184,8 @@ export const assistantApi = {
     toHistory(await apiClient.get(atlasEndpoints(exam, surface).history)),
 
   /** Starts a fresh conversation; returns its id. */
-  newChat: async (exam: ExamRef, surface: AtlasSurface) => toConversation(await apiClient.post(atlasEndpoints(exam, surface).newChat)).chatId,
+  newChat: async (exam: ExamRef, surface: AtlasSurface) =>
+    toConversation(await apiClient.post(atlasEndpoints(exam, surface).newChat)).chatId,
 
   send: async (exam: ExamRef, surface: AtlasSurface, input: SendInput): Promise<AtlasAnswer> => {
     const form = new FormData();
@@ -177,11 +202,17 @@ export const assistantApi = {
     return toAnswer(await apiClient.post(atlasEndpoints(exam, surface).send, form, { timeout: 90_000 }));
   },
 
-  avatar: async (exam: ExamRef, surface: AtlasSurface) => toAvatar(await apiClient.get(atlasEndpoints(exam, surface).avatar)),
+  avatar: async (exam: ExamRef, surface: AtlasSurface) =>
+    toAvatar(await apiClient.get(atlasEndpoints(exam, surface).avatar)),
 
   /** Read-aloud: text → MP3 (POST /api/v4/chat/speech, base64 in `data.audio.audioContent`). */
-  speech: async (text: string): Promise<Blob> => {
-    const body = asRaw(await apiClient.post('/api/v4/chat/speech', { audio_text: text, identifier: 'dashboard' }, { timeout: 60_000 }));
+  speech: async (text: string, voice: SpeechVoice = { identifier: 'dashboard' }): Promise<Blob> => {
+    const payload = {
+      audio_text: text,
+      identifier: voice.identifier,
+      ...(voice.avatarId ? { avatar_id: voice.avatarId } : {}),
+    };
+    const body = asRaw(await apiClient.post('/api/v4/chat/speech', payload, { timeout: 60_000 }));
     const content = str(asRaw(asRaw(asRaw(body.data).audio)).audioContent);
     if (!content) throw new ApiError({ status: 502, code: 'NO_AUDIO', message: "Couldn't read this answer aloud." });
     const base64 = content.includes(',') ? content.split(',')[1]! : content;

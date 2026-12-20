@@ -6,14 +6,28 @@ import { Controller, useForm } from 'react-hook-form';
 import { partnerApi } from '../api';
 import { usePartnerTypes } from '../hooks';
 import { firstError, signupDetailsSchema, type SignupDetailsFormValues, type SignupDetailsValues } from '../schemas';
-import { BackLink, ErrorBanner, errorText, fieldLabel, InfoCards, MobileBanner, MobileValueCards, type InfoCard, type ValueItem } from './chrome';
+import {
+  BackLink,
+  ErrorBanner,
+  errorText,
+  fieldLabel,
+  InfoCards,
+  MobileBanner,
+  MobileValueCards,
+  type InfoCard,
+  type ValueItem,
+} from './chrome';
 import { CityStateInput } from './city-state-input';
 
 const NEXT_STEPS: InfoCard[] = [
   { icon: 'icon-search-22.svg', title: 'We check your details', desc: 'Usually two working days' },
   { icon: 'icon-check-22.svg', title: 'Your account is activated', desc: 'Your Referral link is created' },
   { icon: 'icon-share-22.svg', title: 'Share your Referral link', desc: 'Via WhatsApp, or other social media' },
-  { icon: 'icon-rupee-22.svg', title: 'You earn commission', desc: 'When a student you referred buys their first plan' },
+  {
+    icon: 'icon-rupee-22.svg',
+    title: 'You earn commission',
+    desc: 'When a student you referred buys their first plan',
+  },
 ];
 
 const ASSURANCES: ValueItem[] = [
@@ -52,7 +66,9 @@ export function SignupDetails({ onBack, onDone }: { onBack: () => void; onDone: 
     }
   });
 
-  const typesError = types.isError ? errorText(types.error, 'Could not load partner types. Please refresh the page.') : '';
+  const typesError = types.isError
+    ? errorText(types.error, 'Could not load partner types. Please refresh the page.')
+    : '';
   const error = serverError || firstError(form.formState.errors, ORDER) || typesError;
 
   return (
@@ -69,7 +85,9 @@ export function SignupDetails({ onBack, onDone }: { onBack: () => void; onDone: 
         </div>
 
         <div className="hidden w-full max-w-[560px] flex-col items-center gap-[10px] text-center lg:flex">
-          <h1 className="font-display text-partner-ink m-0 text-[32px] leading-[normal] font-extrabold sm:text-[40px]">How to reach you</h1>
+          <h1 className="font-display text-partner-ink m-0 text-[32px] leading-[normal] font-extrabold sm:text-[40px]">
+            How to reach you
+          </h1>
           <p className="text-partner-muted m-0 text-[18px] leading-[26px]">
             We send your link here, and a short summary each month.
             <br />
@@ -171,11 +189,17 @@ export function SignupDetails({ onBack, onDone }: { onBack: () => void; onDone: 
                   </span>
                 </span>
               </label>
-              <p id="partner-adult-hint" className="text-partner-muted m-0 mt-[4px] pl-[28px] text-[13px] leading-[18px]">
+              <p
+                id="partner-adult-hint"
+                className="text-partner-muted m-0 mt-[4px] pl-[28px] text-[13px] leading-[18px]"
+              >
                 Partners must be 18 or older. For a student under 18, the parent signs up and is the partner.
               </p>
               {adultError && (
-                <p id="partner-adult-error" className="text-partner-error m-0 mt-[4px] pl-[28px] text-[13px] font-semibold">
+                <p
+                  id="partner-adult-error"
+                  className="text-partner-error m-0 mt-[4px] pl-[28px] text-[13px] font-semibold"
+                >
                   {adultError}
                 </p>
               )}

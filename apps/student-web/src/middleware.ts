@@ -1,11 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { DEFAULT_EXAM, examSlugOf } from '@/shared/config/exams';
-import {
-  isPortalPublicPath,
-  portalForHost,
-  portalForPath,
-  type PortalConfig,
-} from '@/shared/config/portals';
+import { isPortalPublicPath, portalForHost, portalForPath, type PortalConfig } from '@/shared/config/portals';
+import { entryPath, withNext } from '@/shared/config/entry-link';
 import { isPublicPath, routes } from '@/shared/config/routes';
 import { PREVIOUS_ACCESS_COOKIES, studentCookieNames } from '@/shared/config/session-cookies';
 
@@ -28,7 +24,9 @@ function homeFor(request: NextRequest): string {
  */
 function portalResponse(request: NextRequest, portal: PortalConfig, onSubdomain: boolean) {
   const { pathname, search } = request.nextUrl;
-  const path = pathname.startsWith(portal.basePath) ? pathname : `${portal.basePath}${pathname === '/' ? '' : pathname}`;
+  const path = pathname.startsWith(portal.basePath)
+    ? pathname
+    : `${portal.basePath}${pathname === '/' ? '' : pathname}`;
   const signedIn = request.cookies.has(portal.sessionCookie);
   const redirect = (to: string) => NextResponse.redirect(new URL(to, request.url));
 
@@ -59,17 +57,21 @@ export function middleware(request: NextRequest) {
   const signedIn = [SESSION_COOKIE, ...PREVIOUS_ACCESS_COOKIES].some((name) => request.cookies.has(name));
   const redirect = (path: string) => NextResponse.redirect(new URL(path, request.url));
 
-  if (pathname === '/') return redirect(signedIn ? homeFor(request) : routes.login());
+  // A website link (`?next=`, or `?exam=` with its class / target year) goes on to the page it names.
+  const linked = entryPath(request.nextUrl.searchParams);
+
+  if (pathname === '/') return redirect(signedIn ? (linked ?? homeFor(request)) : withNext(routes.login(), linked));
 
   // /setup and /exam-selection happen before the backend issues a session, so they stay reachable.
   if (isPublicPath(pathname)) {
     const isOnboardingStep = pathname.startsWith('/setup') || pathname.startsWith('/exam-selection');
-    return signedIn && !isOnboardingStep ? redirect(homeFor(request)) : NextResponse.next();
+    return signedIn && !isOnboardingStep ? redirect(linked ?? homeFor(request)) : NextResponse.next();
   }
 
   if (!signedIn) {
+    // The whole address, query included (a website link's class and target year), comes back after login.
     const login = new URL(routes.login(), request.url);
-    login.searchParams.set('next', pathname);
+    login.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(login);
   }
 

@@ -100,6 +100,28 @@ describe('ExamPlayer', () => {
     });
   });
 
+  it('Back returns to the page the test was opened from, else to its section page', async () => {
+    mockNeetPaper(() => {});
+    const nav = window as { navigation?: unknown };
+    nav.navigation = { canGoBack: true };
+    try {
+      const { unmount } = renderWithProviders(<ExamPlayer testType="mock" setId="4" />, { exam: neet });
+      await screen.findByText('Powerhouse of the cell?');
+      await userEvent.click(screen.getByRole('button', { name: /^Back/ }));
+      expect(navigation.back).toHaveBeenCalled();
+      expect(navigation.push).not.toHaveBeenCalled();
+      unmount();
+    } finally {
+      delete nav.navigation;
+    }
+
+    // Opened directly: no earlier page in the tab.
+    renderWithProviders(<ExamPlayer testType="mock" setId="4" />, { exam: neet });
+    await screen.findByText('Powerhouse of the cell?');
+    await userEvent.click(screen.getByRole('button', { name: /^Back/ }));
+    expect(navigation.push).toHaveBeenCalledWith('/neet/mock-tests');
+  });
+
   it('explains plan limits instead of showing a broken page', async () => {
     server.use(
       http.get(`${API}/api/v4/student/plans/active`, () =>

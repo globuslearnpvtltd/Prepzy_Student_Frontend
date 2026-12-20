@@ -12,28 +12,68 @@ const cbse = testExam('cbse');
 const DIAGNOSTIC = `${API}/api/v4/diagnostic/${cbse.category}/${cbse.examId}`;
 
 const activePlan = http.get(`${API}/api/v4/student/plans/active`, () =>
-  HttpResponse.json({ success: true, data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', duration_months: 12, status: 'active' }] } }),
+  HttpResponse.json({
+    success: true,
+    data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', duration_months: 12, status: 'active' }] },
+  }),
 );
-const status = (data: Record<string, unknown>) => http.get(`${DIAGNOSTIC}/classes/12/status`, () => HttpResponse.json({ success: true, data }));
+const status = (data: Record<string, unknown>) =>
+  http.get(`${DIAGNOSTIC}/classes/12/status`, () => HttpResponse.json({ success: true, data }));
 const chapters = (list: unknown[], rules = { min_chapters_total: 2, max_chapters_per_subject: 2 }) =>
-  http.get(`${DIAGNOSTIC}/classes/12/chapters`, () => HttpResponse.json({ success: true, data: { subject_chapter_list: list, rules } }));
+  http.get(`${DIAGNOSTIC}/classes/12/chapters`, () =>
+    HttpResponse.json({ success: true, data: { subject_chapter_list: list, rules } }),
+  );
 
 const syllabus = [
   {
     subject_id: 1,
     subject_name: 'Physics',
     courses: [
-      { course_id: 3, course_name: 'Physics Part 1', modules: [{ module_id: 4, module_name: 'CHARGES', topic_count: 1, is_selectable: true }, { module_id: 9, module_name: 'Magnets', topic_count: 2, is_selectable: false }] },
-      { course_id: 7, course_name: 'Physics Part 2', modules: [{ module_id: 5, module_name: 'OPTICS', topic_count: 2, is_selectable: true }] },
+      {
+        course_id: 3,
+        course_name: 'Physics Part 1',
+        modules: [
+          { module_id: 4, module_name: 'CHARGES', topic_count: 1, is_selectable: true },
+          { module_id: 9, module_name: 'Magnets', topic_count: 2, is_selectable: false },
+        ],
+      },
+      {
+        course_id: 7,
+        course_name: 'Physics Part 2',
+        modules: [{ module_id: 5, module_name: 'OPTICS', topic_count: 2, is_selectable: true }],
+      },
     ],
   },
-  { subject_id: 2, subject_name: 'Chemistry', courses: [{ course_id: 8, course_name: 'Chemistry Part 1', modules: [{ module_id: 6, module_name: 'ATOMS', topic_count: 4, is_selectable: true }] }] },
+  {
+    subject_id: 2,
+    subject_name: 'Chemistry',
+    courses: [
+      {
+        course_id: 8,
+        course_name: 'Chemistry Part 1',
+        modules: [{ module_id: 6, module_name: 'ATOMS', topic_count: 4, is_selectable: true }],
+      },
+    ],
+  },
 ];
 const blueprint = http.post(`${DIAGNOSTIC}/classes/12/blueprint`, async ({ request }) => {
   const { module_ids: ids } = (await request.json()) as { module_ids: number[] };
   return ids.length >= 2
-    ? HttpResponse.json({ success: true, data: { is_valid: true, subject_count: 2, chapter_count: ids.length, total_questions: 1, duration_seconds: 60 } })
-    : HttpResponse.json({ success: true, data: { is_valid: false, errors: ['Pick at least 2 chapters.'], subject_count: 1, chapter_count: 1, total_questions: 5, duration_seconds: 300 } });
+    ? HttpResponse.json({
+        success: true,
+        data: { is_valid: true, subject_count: 2, chapter_count: ids.length, total_questions: 1, duration_seconds: 60 },
+      })
+    : HttpResponse.json({
+        success: true,
+        data: {
+          is_valid: false,
+          errors: ['Pick at least 2 chapters.'],
+          subject_count: 1,
+          chapter_count: 1,
+          total_questions: 5,
+          duration_seconds: 300,
+        },
+      });
 });
 
 /** The desktop layout (subject list + chapters); phones get an accordion with the same tiles. */
@@ -41,7 +81,9 @@ const desktop = () => screen.getByRole('heading', { name: 'Select a subject' }).
 
 describe('DiagnosticSetupScreen', () => {
   it('asks for a class without an active plan', async () => {
-    server.use(http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans: [] } })));
+    server.use(
+      http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans: [] } })),
+    );
     renderWithProviders(<DiagnosticSetupScreen />, { exam: cbse });
     expect(await screen.findByText('No active class')).toBeInTheDocument();
   });
@@ -101,7 +143,12 @@ describe('DiagnosticSetupScreen', () => {
   });
 
   it('goes back from the blueprint, and back to chapters when everything is removed', async () => {
-    server.use(activePlan, status({ state: 'available' }), chapters(syllabus, { min_chapters_total: 1, max_chapters_per_subject: 1 }), blueprint);
+    server.use(
+      activePlan,
+      status({ state: 'available' }),
+      chapters(syllabus, { min_chapters_total: 1, max_chapters_per_subject: 1 }),
+      blueprint,
+    );
     renderWithProviders(<DiagnosticSetupScreen />, { exam: cbse });
     await screen.findByRole('heading', { name: 'Select a subject' });
     await userEvent.click(within(desktop()).getByRole('button', { name: /Charges/ }));
@@ -138,13 +185,25 @@ describe('DiagnosticSetupScreen', () => {
       status({ state: 'available' }),
       chapters(syllabus, { min_chapters_total: 1, max_chapters_per_subject: 2 }),
       http.post(`${DIAGNOSTIC}/classes/12/blueprint`, () =>
-        HttpResponse.json({ success: true, data: { is_valid: true, subject_count: 1, chapter_count: 1, total_questions: 5, duration_seconds: 300 } }),
+        HttpResponse.json({
+          success: true,
+          data: { is_valid: true, subject_count: 1, chapter_count: 1, total_questions: 5, duration_seconds: 300 },
+        }),
       ),
       http.post(`${DIAGNOSTIC}/classes/12/attempts`, () => {
         calls += 1;
         return calls === 1
           ? HttpResponse.json({ success: true, data: {} })
-          : HttpResponse.json({ success: false, message: 'You can take the diagnostic again in 3 day(s).', code: 'DIAGNOSTIC_COOLDOWN', data: null, details: { days_until_next: 3 } }, { status: 429 });
+          : HttpResponse.json(
+              {
+                success: false,
+                message: 'You can take the diagnostic again in 3 day(s).',
+                code: 'DIAGNOSTIC_COOLDOWN',
+                data: null,
+                details: { days_until_next: 3 },
+              },
+              { status: 429 },
+            );
       }),
     );
     renderWithProviders(<DiagnosticSetupScreen />, { exam: cbse });

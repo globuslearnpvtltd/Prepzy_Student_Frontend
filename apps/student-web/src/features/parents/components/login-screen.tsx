@@ -3,13 +3,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { cx } from '@prepzy/design-system';
 import { PORTALS } from '@/shared/config/portals';
+import { MarketingLogoLink } from '@/shared/ui/marketing-logo-link';
 import { userMessage } from '@/shared/lib/errors';
 import { parentsApi, type OtpChannel } from '../api';
 import { emailFormSchema, otpFormSchema, whatsappFormSchema } from '../schemas';
@@ -98,9 +98,9 @@ const fieldLabel = 'text-neutral-400 mb-[10px] block text-[11px]/[16px] font-bol
 function Divider() {
   return (
     <div className="my-2 flex items-center gap-3">
-      <div className="bg-neutral-100 h-px flex-1" />
+      <div className="h-px flex-1 bg-neutral-100" />
       <span className="text-neutral-350 text-xs">or</span>
-      <div className="bg-neutral-100 h-px flex-1" />
+      <div className="h-px flex-1 bg-neutral-100" />
     </div>
   );
 }
@@ -115,7 +115,14 @@ function WhatsAppIcon() {
 
 function MailIcon() {
   return (
-    <svg aria-hidden className="text-brand-700 size-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+    <svg
+      aria-hidden
+      className="text-brand-700 size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      viewBox="0 0 24 24"
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -128,10 +135,10 @@ function MailIcon() {
 function BrandPanel() {
   return (
     <div className="hidden h-full w-1/2 flex-col p-10 md:flex">
-      <Link href={PORTALS.parents.basePath} className="flex w-fit flex-col gap-[2px]">
+      <MarketingLogoLink fallback={PORTALS.parents.basePath} className="flex w-fit flex-col gap-[2px]">
         <Image src="/brand/logo-white.png" alt="Prepzy" width={108} height={36} priority className="h-9 w-auto" />
         <span className="text-neutral-0/70 text-[12px]/[16px] font-medium">For Parents</span>
-      </Link>
+      </MarketingLogoLink>
       <div className="my-auto flex flex-col gap-8">
         <div>
           <h2 className="text-neutral-0 mb-2 text-[30px]/[36px] font-medium">
@@ -228,7 +235,8 @@ export function ParentLoginScreen() {
     (errors) => formError(errors.phone?.message),
   );
   const verify = otpForm.handleSubmit(
-    ({ otp }) => channel && verifyOtp.mutate({ contact: channel.method === 'email' ? channel.email : channel.phone, otp }),
+    ({ otp }) =>
+      channel && verifyOtp.mutate({ contact: channel.method === 'email' ? channel.email : channel.phone, otp }),
     (errors) => formError(errors.otp?.message),
   );
 
@@ -281,7 +289,7 @@ export function ParentLoginScreen() {
               {step === 'email' && (
                 <form noValidate onSubmit={sendEmail}>
                   <h1 className={heading}>Welcome back</h1>
-                  <p className="text-neutral-700 mb-6 text-[16px]/[24px]">
+                  <p className="mb-6 text-[16px]/[24px] text-neutral-700">
                     Enter the email linked to your child&apos;s Prepzy account.
                   </p>
                   <label htmlFor="parent-email" className={fieldLabel}>
@@ -338,7 +346,7 @@ export function ParentLoginScreen() {
                   <button
                     type="button"
                     onClick={() => goTo(channel.method)}
-                    className="text-neutral-350 hover:text-neutral-600 mb-6 flex items-center gap-1 text-xs transition-colors"
+                    className="text-neutral-350 mb-6 flex items-center gap-1 text-xs transition-colors hover:text-neutral-600"
                   >
                     ← Back
                   </button>

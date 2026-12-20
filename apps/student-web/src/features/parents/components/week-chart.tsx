@@ -22,12 +22,20 @@ export function WeekChart({ graph, now }: { graph: Record<string, number>; now?:
         </div>
         <div className="border-neutral-550 relative flex-1 border-b border-l">
           {ticks.slice(1).map((t) => (
-            <span key={t} className="border-neutral-300 absolute inset-x-0 border-t border-dashed" style={{ bottom: pct(t) }} />
+            <span
+              key={t}
+              className="absolute inset-x-0 border-t border-dashed border-neutral-300"
+              style={{ bottom: pct(t) }}
+            />
           ))}
           <div className="absolute inset-0 flex">
             {bars.map((bar) => (
-              <div key={bar.name} className="relative flex h-full flex-1 justify-center" title={`${bar.name}: ${bar.minutes} min`}>
-                <span className="border-neutral-300 absolute inset-y-0 left-1/2 border-l border-dashed" />
+              <div
+                key={bar.name}
+                className="relative flex h-full flex-1 justify-center"
+                title={`${bar.name}: ${bar.minutes} min`}
+              >
+                <span className="absolute inset-y-0 left-1/2 border-l border-dashed border-neutral-300" />
                 <div className="relative flex h-full w-[80%] items-end">
                   <div
                     data-testid="week-bar"

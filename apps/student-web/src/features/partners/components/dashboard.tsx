@@ -5,8 +5,25 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { partnerRoutes, type Payout, type PartnerCommission, type PartnerProfile, type PartnerSummary } from '../api';
-import { commissionBaseText, copyText, displayLink, firstName, inr, longDate, money, percent, shareMessage, shortDate } from '../format';
-import { usePartnerFriends, usePartnerProfile, usePartnerSummary, usePayouts, useUnfinishedSignupRedirect } from '../hooks';
+import {
+  commissionBaseText,
+  copyText,
+  displayLink,
+  firstName,
+  inr,
+  longDate,
+  money,
+  percent,
+  shareMessage,
+  shortDate,
+} from '../format';
+import {
+  usePartnerFriends,
+  usePartnerProfile,
+  usePartnerSummary,
+  usePayouts,
+  useUnfinishedSignupRedirect,
+} from '../hooks';
 import { academicStartYear, TermsPanel } from './partnership-terms';
 import { ReferralList } from './referral-list';
 import { PartnerLoadError, PartnerLoading, PartnerShell } from './shell';
@@ -50,7 +67,8 @@ function risingRates(commission: PartnerCommission | null): string {
 const holdText = (days: number) => (days > 0 ? `${days} days after each purchase` : 'straight after each purchase');
 
 const lastPaid = (payouts: Payout[]) => payouts.find((payout) => payout.status === 'settled') ?? null;
-const openPayout = (payouts: Payout[]) => payouts.find((payout) => payout.status === 'requested' || payout.status === 'approved') ?? null;
+const openPayout = (payouts: Payout[]) =>
+  payouts.find((payout) => payout.status === 'requested' || payout.status === 'approved') ?? null;
 
 /** Balance, pending commission, paid out, and the payout card. */
 function MoneyCards({ summary, payouts }: { summary: PartnerSummary; payouts: Payout[] }) {
@@ -66,16 +84,24 @@ function MoneyCards({ summary, payouts }: { summary: PartnerSummary; payouts: Pa
       </div>
       <div className={`${card} bg-partner-canvas border border-dashed border-neutral-400`}>
         <div className={`${eyebrow} text-partner-grey`}>Pending</div>
-        <div className="text-partner-grey mt-1.5 text-[26px] leading-tight font-bold">{money(summary.pendingCommission)}</div>
+        <div className="text-partner-grey mt-1.5 text-[26px] leading-tight font-bold">
+          {money(summary.pendingCommission)}
+        </div>
         <div className="text-partner-grey mt-1 text-[12px]">
-          {summary.payoutHoldDays > 0 ? `Credited after the ${summary.payoutHoldDays}-day refund window` : 'Credited after the refund window'}
+          {summary.payoutHoldDays > 0
+            ? `Credited after the ${summary.payoutHoldDays}-day refund window`
+            : 'Credited after the refund window'}
         </div>
       </div>
       <div className={`${card} border-partner-border bg-neutral-0 border`}>
         <div className={`${eyebrow} text-brand-700`}>Paid out to date</div>
-        <div className="text-brand-950 mt-1.5 text-[26px] leading-tight font-bold">{money(summary.lifetimePaidOut)}</div>
+        <div className="text-brand-950 mt-1.5 text-[26px] leading-tight font-bold">
+          {money(summary.lifetimePaidOut)}
+        </div>
         <div className="text-partner-grey mt-1 text-[12px]">
-          {last ? `Last payout ${money(last.amount)}${last.reviewedAt ? ` on ${shortDate(last.reviewedAt)}` : ''}` : 'No payouts yet'}
+          {last
+            ? `Last payout ${money(last.amount)}${last.reviewedAt ? ` on ${shortDate(last.reviewedAt)}` : ''}`
+            : 'No payouts yet'}
         </div>
       </div>
       <div className={`${card} bg-brand-700 text-neutral-0 flex flex-col gap-2.5`}>
@@ -100,7 +126,10 @@ function MoneyCards({ summary, payouts }: { summary: PartnerSummary; payouts: Pa
 function LinkCard({ summary }: { summary: PartnerSummary }) {
   const { copied, copy } = useCopied();
   return (
-    <section aria-label="Your partner link" className="border-partner-border bg-neutral-0 flex-[1_1_300px] self-start rounded-[20px] border p-6">
+    <section
+      aria-label="Your partner link"
+      className="border-partner-border bg-neutral-0 flex-[1_1_300px] self-start rounded-[20px] border p-6"
+    >
       <div className="text-brand-700 mb-3 text-[12px] font-semibold tracking-[1.5px] uppercase">Your partner link</div>
       <div className="border-partner-border flex items-center gap-2 rounded-[12px] border py-1.5 pr-1.5 pl-3.5">
         <span className="text-brand-950 min-w-0 flex-1 truncate text-[14px] font-semibold" title={summary.shareLink}>
@@ -115,7 +144,13 @@ function LinkCard({ summary }: { summary: PartnerSummary }) {
         </button>
       </div>
       <a href={whatsappHref(summary)} target="_blank" rel="noopener noreferrer" className={`${whatsappButton} mt-3`}>
-        <Image src="/illustrations/referral/whatsapp.svg" alt="" width={18} height={18} className="brightness-0 invert" />
+        <Image
+          src="/illustrations/referral/whatsapp.svg"
+          alt=""
+          width={18}
+          height={18}
+          className="brightness-0 invert"
+        />
         Share on WhatsApp
       </a>
       <p className="text-partner-grey mt-3 mb-0 text-[12px]">Works for every exam.</p>
@@ -147,12 +182,16 @@ function NewPartner({ profile, summary }: { profile: PartnerProfile; summary: Pa
   return (
     <>
       <section className="border-partner-border bg-neutral-0 rounded-[20px] border p-6 text-center">
-        <span className="bg-brand-50 text-brand-700 mx-auto grid h-16 w-16 place-items-center rounded-[20px]" aria-hidden>
+        <span
+          className="bg-brand-50 text-brand-700 mx-auto grid h-16 w-16 place-items-center rounded-[20px]"
+          aria-hidden
+        >
           <Rocket size={28} />
         </span>
         <h2 className="text-brand-950 mt-5 mb-2 text-[20px] font-bold">No referrals yet</h2>
         <p className="text-partner-grey mx-auto mt-0 mb-5 max-w-[520px] text-[14px] leading-[21px]">
-          Share your link with students and parents. You earn commission when they buy their first plan{risingRates(profile.commission)}.
+          Share your link with students and parents. You earn commission when they buy their first plan
+          {risingRates(profile.commission)}.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <a href={whatsappHref(summary)} target="_blank" rel="noopener noreferrer" className={whatsappButton}>
@@ -166,7 +205,9 @@ function NewPartner({ profile, summary }: { profile: PartnerProfile; summary: Pa
             <Link2 size={16} aria-hidden />
             {copied ? 'Link copied!' : 'Copy link'}
           </button>
-          <span className="bg-brand-50 text-brand-700 rounded-full px-4 py-2 text-[13px] font-semibold">Balance {inr(summary.balance)}</span>
+          <span className="bg-brand-50 text-brand-700 rounded-full px-4 py-2 text-[13px] font-semibold">
+            Balance {inr(summary.balance)}
+          </span>
         </div>
       </section>
 
@@ -189,7 +230,10 @@ function NewPartner({ profile, summary }: { profile: PartnerProfile; summary: Pa
       )}
 
       <div className="flex flex-wrap gap-6">
-        <section aria-label="How it works" className="border-partner-border bg-neutral-0 min-w-0 flex-[1_1_300px] rounded-[20px] border p-6">
+        <section
+          aria-label="How it works"
+          className="border-partner-border bg-neutral-0 min-w-0 flex-[1_1_300px] rounded-[20px] border p-6"
+        >
           <div className="text-brand-700 mb-4 text-[12px] font-semibold tracking-[1.5px] uppercase">How it works</div>
           <ol className="m-0 flex list-none flex-col gap-4 p-0">
             {steps.map((step, index) => (
@@ -261,7 +305,9 @@ export function PartnerDashboard() {
         ) : (
           <>
             <div>
-              <h1 className="text-brand-950 m-0 text-[24px] leading-tight font-bold sm:text-[28px]">Welcome, {profile.data.name}</h1>
+              <h1 className="text-brand-950 m-0 text-[24px] leading-tight font-bold sm:text-[28px]">
+                Welcome, {profile.data.name}
+              </h1>
               <p className="text-partner-grey mt-1.5 mb-0 text-[14px]">Share your link and start earning.</p>
             </div>
             <NewPartner profile={profile.data} summary={data} />

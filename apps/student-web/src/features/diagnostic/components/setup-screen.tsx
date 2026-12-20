@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useScrollToTopOn } from '@/shared/hooks/use-scroll-to-top';
 import {
   modulesOf,
   toSentenceCase,
@@ -586,6 +587,7 @@ export function DiagnosticSetupScreen() {
   });
   const syllabus = useSyllabus(classId, exam?.examId ?? 0);
   const [step, setStep] = useState<1 | 2>(1);
+  useScrollToTopOn(step);
   const [selected, setSelected] = useState<number[]>([]);
   const [focusId, setFocusId] = useState<number | null>(null);
   const competitive = exam?.category === 'competitive';

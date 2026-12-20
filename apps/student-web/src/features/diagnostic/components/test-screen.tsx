@@ -13,7 +13,16 @@ import { routes } from '@/shared/config/routes';
 import { subjectLabel } from '@/shared/layout/shell-api';
 import { isApiError, userMessage } from '@/shared/lib/errors';
 import { CompetitiveEvaluating } from './competitive-evaluating';
-import { attemptReducer, diagnosticApi, formatClock, isCase, statusCounts, type AttemptAction, type DiagnosticQuestion, type QuestionStatus } from '../api';
+import {
+  attemptReducer,
+  diagnosticApi,
+  formatClock,
+  isCase,
+  statusCounts,
+  type AttemptAction,
+  type DiagnosticQuestion,
+  type QuestionStatus,
+} from '../api';
 
 const SAVE_DELAY = 2000;
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -63,7 +72,19 @@ function Timer({ seconds, onExpire }: { seconds: number; onExpire: () => void })
   );
 }
 
-function Option({ index, html, image, selected, onSelect }: { index: number; html: string; image: string | null; selected: boolean; onSelect: () => void }) {
+function Option({
+  index,
+  html,
+  image,
+  selected,
+  onSelect,
+}: {
+  index: number;
+  html: string;
+  image: string | null;
+  selected: boolean;
+  onSelect: () => void;
+}) {
   return (
     <button
       type="button"
@@ -72,10 +93,17 @@ function Option({ index, html, image, selected, onSelect }: { index: number; htm
       onClick={onSelect}
       className={cx(
         'bg-surface flex w-full items-center gap-4 rounded-lg border-2 p-4 text-left',
-        selected ? 'border-brand shadow-[0px_4px_12px_rgba(61,52,139,0.25)]' : 'border-neutral-150 hover:border-brand-300',
+        selected
+          ? 'border-brand shadow-[0px_4px_12px_rgba(61,52,139,0.25)]'
+          : 'border-neutral-150 hover:border-brand-300',
       )}
     >
-      <span className={cx('flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold', selected ? 'bg-brand text-on-brand' : 'bg-brand-50 text-neutral-500')}>
+      <span
+        className={cx(
+          'flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold',
+          selected ? 'bg-brand text-on-brand' : 'bg-brand-50 text-neutral-500',
+        )}
+      >
         {LETTERS[index] ?? index + 1}
       </span>
       <span className="min-w-0 flex-1 text-[15px] text-neutral-900">
@@ -107,13 +135,15 @@ function QuestionFooter({
 }) {
   const review = cx(
     'flex items-center justify-center gap-2 rounded-[16px] border px-6 py-3 font-semibold transition-colors',
-    marked ? 'bg-brand-50 border-brand text-brand' : 'bg-surface border-neutral-150 text-neutral-700 hover:bg-neutral-50',
+    marked
+      ? 'bg-brand-50 border-brand text-brand'
+      : 'bg-surface border-neutral-150 text-neutral-700 hover:bg-neutral-50',
   );
   const reviewLabel = marked ? 'Unmark review' : 'Mark for review';
   return (
     <>
       {/* Phones: full width at the bottom of the screen (the negative margins cancel the page padding). */}
-      <div className="bg-neutral-50 border-neutral-150 sticky bottom-0 z-10 -mx-6 -mb-6 mt-auto flex flex-col gap-3 border-t px-5 py-4 md:hidden">
+      <div className="border-neutral-150 sticky bottom-0 z-10 -mx-6 mt-auto -mb-6 flex flex-col gap-3 border-t bg-neutral-50 px-5 py-4 md:hidden">
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={onMark} aria-pressed={marked} className={cx(review, 'text-[14px]')}>
             {reviewLabel}
@@ -148,8 +178,12 @@ function QuestionFooter({
       </div>
 
       {/* Tablet and desktop: inside the card's bottom edge. */}
-      <div className="bg-neutral-50 border-neutral-150 sticky bottom-0 z-10 mt-auto hidden items-center justify-between gap-4 rounded-b-[20px] border-t px-8 py-[18px] md:flex">
-        <button type="button" onClick={onSkip} className="text-brand text-[13px] font-semibold transition-opacity hover:opacity-70">
+      <div className="border-neutral-150 sticky bottom-0 z-10 mt-auto hidden items-center justify-between gap-4 rounded-b-[20px] border-t bg-neutral-50 px-8 py-[18px] md:flex">
+        <button
+          type="button"
+          onClick={onSkip}
+          className="text-brand text-[13px] font-semibold transition-opacity hover:opacity-70"
+        >
           Skip Question
         </button>
         <div className="flex items-center gap-3">
@@ -203,7 +237,10 @@ function QuestionView({
   const [part, setPart] = useState(0);
   const caseBased = isCase(question);
   const marked = question.status === 'marked_for_review';
-  const picked = !caseBased && question.selected_answer && !Array.isArray(question.selected_answer) ? question.selected_answer.option_index : null;
+  const picked =
+    !caseBased && question.selected_answer && !Array.isArray(question.selected_answer)
+      ? question.selected_answer.option_index
+      : null;
   const subPicks = Array.isArray(question.selected_answer) ? question.selected_answer : [];
   const pickedFor = (subIndex: number) => subPicks.find((p) => p.sub_index === subIndex)?.option_index ?? null;
   const subs = caseBased ? question.sub_questions : [];
@@ -217,10 +254,22 @@ function QuestionView({
     <div className="bg-surface flex flex-col rounded-[20px] shadow-[0px_0px_25px_-5px_rgba(30,30,30,0.15)]">
       <div className="flex flex-col gap-3 px-5 pt-4 pb-4 md:gap-[18px] md:px-8 md:pt-8">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="bg-brand-50 text-brand rounded-sm px-2 py-1 text-[10px] font-semibold md:text-[12px]">Question {number}</span>
-          {caseBased && <span className="rounded-sm bg-neutral-50 px-3 py-1.5 text-[11px] font-semibold text-neutral-700">Case based</span>}
-          {marked && <span className="bg-brand text-on-brand rounded-sm px-3 py-1.5 text-[11px] font-semibold">Marked for review</span>}
-          <span className="bg-brand-50 text-brand ml-auto rounded-full px-3 py-1 text-[12px] font-semibold">{subjectName ?? question.subject_name}</span>
+          <span className="bg-brand-50 text-brand rounded-sm px-2 py-1 text-[10px] font-semibold md:text-[12px]">
+            Question {number}
+          </span>
+          {caseBased && (
+            <span className="rounded-sm bg-neutral-50 px-3 py-1.5 text-[11px] font-semibold text-neutral-700">
+              Case based
+            </span>
+          )}
+          {marked && (
+            <span className="bg-brand text-on-brand rounded-sm px-3 py-1.5 text-[11px] font-semibold">
+              Marked for review
+            </span>
+          )}
+          <span className="bg-brand-50 text-brand ml-auto rounded-full px-3 py-1 text-[12px] font-semibold">
+            {subjectName ?? question.subject_name}
+          </span>
         </div>
         {caseBased ? (
           <div className="border-neutral-150 flex max-h-[280px] flex-col gap-3 overflow-y-auto rounded-[16px] border bg-neutral-50 p-5">
@@ -233,7 +282,9 @@ function QuestionView({
           <div className="text-[16px] leading-[1.6] font-medium text-neutral-900">
             <RichText html={question.question_text} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {question.question_image && <img src={question.question_image} alt="" className="mt-3 max-h-64 rounded-md" />}
+            {question.question_image && (
+              <img src={question.question_image} alt="" className="mt-3 max-h-64 rounded-md" />
+            )}
           </div>
         )}
       </div>
@@ -250,12 +301,23 @@ function QuestionView({
                   aria-selected={i === part}
                   aria-label={`Part ${i + 1} of ${subs.length}${pickedFor(item.sub_index) !== null ? ', answered' : ''}`}
                   onClick={() => setPart(i)}
-                  className={cx('relative flex h-[46px] items-center gap-2 text-[15px] font-semibold', i === part ? 'text-brand' : 'text-neutral-500')}
+                  className={cx(
+                    'relative flex h-[46px] items-center gap-2 text-[15px] font-semibold',
+                    i === part ? 'text-brand' : 'text-neutral-500',
+                  )}
                 >
                   {number}
                   {String.fromCharCode(97 + i)}
-                  {pickedFor(item.sub_index) !== null && <Check aria-hidden strokeWidth={3} className="text-success-400 size-3.5" />}
-                  <span aria-hidden className={cx('absolute right-0 bottom-[-1px] left-0 h-0.5 rounded-full', i === part ? 'bg-brand' : 'bg-transparent')} />
+                  {pickedFor(item.sub_index) !== null && (
+                    <Check aria-hidden strokeWidth={3} className="text-success-400 size-3.5" />
+                  )}
+                  <span
+                    aria-hidden
+                    className={cx(
+                      'absolute right-0 bottom-[-1px] left-0 h-0.5 rounded-full',
+                      i === part ? 'bg-brand' : 'bg-transparent',
+                    )}
+                  />
                 </button>
               ))}
             </div>
@@ -274,13 +336,24 @@ function QuestionView({
                 html={option.option_text}
                 image={option.option_image}
                 selected={pickedFor(sub.sub_index) === option.option_index}
-                onSelect={() => dispatch({ type: 'select-sub', questionId: question.question_id, subIndex: sub.sub_index, optionIndex: option.option_index })}
+                onSelect={() =>
+                  dispatch({
+                    type: 'select-sub',
+                    questionId: question.question_id,
+                    subIndex: sub.sub_index,
+                    optionIndex: option.option_index,
+                  })
+                }
               />
             ))}
           </div>
         </div>
       ) : (
-        <div role="radiogroup" aria-label="Options" className="flex flex-col gap-3 px-5 pt-4 pb-6 md:gap-4 md:px-8 md:pb-8">
+        <div
+          role="radiogroup"
+          aria-label="Options"
+          className="flex flex-col gap-3 px-5 pt-4 pb-6 md:gap-4 md:px-8 md:pb-8"
+        >
           {question.options.map((option, i) => (
             <Option
               key={option.option_index}
@@ -288,7 +361,9 @@ function QuestionView({
               html={option.option_text}
               image={option.option_image}
               selected={picked === option.option_index}
-              onSelect={() => dispatch({ type: 'select', questionId: question.question_id, optionIndex: option.option_index })}
+              onSelect={() =>
+                dispatch({ type: 'select', questionId: question.question_id, optionIndex: option.option_index })
+              }
             />
           ))}
         </div>
@@ -307,7 +382,17 @@ function QuestionView({
   );
 }
 
-function Palette({ questions, index, onJump, scroll }: { questions: DiagnosticQuestion[]; index: number; onJump: (i: number) => void; scroll?: boolean }) {
+function Palette({
+  questions,
+  index,
+  onJump,
+  scroll,
+}: {
+  questions: DiagnosticQuestion[];
+  index: number;
+  onJump: (i: number) => void;
+  scroll?: boolean;
+}) {
   return (
     <div className={cx('border-neutral-150 bg-surface rounded-xl border p-5', scroll ? 'overflow-x-auto' : '')}>
       <p className="mb-3 text-[14px] font-bold text-neutral-950">Questions</p>
@@ -334,13 +419,21 @@ function Legend({ questions }: { questions: DiagnosticQuestion[] }) {
     { label: 'Answered', value: counts.answered, className: 'bg-success-400 text-on-brand' },
     { label: 'Not answered', value: counts.notAnswered, className: 'bg-accent-400 text-on-brand' },
     { label: 'Marked for review', value: counts.marked, className: 'bg-brand text-on-brand' },
-    { label: 'Not visited', value: counts.notVisited, className: 'bg-neutral-150 text-neutral-500 border border-neutral-300' },
+    {
+      label: 'Not visited',
+      value: counts.notVisited,
+      className: 'bg-neutral-150 text-neutral-500 border border-neutral-300',
+    },
   ];
   return (
     <div className="border-neutral-150 bg-surface grid grid-cols-2 gap-3 rounded-xl border p-5">
       {items.map((item) => (
         <span key={item.label} className="flex items-center gap-2 text-[13px] font-medium text-neutral-700">
-          <span className={cx('flex size-7 items-center justify-center rounded-sm text-[12px] font-bold', item.className)}>{item.value}</span>
+          <span
+            className={cx('flex size-7 items-center justify-center rounded-sm text-[12px] font-bold', item.className)}
+          >
+            {item.value}
+          </span>
           {item.label}
         </span>
       ))}
@@ -362,13 +455,25 @@ function Evaluating({ onDone }: { onDone: () => void }) {
     return () => clearTimeout(id);
   }, [done, onDone]);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Evaluating your test" className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/30 p-5 backdrop-blur-[6px]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Evaluating your test"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/30 p-5 backdrop-blur-[6px]"
+    >
       <div className="bg-surface border-neutral-150 flex w-full max-w-[420px] flex-col gap-5 rounded-2xl border p-6 shadow-lg">
         <h2 className="text-[20px] font-bold text-neutral-900">Evaluating your test</h2>
         <ul className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-4">
           {EVALUATING.map((label, i) => (
-            <li key={label} className="flex items-center gap-3 text-[14px] font-medium text-neutral-650">
-              {i < done ? <Check aria-hidden className="text-success-700 size-5" /> : <Loader2 aria-hidden className={cx('size-5', i === done ? 'text-brand animate-spin' : 'text-brand/30')} />}
+            <li key={label} className="text-neutral-650 flex items-center gap-3 text-[14px] font-medium">
+              {i < done ? (
+                <Check aria-hidden className="text-success-700 size-5" />
+              ) : (
+                <Loader2
+                  aria-hidden
+                  className={cx('size-5', i === done ? 'text-brand animate-spin' : 'text-brand/30')}
+                />
+              )}
               {label}
             </li>
           ))}
@@ -413,13 +518,15 @@ export function DiagnosticTestScreen({ assessmentId }: { assessmentId: string })
   const saveSoon = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      if (!submitted.current && latest.current.length) void diagnosticApi.save(examRef, assessmentId, latest.current).catch(() => undefined);
+      if (!submitted.current && latest.current.length)
+        void diagnosticApi.save(examRef, assessmentId, latest.current).catch(() => undefined);
     }, SAVE_DELAY);
   }, [examRef, assessmentId]);
 
   useEffect(() => {
     const flush = () => {
-      if (!submitted.current && latest.current.length) void diagnosticApi.save(examRef, assessmentId, latest.current, true);
+      if (!submitted.current && latest.current.length)
+        void diagnosticApi.save(examRef, assessmentId, latest.current, true);
     };
     window.addEventListener('beforeunload', flush);
     return () => {
@@ -462,13 +569,36 @@ export function DiagnosticTestScreen({ assessmentId }: { assessmentId: string })
   }, [animationDone, submit.isSuccess, router, resultHref]);
 
   if (session.isError && !(isApiError(session.error) && session.error.status === 400))
-    return <Notice tone="danger" title="Couldn't load this test" body={userMessage(session.error, 'Something went wrong while loading the test.')} action={{ label: 'Go back', href: routes.dashboard(exam.slug) }} />;
+    return (
+      <Notice
+        tone="danger"
+        title="Couldn't load this test"
+        body={userMessage(session.error, 'Something went wrong while loading the test.')}
+        action={{ label: 'Go back', href: routes.dashboard(exam.slug) }}
+      />
+    );
   if (submit.isError)
-    return <Notice tone="danger" title="Couldn't load this test" body="We couldn't submit your test. Please try again." action={{ label: 'Try again', onClick: () => submit.reset() }} />;
+    return (
+      <Notice
+        tone="danger"
+        title="Couldn't load this test"
+        body="We couldn't submit your test. Please try again."
+        action={{ label: 'Try again', onClick: () => submit.reset() }}
+      />
+    );
   if (session.isPending || (session.data && !state.questions.length && session.data.questions.length))
-    return <ScreenLoader message="Preparing Your Diagnostic" sub="Picking questions from the chapters you selected..." />;
+    return (
+      <ScreenLoader message="Preparing Your Diagnostic" sub="Picking questions from the chapters you selected..." />
+    );
   const current = state.questions[state.index];
-  if (!current) return <Notice title="Couldn't load this test" body="No questions found for this diagnostic." action={{ label: 'Go back', href: routes.dashboard(exam.slug) }} />;
+  if (!current)
+    return (
+      <Notice
+        title="Couldn't load this test"
+        body="No questions found for this diagnostic."
+        action={{ label: 'Go back', href: routes.dashboard(exam.slug) }}
+      />
+    );
   const isLast = state.index === state.questions.length - 1;
   const jump = (i: number) => act({ type: 'go', index: i }, true);
 
@@ -480,7 +610,7 @@ export function DiagnosticTestScreen({ assessmentId }: { assessmentId: string })
   return (
     // Previous app's diagnostic layout: max 1440px, 24px padding on phones and 32px from tablets up.
     <div className="mx-auto flex min-h-[calc(100dvh-76px)] w-full max-w-[1440px] flex-col p-6 md:p-8">
-      <div className="border-neutral-150 flex items-center justify-between gap-4 md:mb-6 md:h-20 md:rounded-2xl md:border md:bg-surface md:px-5 md:shadow-[0px_16px_40px_rgba(61,52,139,0.08)]">
+      <div className="border-neutral-150 md:bg-surface flex items-center justify-between gap-4 md:mb-6 md:h-20 md:rounded-2xl md:border md:px-5 md:shadow-[0px_16px_40px_rgba(61,52,139,0.08)]">
         <div className="flex min-w-0 items-center gap-3">
           <BackButton href={routes.dashboard(exam.slug)} label="Back to dashboard" />
           <div className="hidden min-w-0 items-center gap-3 md:flex">
@@ -492,7 +622,9 @@ export function DiagnosticTestScreen({ assessmentId }: { assessmentId: string })
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-5">
-          {session.data?.timeLeft !== null && session.data?.timeLeft !== undefined && <Timer seconds={session.data.timeLeft} onExpire={handleSubmit} />}
+          {session.data?.timeLeft !== null && session.data?.timeLeft !== undefined && (
+            <Timer seconds={session.data.timeLeft} onExpire={handleSubmit} />
+          )}
           <button
             type="button"
             onClick={submitNow}
@@ -503,7 +635,11 @@ export function DiagnosticTestScreen({ assessmentId }: { assessmentId: string })
           </button>
         </div>
       </div>
-      <Breadcrumb dashboardHref={routes.dashboard(exam.slug)} current="Diagnostic test" className="mt-4 mb-5 md:hidden" />
+      <Breadcrumb
+        dashboardHref={routes.dashboard(exam.slug)}
+        current="Diagnostic test"
+        className="mt-4 mb-5 md:hidden"
+      />
       <div className="mb-5 min-w-0 lg:hidden">
         <Palette questions={state.questions} index={state.index} onJump={jump} scroll />
       </div>
@@ -517,7 +653,11 @@ export function DiagnosticTestScreen({ assessmentId }: { assessmentId: string })
             hasPrevious={state.index > 0}
             dispatch={(action) => act(action)}
             // Skip and Save & Next both leave the question (an unanswered one turns "skipped") and move on.
-            onSkip={() => (isLast ? dispatch({ type: 'leave', questionId: current.question_id }) : act({ type: 'go', index: state.index + 1 }, true))}
+            onSkip={() =>
+              isLast
+                ? dispatch({ type: 'leave', questionId: current.question_id })
+                : act({ type: 'go', index: state.index + 1 }, true)
+            }
             onNext={() => act({ type: 'go', index: state.index + 1 }, true)}
             onPrevious={() => act({ type: 'go', index: state.index - 1 }, true)}
             onMark={() => act({ type: 'toggle-review', questionId: current.question_id })}
@@ -530,7 +670,8 @@ export function DiagnosticTestScreen({ assessmentId }: { assessmentId: string })
           <Palette questions={state.questions} index={state.index} onJump={jump} />
         </div>
       </div>
-      {evaluating && (competitive ? <CompetitiveEvaluating onDone={finishAnimation} /> : <Evaluating onDone={finishAnimation} />)}
+      {evaluating &&
+        (competitive ? <CompetitiveEvaluating onDone={finishAnimation} /> : <Evaluating onDone={finishAnimation} />)}
     </div>
   );
 }

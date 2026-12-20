@@ -2,10 +2,10 @@
 
 import { cx } from '@prepzy/design-system';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { notify } from '@/shared/ui/toast';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 /** My Account icons (the previous app's /assets/profile, /assets/help and /assets/delete). */
 export const icon = (name: string) => `/illustrations/profile/${name}`;
@@ -151,9 +151,9 @@ export function PageHeading({
       <Icon name="back-mobile.svg" size={22} />
     </button>
   ) : (
-    <Link href={backHref} aria-label="Back" className="flex shrink-0">
+    <HistoryBackLink href={backHref} aria-label="Back" className="flex shrink-0">
       <Icon name="back-mobile.svg" size={22} />
-    </Link>
+    </HistoryBackLink>
   );
   return (
     <>
@@ -165,10 +165,10 @@ export function PageHeading({
         {mobileIntro && <p className="text-neutral-550 text-[12px] leading-normal">{mobileIntro}</p>}
       </div>
       <div className="hidden flex-col gap-[4px] lg:flex">
-        <Link href={backHref} className="flex w-fit items-center gap-[6px] no-underline">
+        <HistoryBackLink href={backHref} className="flex w-fit items-center gap-[6px] no-underline">
           <Icon name="back.svg" size={16} />
           <span className="text-brand text-[13px] font-semibold">{backLabel}</span>
-        </Link>
+        </HistoryBackLink>
         <h1 className="text-brand mt-[8px] text-[24px] leading-normal font-bold">{title}</h1>
         <p className="text-neutral-550 text-[13px] leading-normal">{intro}</p>
       </div>

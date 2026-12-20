@@ -7,7 +7,12 @@ import { useEffect, useState } from 'react';
 // Figma: "Evaluating Your Test" (competitive / NEET diagnostic, shown after Submit Test).
 const ART = '/illustrations/diagnostic/evaluating';
 
-const STEPS = ['Verifying Submitted Answers', 'Calculating Total Score', 'Preparing Performance Summary', 'Almost Ready...'];
+const STEPS = [
+  'Verifying Submitted Answers',
+  'Calculating Total Score',
+  'Preparing Performance Summary',
+  'Almost Ready...',
+];
 /** Seconds per step. The design shows "09" with step 1 done and a quarter of the ring filled: 4 × 3s. */
 const STEP_SECONDS = 3;
 const TOTAL_SECONDS = STEPS.length * STEP_SECONDS;
@@ -41,7 +46,10 @@ function StepIcon({ state }: { state: StepState }) {
       alt=""
       width={16}
       height={16}
-      className={cx('shrink-0', state === 'active' && 'animate-spin [animation-duration:3s] motion-reduce:animate-none')}
+      className={cx(
+        'shrink-0',
+        state === 'active' && 'animate-spin [animation-duration:3s] motion-reduce:animate-none',
+      )}
     />
   );
 }
@@ -72,14 +80,38 @@ export function CompetitiveEvaluating({ onDone }: { onDone: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="Evaluating your test"
-      className="bg-neutral-50 fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 md:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-neutral-50 p-4 md:p-5"
     >
       {/* Background sparkles (decorative, top right) */}
       <div aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
-        <Image src={`${ART}/sparkle-1.svg`} alt="" width={10} height={10} className="absolute top-[calc(22.22%-2.33px)] left-[calc(83.33%+22px)]" />
-        <Image src={`${ART}/sparkle-2.svg`} alt="" width={12} height={12} className="absolute top-[calc(22.22%+7.67px)] left-[calc(91.67%-15px)]" />
-        <Image src={`${ART}/sparkle-3.svg`} alt="" width={10} height={10} className="absolute top-[calc(11.11%+24.33px)] left-[calc(83.33%+64px)]" />
-        <Image src={`${ART}/sparkle-4.svg`} alt="" width={12} height={12} className="absolute top-[calc(22.22%+45.67px)] left-[calc(91.67%+62px)]" />
+        <Image
+          src={`${ART}/sparkle-1.svg`}
+          alt=""
+          width={10}
+          height={10}
+          className="absolute top-[calc(22.22%-2.33px)] left-[calc(83.33%+22px)]"
+        />
+        <Image
+          src={`${ART}/sparkle-2.svg`}
+          alt=""
+          width={12}
+          height={12}
+          className="absolute top-[calc(22.22%+7.67px)] left-[calc(91.67%-15px)]"
+        />
+        <Image
+          src={`${ART}/sparkle-3.svg`}
+          alt=""
+          width={10}
+          height={10}
+          className="absolute top-[calc(11.11%+24.33px)] left-[calc(83.33%+64px)]"
+        />
+        <Image
+          src={`${ART}/sparkle-4.svg`}
+          alt=""
+          width={12}
+          height={12}
+          className="absolute top-[calc(22.22%+45.67px)] left-[calc(91.67%+62px)]"
+        />
       </div>
 
       <div className="relative flex w-full max-w-[512px] flex-col gap-4">
@@ -88,7 +120,14 @@ export function CompetitiveEvaluating({ onDone }: { onDone: () => void }) {
           <div className="relative size-[125px] shrink-0">
             <div className="absolute top-[-0.5px] left-[0.5px] size-[132px]">
               <Image src={`${ART}/ring-track.svg`} alt="" width={132} height={132} className="absolute inset-0" />
-              <svg aria-hidden width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} className="absolute inset-0 rotate-90" fill="none">
+              <svg
+                aria-hidden
+                width={RING}
+                height={RING}
+                viewBox={`0 0 ${RING} ${RING}`}
+                className="absolute inset-0 rotate-90"
+                fill="none"
+              >
                 <circle
                   cx={RING / 2}
                   cy={RING / 2}
@@ -111,17 +150,26 @@ export function CompetitiveEvaluating({ onDone }: { onDone: () => void }) {
           </div>
 
           <div className="flex flex-col items-center gap-3 text-center">
-            <h2 className="text-[24px] leading-8 font-bold tracking-[0.0703px] text-neutral-900">Evaluating Your Test</h2>
+            <h2 className="text-[24px] leading-8 font-bold tracking-[0.0703px] text-neutral-900">
+              Evaluating Your Test
+            </h2>
             <p className="max-w-[430px] text-[16px] leading-[26px] tracking-[-0.3125px] text-neutral-900/72">
               Checking your responses and preparing your detailed performance report.
             </p>
           </div>
 
-          <ol aria-label="Evaluation progress" className="border-journey-border flex w-full flex-col gap-1 rounded-[20px] border p-[17px]">
+          <ol
+            aria-label="Evaluation progress"
+            className="border-journey-border flex w-full flex-col gap-1 rounded-[20px] border p-[17px]"
+          >
             {STEPS.map((label, i) => {
               const state = stateOf(i);
               return (
-                <li key={label} aria-current={state === 'active' ? 'step' : undefined} className="flex items-start gap-3">
+                <li
+                  key={label}
+                  aria-current={state === 'active' ? 'step' : undefined}
+                  className="flex items-start gap-3"
+                >
                   <StepIcon state={state} />
                   <span
                     className={cx(
@@ -142,7 +190,7 @@ export function CompetitiveEvaluating({ onDone }: { onDone: () => void }) {
 
         {/* Did you know? */}
         <div className="bg-surface border-journey-border flex w-full items-start gap-3 rounded-[24px] border p-[25px]">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[14px] bg-neutral-130">
+          <span className="bg-neutral-130 flex size-9 shrink-0 items-center justify-center rounded-[14px]">
             <Image src={`${ART}/tip-bulb.svg`} alt="" width={18} height={18} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
@@ -152,7 +200,10 @@ export function CompetitiveEvaluating({ onDone }: { onDone: () => void }) {
                 {TIPS.map((t, i) => (
                   <span
                     key={t}
-                    className={cx('h-2 rounded-[12px] transition-all', i === tip ? 'bg-brand w-5' : 'bg-journey-border w-2')}
+                    className={cx(
+                      'h-2 rounded-[12px] transition-all',
+                      i === tip ? 'bg-brand w-5' : 'bg-journey-border w-2',
+                    )}
                   />
                 ))}
               </span>

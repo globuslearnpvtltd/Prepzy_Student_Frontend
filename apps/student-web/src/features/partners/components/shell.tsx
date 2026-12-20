@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { partnerRoutes, type PartnerProfile } from '../api';
 import { initials } from '../format';
 import { usePartnerLogout } from '../hooks';
+import { MarketingLogoLink } from '@/shared/ui/marketing-logo-link';
 import { ASSET } from './chrome';
 import { TermsSidebarCard } from './partnership-terms';
 
@@ -49,15 +50,33 @@ export function PartnerLoadError({ onRetry }: { onRetry: () => void }) {
 }
 
 /** Top bar (logo, partner, logout), sidebar navigation with the partnership terms card, and the page. */
-export function PartnerShell({ profile, active, children }: { profile: PartnerProfile; active: ShellPage; children: ReactNode }) {
+export function PartnerShell({
+  profile,
+  active,
+  children,
+}: {
+  profile: PartnerProfile;
+  active: ShellPage;
+  children: ReactNode;
+}) {
   const logout = usePartnerLogout();
   return (
     <div className="bg-partner-canvas flex h-screen w-full flex-col font-sans leading-[1.75]">
       <header className="border-partner-rule bg-neutral-0 flex h-[72px] shrink-0 items-center gap-6 border-b px-4 sm:px-6">
         <div className="flex items-center gap-4">
-          <Image src={`${ASSET}/logo-dark.png`} alt="Prepzy" width={100} height={32} className="h-auto w-[92px] object-contain" />
+          <MarketingLogoLink fallback={partnerRoutes.dashboard} className="shrink-0">
+            <Image
+              src={`${ASSET}/logo-dark.png`}
+              alt="Prepzy"
+              width={100}
+              height={32}
+              className="h-auto w-[92px] object-contain"
+            />
+          </MarketingLogoLink>
           <div className="bg-brand-950/15 mt-[4px] h-5 w-px" />
-          <span className="text-partner-label mt-[4px] text-[12px] font-semibold tracking-[2px] uppercase">Partners</span>
+          <span className="text-partner-label mt-[4px] text-[12px] font-semibold tracking-[2px] uppercase">
+            Partners
+          </span>
         </div>
         <div className="ml-auto flex items-center gap-4">
           <div className="hidden text-right sm:block">
@@ -111,7 +130,9 @@ export function PartnerShell({ profile, active, children }: { profile: PartnerPr
                 href={href}
                 aria-current={active === key ? 'page' : undefined}
                 className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap no-underline ${
-                  active === key ? 'bg-brand-700 text-neutral-0' : 'border-partner-border bg-neutral-0 text-partner-nav border'
+                  active === key
+                    ? 'bg-brand-700 text-neutral-0'
+                    : 'border-partner-border bg-neutral-0 text-partner-nav border'
                 }`}
               >
                 <Icon size={15} strokeWidth={2} aria-hidden />

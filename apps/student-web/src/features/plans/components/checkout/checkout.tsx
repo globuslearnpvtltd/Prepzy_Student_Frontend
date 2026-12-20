@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarDays, Check, GraduationCap, Library, Target } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useScrollToTopOn } from '@/shared/hooks/use-scroll-to-top';
 import { rememberedExam, rememberExam, useCurrentUser } from '@/features/auth';
 import { examSlugOf, type ExamCategory, type ExamRef } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
@@ -102,6 +103,7 @@ export function Checkout() {
   const [addBundle, setAddBundle] = useState(false);
   const [priceId, setPriceId] = useState<number | null>(null);
   const [step, setStep] = useState<'plan' | 'review'>('plan');
+  useScrollToTopOn(step);
   const [allLimits, setAllLimits] = useState(false);
   const [coupon, setCoupon] = useState<CouponState>(NO_COUPON);
 
@@ -125,10 +127,9 @@ export function Checkout() {
         : null,
     [activeExam],
   );
-  const limits = useFeatureLimits(billingExam);
   const coupons = useCoupons(billingExam);
 
-  // Preselect the class from ?CLASSID= (old links), else the student's own class, once the catalog lands. A link that
+  // Preselect the target year (?target_year=) or the class from ?CLASSID= / ?class_id=, else the student's own class, once the catalog lands. A link that
   // names its exam looks only there; otherwise a ?CLASSID= may pick another exam that has that class.
   const [preselected, setPreselected] = useState(false);
   useEffect(() => {
@@ -136,7 +137,19 @@ export function Checkout() {
     setPreselected(true);
     const home = selection.exam;
     if (!home) return;
-    const classParam = params.get('CLASSID') ?? params.get('class');
+    // A website link's target year (`target_year`) picks that year of a year-grouped exam.
+    const yearParam = Number(params.get('target_year') ?? params.get('target-year'));
+    const homeEntry = catalog.data.find((entry) => sameExam(entry, home));
+    if (
+      yearParam > 0 &&
+      homeEntry &&
+      groupKeyOf(homeEntry) === 'target_year' &&
+      homeEntry.variants.some((variant) => variant.target_year === yearParam)
+    ) {
+      setVariantId(`year-${yearParam}`);
+      return;
+    }
+    const classParam = params.get('CLASSID') ?? params.get('class_id') ?? params.get('class');
     const streamParam = Number(params.get('stream_id'));
     const targetClass = classParam ? Number(classParam) : user.data?.classId;
     if (!targetClass) return;
@@ -177,6 +190,8 @@ export function Checkout() {
   const variant: ApiVariant | null =
     options.find((option) => option.variant_id === variantId) ?? (byYear ? years[0] : classVariants[0]) ?? null;
   const bundleTitles = useMemo(() => (variant ? bundleOptionTitles(variant) : []), [variant]);
+  // The chosen class's features: a board class without PYQ papers / trends doesn't list them.
+  const limits = useFeatureLimits(billingExam, variant?.class_id ?? null);
   const label = variant ? variantLabel(variant, examTitle) : '';
 
   const plans = useMemo(() => {
@@ -198,10 +213,18 @@ export function Checkout() {
   // What the plan covers: the variant ("Class 11 PCB", "{exam} 2027") plus the bundled exams of a combo.
   const chosenBundles = chosen?.isCombo ? (chosen.bundled.length ? bundledTitles(chosen.bundled) : bundleTitles) : [];
   const addOnLabel = bundleTitles.join(' + ');
-  const contextLabel = variant
-    ? [label, ...(addBundle ? (chosenBundles.length ? chosenBundles : bundleTitles) : [])].join(' + ')
-    : '';
-  const scope = contextLabel || examTitle;
+  const bundleLabels = addBundle ? (chosenBundles.length ? chosenBundles : bundleTitles) : [];
+  const contextLabel = variant ? [label, ...bundleLabels].join(' + ') : '';
+  // "What's included" names the exam with the class ("Topper access for Prepzy Advantage CLASS 10"), unless the
+  // label already has it (target years: "NEET-UG 2027"). Crash courses say "your CLASS 10 board paper": class only.
+  const withExam =
+    label &&
+    examTitle &&
+    activeExam?.category !== 'crash-course' &&
+    !label.toLowerCase().includes(examTitle.toLowerCase())
+      ? `${examTitle} ${label}`
+      : label;
+  const scope = variant ? [withExam, ...bundleLabels].join(' + ') : examTitle;
   // Chips of a combo: the variant itself, then each course the combo unlocks.
   const comboPlan = plans.find((plan) => plan.isCombo && plan.bundled.length > 0) ?? null;
   const chips = comboPlan
@@ -340,6 +363,7 @@ export function Checkout() {
           chosen={chosen}
           plans={plans}
           scope={scope}
+          limits={limits.data ?? []}
           quote={quote.data ?? null}
           coupon={coupon}
           coupons={coupons.data ?? []}
@@ -351,6 +375,7 @@ export function Checkout() {
           onRemoveCoupon={() => setCoupon(NO_COUPON)}
           onPay={() => payment.pay(chosen)}
           nonRefundable={needsRefundConsent(activeExam?.category)}
+          category={activeExam?.category ?? null}
         />
         {overlays}
       </Shell>
@@ -545,8 +570,8 @@ export function Checkout() {
               MRP − price, nor a one-time crash course plan, whose 1 / 2 "months" are its 30- / 60-day plans). */}
           {!needsRefundConsent(activeExam?.category) && plans.some((plan) => plan.durationMonths === 1) && (
             <p className="text-plan-muted mt-1.5 text-[12px]">
-              * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration with the
-              cost of a one-time purchase.
+              * Savings are calculated by comparing the cost of purchasing monthly plans for the entire plan duration
+              with the cost of a one-time purchase.
             </p>
           )}
         </div>

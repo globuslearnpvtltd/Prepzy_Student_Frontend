@@ -114,7 +114,7 @@ export function SubjectProgressCards() {
               {/* Previous app's SubjectProgress card: white at rest; on hover (or keyboard focus) it fills with the
                   brand colour, the text turns white and the background artwork is outlined in orange. */}
               <Link
-                href={subject.courseId ? routes.learnCourse(exam.slug, subject.courseId) : routes.learn(exam.slug)}
+                href={subject.courseId ? routes.learnCourse(exam.slug, subject.courseId) : routes.dashboard(exam.slug)}
                 className="group bg-surface text-foreground hover:bg-brand hover:text-on-brand focus-visible:bg-brand focus-visible:text-on-brand relative flex h-full flex-col justify-between overflow-hidden rounded-lg border border-neutral-100 p-4 shadow-sm transition-all duration-300 outline-none sm:p-6"
               >
                 <span className="relative z-10 flex items-start justify-between">

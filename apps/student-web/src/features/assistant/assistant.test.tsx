@@ -19,14 +19,28 @@ const neet = testExam('neet');
 const plan = http.get(`${API}/api/v4/student/plans/active`, () =>
   HttpResponse.json({
     success: true,
-    data: { plans: [{ plan_id: 1, class_id: 12, class_name: 'CLASS 12', stream_name: 'PCB', duration_months: 12, expiry_date: '2099-01-01', status: 'active' }] },
+    data: {
+      plans: [
+        {
+          plan_id: 1,
+          class_id: 12,
+          class_name: 'CLASS 12',
+          stream_name: 'PCB',
+          duration_months: 12,
+          expiry_date: '2099-01-01',
+          status: 'active',
+        },
+      ],
+    },
   }),
 );
 /** v4 chat base of the exam a legacy base belonged to. */
 const v4Base = (base: string) => (base.includes('/neet/') ? '/api/v4/chat/competitive/2' : '/api/v4/chat/board/1');
 /** The dashboard tutor avatar (v4). */
 const avatar = (base: string) =>
-  http.get(`${API}${v4Base(base)}/dashboard/avatar`, () => HttpResponse.json({ success: true, data: { avatar: [{ id: 1, name: 'Atlas', image: null }] } }));
+  http.get(`${API}${v4Base(base)}/dashboard/avatar`, () =>
+    HttpResponse.json({ success: true, data: { avatar: [{ id: 1, name: 'Atlas', image: null }] } }),
+  );
 
 const conversation = {
   success: true,
@@ -47,8 +61,12 @@ beforeEach(() => {
 
 describe('assistant api', () => {
   it('picks the v4 chat routes of the exam, and the lecture endpoints per course', () => {
-    expect(atlasEndpoints({ category: 'board', examId: 1 }, { kind: 'dashboard' }).send).toBe('/api/v4/chat/board/1/dashboard/messages');
-    expect(atlasEndpoints({ category: 'competitive', examId: 2 }, { kind: 'dashboard' }).history).toBe('/api/v4/chat/competitive/2/dashboard/chats');
+    expect(atlasEndpoints({ category: 'board', examId: 1 }, { kind: 'dashboard' }).send).toBe(
+      '/api/v4/chat/board/1/dashboard/messages',
+    );
+    expect(atlasEndpoints({ category: 'competitive', examId: 2 }, { kind: 'dashboard' }).history).toBe(
+      '/api/v4/chat/competitive/2/dashboard/chats',
+    );
     const lecture = atlasEndpoints({ category: 'board', examId: 1 }, { kind: 'lecture', courseId: 5 });
     expect(lecture.conversations).toBe('/api/v4/chat/board/1/lectures/5/conversation');
     expect(lecture.messages(9)).toBe('/api/v4/chat/board/1/lectures/5/chats/9/messages');
@@ -57,7 +75,9 @@ describe('assistant api', () => {
   });
 
   it('normalises messages, conversations, history, answers and avatars', () => {
-    expect(toMessage({ message_id: 3, text: 'Hi', is_student: 1, image: 'abc', sources: { Book: 'Physics', Class: '' } })).toMatchObject({
+    expect(
+      toMessage({ message_id: 3, text: 'Hi', is_student: 1, image: 'abc', sources: { Book: 'Physics', Class: '' } }),
+    ).toMatchObject({
       id: '3',
       fromStudent: true,
       image: 'data:image/png;base64,abc',
@@ -66,17 +86,23 @@ describe('assistant api', () => {
     expect(toMessage({ text: 'x', is_student: false, sources: {} }).sources).toBeNull();
     expect(imageSrc('https://cdn/x.png')).toBe('https://cdn/x.png');
     expect(imageSrc('')).toBeNull();
-    expect(toConversation(conversation)).toMatchObject({ chatId: 7, messages: [{ fromStudent: true }, { fromStudent: false }] });
+    expect(toConversation(conversation)).toMatchObject({
+      chatId: 7,
+      messages: [{ fromStudent: true }, { fromStudent: false }],
+    });
     expect(toConversation(null)).toEqual({ chatId: null, messages: [] });
-    expect(toHistory({ data: { chats: [{ chat_id: 4, title: 'Gravity', last_message_at: '2026-01-01' }, { chat_id: 0 }] } })).toEqual([
-      { chatId: 4, title: 'Gravity', lastMessageAt: '2026-01-01' },
-    ]);
+    expect(
+      toHistory({ data: { chats: [{ chat_id: 4, title: 'Gravity', last_message_at: '2026-01-01' }, { chat_id: 0 }] } }),
+    ).toEqual([{ chatId: 4, title: 'Gravity', lastMessageAt: '2026-01-01' }]);
     expect(toAnswer({ success: true, data: { answer: { text: '<p>A</p>', followups: ['Why?', 2] } } })).toMatchObject({
       message: { text: '<p>A</p>', fromStudent: false },
       followups: ['Why?'],
     });
     expect(() => toAnswer({ success: true, data: { answer: { text: '' } } })).toThrow(/couldn't answer/);
-    expect(toAvatar({ data: { avatar: [{ name: 'Vedica, Biology tutor', image: 'x.png' }] } })).toEqual({ name: 'Vedica', image: 'x.png' });
+    expect(toAvatar({ data: { avatar: [{ name: 'Vedica, Biology tutor', image: 'x.png' }] } })).toEqual({
+      name: 'Vedica',
+      image: 'x.png',
+    });
     expect(toAvatar({})).toBeNull();
   });
 
@@ -100,7 +126,16 @@ describe('assistant api', () => {
     expect(showsAtlasLauncher('/neet/learn/3/4/video-lectures')).toBe(false);
     expect(showsAtlasLauncher('/neet/doubt-solver')).toBe(false);
     // No Atlas on the diagnostic, study plan and custom test pages (user decisions).
-    for (const path of ['/cbse/diagnostic', '/cbse/diagnostic-result', '/neet/diagnostic-test/7', '/cbse/study-plan', '/cbse/study-plan/chapters', '/neet/study-plan/create', '/cbse/custom-test', '/neet/custom-test/create']) {
+    for (const path of [
+      '/cbse/diagnostic',
+      '/cbse/diagnostic-result',
+      '/neet/diagnostic-test/7',
+      '/cbse/study-plan',
+      '/cbse/study-plan/chapters',
+      '/neet/study-plan/create',
+      '/cbse/custom-test',
+      '/neet/custom-test/create',
+    ]) {
       expect(showsAtlasLauncher(path)).toBe(false);
       expect(hidesAtlas(path)).toBe(true);
     }
@@ -116,10 +151,15 @@ describe('Atlas on the dashboard', () => {
       plan,
       avatar('/api/v1/chat'),
       http.get(`${API}/api/v4/chat/board/1/dashboard/conversation`, () => HttpResponse.json(conversation)),
-      http.get(`${API}/api/v4/chat/board/1/dashboard/chats`, () => HttpResponse.json({ success: true, data: { chats: [] } })),
+      http.get(`${API}/api/v4/chat/board/1/dashboard/chats`, () =>
+        HttpResponse.json({ success: true, data: { chats: [] } }),
+      ),
       http.post(`${API}/api/v4/chat/board/1/dashboard/messages`, async ({ request }) => {
         sent = await request.formData();
-        return HttpResponse.json({ success: true, data: { answer: { text: '<p>F equals ma.</p>', followups: ['Give an example'] } } });
+        return HttpResponse.json({
+          success: true,
+          data: { answer: { text: '<p>F equals ma.</p>', followups: ['Give an example'] } },
+        });
       }),
     );
     navigation.searchParams = new URLSearchParams('atlas=1&tab=x');
@@ -146,14 +186,24 @@ describe('Atlas on the dashboard', () => {
     server.use(
       avatar('/api/neet/chat'),
       http.get(`${API}/api/v4/student/plans/active`, () => HttpResponse.json({ success: true, data: { plans: [] } })),
-      http.get(`${API}/api/v4/chat/competitive/2/dashboard/conversation`, () => HttpResponse.json({ success: true, data: { latest_chat: 3, conversations: [] } })),
+      http.get(`${API}/api/v4/chat/competitive/2/dashboard/conversation`, () =>
+        HttpResponse.json({ success: true, data: { latest_chat: 3, conversations: [] } }),
+      ),
       http.get(`${API}/api/v4/chat/competitive/2/dashboard/chats`, () =>
-        HttpResponse.json({ success: true, data: { chats: [{ chat_id: 2, title: 'Cell division', last_message_at: null }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { chats: [{ chat_id: 2, title: 'Cell division', last_message_at: null }] },
+        }),
       ),
       http.get(`${API}/api/v4/chat/competitive/2/dashboard/chats/2/messages`, () =>
-        HttpResponse.json({ success: true, data: { conversations: [{ message_id: 9, text: 'Mitosis has four phases.', is_student: 0 }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { conversations: [{ message_id: 9, text: 'Mitosis has four phases.', is_student: 0 }] },
+        }),
       ),
-      http.post(`${API}/api/v4/chat/competitive/2/dashboard/chats`, () => HttpResponse.json({ success: true, data: { latest_chat: 11 } })),
+      http.post(`${API}/api/v4/chat/competitive/2/dashboard/chats`, () =>
+        HttpResponse.json({ success: true, data: { latest_chat: 11 } }),
+      ),
       http.post(`${API}/api/v4/chat/competitive/2/dashboard/messages`, () => {
         interactions += 1;
         return HttpResponse.json({ message: 'boom' }, { status: 500 });
@@ -180,7 +230,11 @@ describe('Atlas on the dashboard', () => {
   });
 
   it('opens from the mobile Ask sheet: Atlas opens the panel, Socrates opens the solver', async () => {
-    server.use(plan, avatar('/api/v1/chat'), http.get(`${API}/api/v4/chat/board/1/dashboard/conversation`, () => HttpResponse.json(conversation)));
+    server.use(
+      plan,
+      avatar('/api/v1/chat'),
+      http.get(`${API}/api/v4/chat/board/1/dashboard/conversation`, () => HttpResponse.json(conversation)),
+    );
     renderWithProviders(<AtlasHost />, { exam: cbse });
     act(() => useAtlas.getState().setAskSheet(true));
     const sheet = await screen.findByRole('dialog', { name: 'Have a Question/Problem?' });
@@ -188,12 +242,30 @@ describe('Atlas on the dashboard', () => {
     expect(navigation.push).toHaveBeenCalledWith('/cbse/doubt-solver');
 
     act(() => useAtlas.getState().setAskSheet(true));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Have a Question/Problem?' })).getByRole('button', { name: /Atlas/ }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Have a Question/Problem?' })).getByRole('button', {
+        name: /Atlas/,
+      }),
+    );
     expect(await screen.findByRole('dialog', { name: 'Atlas chat' })).toBeInTheDocument();
   });
 
+  it('plays the Atlas vs Socrates video from the mobile Ask sheet', async () => {
+    server.use(plan, avatar('/api/v1/chat'));
+    renderWithProviders(<AtlasHost />, { exam: cbse });
+    act(() => useAtlas.getState().setAskSheet(true));
+    const sheet = await screen.findByRole('dialog', { name: 'Have a Question/Problem?' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Not sure? See how they differ' }));
+    const video = await screen.findByRole('dialog', { name: 'Atlas and Socrates compared' });
+    expect(video.querySelector('video')).toHaveAttribute('src', '/media/socrates-how-it-works.mp4');
+  });
+
   it('opens on the previous app’s window event and from openAtlas()', async () => {
-    server.use(plan, avatar('/api/v1/chat'), http.get(`${API}/api/v4/chat/board/1/dashboard/conversation`, () => HttpResponse.json(conversation)));
+    server.use(
+      plan,
+      avatar('/api/v1/chat'),
+      http.get(`${API}/api/v4/chat/board/1/dashboard/conversation`, () => HttpResponse.json(conversation)),
+    );
     renderWithProviders(<AtlasHost />, { exam: cbse });
     act(() => window.dispatchEvent(new Event('prepzy:open-atlas')));
     expect(await screen.findByRole('dialog', { name: 'Atlas chat' })).toBeInTheDocument();
@@ -206,12 +278,19 @@ describe('Atlas on the dashboard', () => {
 describe('lecture tutor', () => {
   it('uses the course-scoped lecture endpoints and the tutor avatar', async () => {
     let sent: FormData | null = null;
+    let speech: unknown = null;
     server.use(
       plan,
+      http.post(`${API}/api/v4/chat/speech`, async ({ request }) => {
+        speech = await request.json();
+        return HttpResponse.json({ success: true, data: { audio: { audioContent: 'bXAz' } } });
+      }),
       http.get(`${API}/api/v4/chat/board/1/lectures/5/avatar`, () =>
         HttpResponse.json({ success: true, data: { avatar: [{ id: 2, name: 'Vedica', image: null }] } }),
       ),
-      http.get(`${API}/api/v4/chat/board/1/lectures/5/conversation`, () => HttpResponse.json({ success: true, data: { latest_chat: 40, conversations: [] } })),
+      http.get(`${API}/api/v4/chat/board/1/lectures/5/conversation`, () =>
+        HttpResponse.json({ success: true, data: { latest_chat: 40, conversations: [] } }),
+      ),
       http.post(`${API}/api/v4/chat/board/1/lectures/5/messages`, async ({ request }) => {
         sent = await request.formData();
         return HttpResponse.json({ success: true, data: { answer: { text: 'Look at the graph.' } } });
@@ -229,6 +308,12 @@ describe('lecture tutor', () => {
       chat_id: '40',
       avatar: 'Vedica',
     });
+
+    // Read aloud in the tutor's own voice (its avatar), not Atlas's.
+    await userEvent.click(within(panel).getByRole('button', { name: 'Read aloud' }));
+    await waitFor(() =>
+      expect(speech).toEqual({ audio_text: 'Look at the graph.', identifier: 'lecture', avatar_id: 2 }),
+    );
   });
 });
 
@@ -244,17 +329,31 @@ const sse = (frames: string[]) =>
   );
 
 describe('post-submission chat (Discuss with Vedica)', () => {
-  const context = { assessmentId: 3, questionId: 8, attemptId: 21, questionText: '<p>Define work.</p>', marksAwarded: 1, totalMarks: 2 };
+  const context = {
+    assessmentId: 3,
+    questionId: 8,
+    attemptId: 21,
+    questionText: '<p>Define work.</p>',
+    marksAwarded: 1,
+    totalMarks: 2,
+  };
 
   it('loads the history and streams the reply (board: form data)', async () => {
     let form: FormData | null = null;
     server.use(
       http.get(`${API}/api/v4/chat/board/1/review/3/8/21/messages`, () =>
-        HttpResponse.json({ success: true, data: { conversations: [{ message_id: 1, text: 'Earlier question', is_student: 1 }] } }),
+        HttpResponse.json({
+          success: true,
+          data: { conversations: [{ message_id: 1, text: 'Earlier question', is_student: 1 }] },
+        }),
       ),
       http.post(`${API}/api/v4/chat/board/1/review/3/8/21/messages`, async ({ request }) => {
         form = await request.formData();
-        return sse(['data: {"token":"Work is "}\n\n', 'data: {"token":"F·d."}\n\ndata: {"followups":["Units?"]}\n\n', 'data: [DONE]\n\n']);
+        return sse([
+          'data: {"token":"Work is "}\n\n',
+          'data: {"token":"F·d."}\n\ndata: {"followups":["Units?"]}\n\n',
+          'data: [DONE]\n\n',
+        ]);
       }),
     );
     renderWithProviders(<ReviewChat context={context} open onClose={() => undefined} />, { exam: cbse });
@@ -270,20 +369,24 @@ describe('post-submission chat (Discuss with Vedica)', () => {
     let finish: () => void = () => undefined;
     const encoder = new TextEncoder();
     server.use(
-      http.get(`${API}/api/v4/chat/board/1/review/3/8/21/messages`, () => HttpResponse.json({ success: true, data: { conversations: [] } })),
-      http.post(`${API}/api/v4/chat/board/1/review/3/8/21/messages`, () =>
-        new HttpResponse(
-          new ReadableStream({
-            start(controller) {
-              controller.enqueue(encoder.encode('data: {"token":"Half an answer"}\n\n'));
-              finish = () => {
-                controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-                controller.close();
-              };
-            },
-          }),
-          { headers: { 'content-type': 'text/event-stream' } },
-        ),
+      http.get(`${API}/api/v4/chat/board/1/review/3/8/21/messages`, () =>
+        HttpResponse.json({ success: true, data: { conversations: [] } }),
+      ),
+      http.post(
+        `${API}/api/v4/chat/board/1/review/3/8/21/messages`,
+        () =>
+          new HttpResponse(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode('data: {"token":"Half an answer"}\n\n'));
+                finish = () => {
+                  controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+                  controller.close();
+                };
+              },
+            }),
+            { headers: { 'content-type': 'text/event-stream' } },
+          ),
       ),
     );
     renderWithProviders(<ReviewChat context={context} open onClose={() => undefined} />, { exam: cbse });
@@ -300,14 +403,23 @@ describe('post-submission chat (Discuss with Vedica)', () => {
   it('sends JSON for NEET and shows an error when the stream fails', async () => {
     let body: unknown = null;
     server.use(
-      http.get(`${API}/api/v4/chat/competitive/2/review/3/8/21/messages`, () => HttpResponse.json({ success: true, data: { conversations: [] } })),
+      http.get(`${API}/api/v4/chat/competitive/2/review/3/8/21/messages`, () =>
+        HttpResponse.json({ success: true, data: { conversations: [] } }),
+      ),
       http.post(`${API}/api/v4/chat/competitive/2/review/3/8/21/messages`, async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ message: 'down' }, { status: 503 });
       }),
     );
     const onClose = vi.fn();
-    renderWithProviders(<ReviewChat context={{ ...context, options: [{ id: 1, text: 'A' }], correctOptionId: 1 }} open onClose={onClose} />, { exam: neet });
+    renderWithProviders(
+      <ReviewChat
+        context={{ ...context, options: [{ id: 1, text: 'A' }], correctOptionId: 1 }}
+        open
+        onClose={onClose}
+      />,
+      { exam: neet },
+    );
     expect(await screen.findByText('Rather talk it through?')).toBeInTheDocument();
     expect(screen.getByText(/Vedica already has your answer and the explanation/)).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox'), 'Explain{Enter}');
@@ -343,7 +455,9 @@ describe('composer', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
       () => new Proxy({}, { get: () => () => undefined, set: () => true }) as never,
     );
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'], { type: 'image/png' })));
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) =>
+      callback(new Blob(['png'], { type: 'image/png' })),
+    );
     // A saved draft of this chat: one short line.
     sessionStorage.setItem('prepzy-ink:atlas:7', JSON.stringify([[0, [1, 1, 0.5, 20, 20, 0.5]]]));
     const onSend = vi.fn();
@@ -374,11 +488,15 @@ describe('composer', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
       () => new Proxy({}, { get: () => () => undefined, set: () => true }) as never,
     );
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'], { type: 'image/png' })));
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) =>
+      callback(new Blob(['png'], { type: 'image/png' })),
+    );
     URL.createObjectURL = vi.fn(() => 'blob:ink');
     URL.revokeObjectURL = vi.fn();
     sessionStorage.setItem('prepzy-ink:p', JSON.stringify([[0, [1, 1, 0.5, 20, 20, 0.5]]]));
-    const view = renderWithProviders(<Composer placeholder="Ask" onSend={() => undefined} allowInk inkDraftKey="p" inkTitle="Write your answer" />);
+    const view = renderWithProviders(
+      <Composer placeholder="Ask" onSend={() => undefined} allowInk inkDraftKey="p" inkTitle="Write your answer" />,
+    );
     expect(await screen.findByRole('img', { name: 'Your handwriting' })).toHaveAttribute('src', 'blob:ink');
     // Opening the pad hides the picture (the pad shows the writing itself), and the full-screen dialog has its title.
     await userEvent.click(screen.getByRole('button', { name: 'Handwriting attached' }));
@@ -400,7 +518,9 @@ describe('composer', () => {
 
   it('rejects non-images', async () => {
     renderWithProviders(<Composer placeholder="Ask" onSend={() => undefined} />);
-    await userEvent.upload(screen.getByTestId('composer-file'), new File(['x'], 'a.pdf', { type: 'application/pdf' }), { applyAccept: false });
+    await userEvent.upload(screen.getByTestId('composer-file'), new File(['x'], 'a.pdf', { type: 'application/pdf' }), {
+      applyAccept: false,
+    });
     expect(screen.getByRole('alert')).toHaveTextContent('Please choose an image file.');
   });
 

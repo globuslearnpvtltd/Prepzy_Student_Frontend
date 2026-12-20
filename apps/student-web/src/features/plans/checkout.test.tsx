@@ -297,6 +297,40 @@ describe('Checkout plan picker', () => {
     expect(navigation.replace).toHaveBeenCalledWith('/purchase?exam=neet', { scroll: false });
   });
 
+  it("preselects a website link's target year (and takes ?class_id= like ?CLASSID=)", async () => {
+    navigation.searchParams = new URLSearchParams('exam=neet&class_id=20&target_year=2028');
+    server.use(...handlers());
+    renderWithProviders(<Checkout />);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^NEET 2028/ })).toHaveAttribute('aria-pressed', 'true'),
+    );
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it('strikes the full price "/ month" only on the monthly plan; one-time plans show it alone', async () => {
+    navigation.searchParams = new URLSearchParams('exam=cbse&CLASSID=11&stream_id=1');
+    server.use(...handlers());
+    const { unmount } = renderWithProviders(<Checkout />);
+    expect(await screen.findByText('₹999 / month')).toBeInTheDocument();
+    unmount();
+
+    navigation.searchParams = new URLSearchParams('exam=cbse&CLASSID=11&stream_id=2');
+    renderWithProviders(<Checkout />);
+    await screen.findAllByText('₹9,999');
+    expect(screen.getAllByText('₹9,999').some((el) => el.classList.contains('line-through'))).toBe(true);
+    expect(screen.queryByText(/₹9,999 \/ month/)).toBeNull();
+  });
+
+  it('names the exam with the class in "What\'s included" (board: "CBSE Class 11 PCB")', async () => {
+    navigation.searchParams = new URLSearchParams('exam=cbse&CLASSID=11&stream_id=2');
+    server.use(...handlers());
+    renderWithProviders(<Checkout />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Topper CBSE Academic$/ }));
+    await userEvent.click(screen.getAllByRole('button', { name: /Continue with this plan/ })[0]!);
+    await screen.findByText("You're almost there! 🌟");
+    expect(screen.getByText(/^Topper access for CBSE Class 11/)).toBeInTheDocument();
+  });
+
   it('preselects class and stream from an old link', async () => {
     navigation.searchParams = new URLSearchParams('CLASSID=11&stream_id=2');
     server.use(...handlers());

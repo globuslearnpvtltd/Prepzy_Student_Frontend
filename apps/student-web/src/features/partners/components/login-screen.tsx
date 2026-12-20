@@ -111,7 +111,9 @@ export function PartnerLogin() {
           </label>
           <div className={fieldBox}>
             <span className="flex shrink-0 items-center gap-[8px] py-[16px] pr-[12px] pl-[16px] lg:gap-[9px] lg:py-[17px] lg:pr-[14px] lg:pl-[18px]">
-              <span className="font-display text-partner-ink text-[19px] leading-[normal] font-bold lg:text-[20px]">+91</span>
+              <span className="font-display text-partner-ink text-[19px] leading-[normal] font-bold lg:text-[20px]">
+                +91
+              </span>
             </span>
             <span className="bg-partner-input-line h-[32px] w-[1.4px] shrink-0 lg:h-[34px]" />
             <Controller

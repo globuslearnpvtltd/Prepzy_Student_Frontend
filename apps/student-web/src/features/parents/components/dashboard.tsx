@@ -9,19 +9,22 @@ import { formatSince, fullName, initials } from '../model';
 import { AssessmentsCard, DoubtsCard, LearningHoursSection, LecturesCard, cardClass } from './widgets';
 
 const pill = (active: boolean) =>
-  cx('border-schools-line cursor-pointer border font-medium', active ? 'bg-brand-700 text-neutral-0' : 'bg-surface text-brand-700');
+  cx(
+    'border-schools-line cursor-pointer border font-medium',
+    active ? 'bg-brand-700 text-neutral-0' : 'bg-surface text-brand-700',
+  );
 
 function ChildCard({ child }: { child: Child }) {
   const name = fullName(child);
   return (
-    <div className={cx(cardClass, 'shadow-sm flex h-full flex-row items-center justify-between p-[16px]')}>
+    <div className={cx(cardClass, 'flex h-full flex-row items-center justify-between p-[16px] shadow-sm')}>
       <div className="flex items-center gap-[14px]">
         <span className="bg-schools-pink flex size-[48px] shrink-0 items-center justify-center rounded-full">
           <span className="text-neutral-0 text-[16px] font-bold">{initials(name)}</span>
         </span>
-        <h2 className="text-neutral-900 text-[18px]/[24px] font-bold">{name}</h2>
+        <h2 className="text-[18px]/[24px] font-bold text-neutral-900">{name}</h2>
       </div>
-      <p className="text-neutral-900 text-[13px]/[19.5px] font-semibold">Since {formatSince(child.createdAt)}</p>
+      <p className="text-[13px]/[19.5px] font-semibold text-neutral-900">Since {formatSince(child.createdAt)}</p>
     </div>
   );
 }
@@ -75,8 +78,8 @@ export function ParentDashboard() {
   const selected = list.find((c) => c.id === selectedId) ?? list[0] ?? null;
 
   return (
-    <main className="mx-auto mt-[40px] pb-[40px] flex max-w-[1440px] flex-col gap-[20px] px-4 xl:px-0">
-      <h1 className="text-neutral-900 mb-2 text-[26px]/[24px] font-semibold">Dashboard</h1>
+    <main className="mx-auto mt-[40px] flex max-w-[1440px] flex-col gap-[20px] px-4 pb-[40px] xl:px-0">
+      <h1 className="mb-2 text-[26px]/[24px] font-semibold text-neutral-900">Dashboard</h1>
 
       {children.isPending && (
         <div className="flex flex-col gap-[20px]" aria-busy="true" aria-label="Loading">
@@ -88,7 +91,9 @@ export function ParentDashboard() {
 
       {children.isError && (
         <div role="alert" className={cx(cardClass, 'flex flex-col items-start gap-3 p-[16px]')}>
-          <p className="text-neutral-900 text-[14px]">{userMessage(children.error, "We couldn't load your children's details.")}</p>
+          <p className="text-[14px] text-neutral-900">
+            {userMessage(children.error, "We couldn't load your children's details.")}
+          </p>
           <button
             type="button"
             onClick={() => void children.refetch()}
@@ -101,7 +106,7 @@ export function ParentDashboard() {
 
       {children.isSuccess && list.length === 0 && (
         <div className={cx(cardClass, 'p-[16px]')}>
-          <p className="text-neutral-900 text-[14px] font-semibold">No students linked yet</p>
+          <p className="text-[14px] font-semibold text-neutral-900">No students linked yet</p>
           <p className="text-neutral-550 mt-1 text-[13px]">
             Ask your child to add your phone number or email in the profile section of their Prepzy app.
           </p>

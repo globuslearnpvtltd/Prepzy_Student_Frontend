@@ -42,7 +42,7 @@ export function PhoneField({
         Mobile number
       </label>
       <div
-        className={`bg-surface relative mb-2.5 flex h-[64px] items-stretch rounded-lg border-2 transition-[box-shadow,border-color] focus-within:ring-4 focus-within:ring-brand/10 lg:h-[68px] ${
+        className={`bg-surface focus-within:ring-brand/10 relative mb-2.5 flex h-[64px] items-stretch rounded-lg border-2 transition-[box-shadow,border-color] focus-within:ring-4 lg:h-[68px] ${
           error ? 'border-onboarding-error shadow-onboarding-field-error' : 'border-brand shadow-onboarding-field'
         }`}
       >

@@ -299,9 +299,9 @@ export const plansApi = {
   },
 
   /** null = unlimited (a negative legacy value is treated the same way). */
-  async featureLimits(exam: ExamRef): Promise<FeatureLimit[]> {
+  async featureLimits(exam: ExamRef, classId: number | null = null): Promise<FeatureLimit[]> {
     const body = await apiClient.get<Envelope<{ features?: Record<string, unknown>[] }>>(
-      `${billingApiBase(exam)}/feature-limits`,
+      `${billingApiBase(exam)}/feature-limits${classId ? `?class_id=${classId}` : ''}`,
     );
     const cap = (value: unknown) => (value == null || num(value) < 0 ? null : num(value));
     return (data(body).features ?? []).map((f) => ({

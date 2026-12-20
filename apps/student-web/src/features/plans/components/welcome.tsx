@@ -20,7 +20,7 @@ import { formatInr, formatShortDate } from '../money';
 import { Confetti } from './confetti';
 import { useModalBehaviour } from './modal';
 import { CrashLimitsDialog, CrashPlanCard, CrashPricingDialog, crashWelcomeLine } from './welcome-crash';
-import { shouldShowWelcome } from '@/shared/lib/welcome-visit';
+import { afterSignupPath, shouldShowWelcome } from '@/shared/lib/welcome-visit';
 
 /** Same keys as the previous app, so a code from a referral link or a first visit there carries over. */
 export const REFERRAL_CODE_KEY = 'prepzy_referral_code';
@@ -385,7 +385,8 @@ function WelcomeContent({ exam }: { exam: ExamConfig }) {
   const router = useRouter();
   const params = useSearchParams();
   const plan = useActivePlan(exam);
-  const dashboard = routes.dashboard(exam.slug);
+  // Leaving goes to the page a website link pointed to, else the dashboard.
+  const dashboard = afterSignupPath() ?? routes.dashboard(exam.slug);
   const planId = plan.data?.planId ?? null;
   const classId = Number(params.get('class_id')) || plan.data?.classId || null;
   const expiry = plan.data?.expiryDate ?? read('prepzy-plan-expiry-date');

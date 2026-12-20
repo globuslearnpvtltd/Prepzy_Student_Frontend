@@ -8,6 +8,7 @@ import { useExam } from '@/shared/hooks/use-exam';
 import { routes } from '@/shared/config/routes';
 import { activityHref, formatTitle, titleCase } from '../api';
 import { useCourseOutline } from '../hooks';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 /** Chapter bar (course · chapter n of m, chapter title) with a drawer to switch chapter or open an exam. */
 export function ChapterSelector({ courseId, moduleId }: { courseId: string; moduleId: string }) {
@@ -38,12 +39,14 @@ export function ChapterSelector({ courseId, moduleId }: { courseId: string; modu
   return (
     <>
       <div className="w-full pt-3 pb-3 md:pt-4">
-        <p className="text-neutral-550 mb-3 ml-2 hidden text-[12px] leading-5 font-medium md:block">{titleCase(course.subjectName)}</p>
+        <p className="text-neutral-550 mb-3 ml-2 hidden text-[12px] leading-5 font-medium md:block">
+          {titleCase(course.subjectName)}
+        </p>
         <div className="border-learn-line bg-surface flex items-center justify-between gap-2 rounded-lg border-2 px-2.5 py-2.5 md:gap-3 md:px-3 md:py-3.5">
           <div className="flex min-w-0 items-center gap-2 md:gap-3.5">
-            <Link href={routes.learn(exam.slug)} aria-label="Go back" className="text-brand shrink-0 p-1">
+            <HistoryBackLink href={routes.learn(exam.slug)} aria-label="Go back" className="text-brand shrink-0 p-1">
               <ChevronLeft aria-hidden className="size-5" />
-            </Link>
+            </HistoryBackLink>
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-learn-muted truncate text-[9px] leading-[14px] font-semibold tracking-[0.6px] uppercase md:text-[11px] md:leading-4">
                 {course.name}
@@ -74,7 +77,10 @@ export function ChapterSelector({ courseId, moduleId }: { courseId: string; modu
         )}
       >
         <div
-          className={cx('bg-learn-ink/40 absolute inset-0 transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')}
+          className={cx(
+            'bg-learn-ink/40 absolute inset-0 transition-opacity duration-300',
+            open ? 'opacity-100' : 'opacity-0',
+          )}
           onClick={() => setOpen(false)}
         />
         <div
@@ -119,19 +125,31 @@ export function ChapterSelector({ courseId, moduleId }: { courseId: string; modu
                   >
                     {index + 1}
                   </span>
-                  <span className={cx('flex-1 text-[14px] leading-5', isActive ? 'text-brand font-semibold' : 'text-learn-ink font-medium')}>
+                  <span
+                    className={cx(
+                      'flex-1 text-[14px] leading-5',
+                      isActive ? 'text-brand font-semibold' : 'text-learn-ink font-medium',
+                    )}
+                  >
                     {formatTitle(chapter.title)}
                   </span>
                 </Link>
               );
             })}
             {exams.length > 0 && (
-              <span className="text-learn-muted mt-4 mb-1 px-3 text-[11px] font-semibold tracking-[0.6px] uppercase">Exams</span>
+              <span className="text-learn-muted mt-4 mb-1 px-3 text-[11px] font-semibold tracking-[0.6px] uppercase">
+                Exams
+              </span>
             )}
             {exams.map((item) => (
               <Link
                 key={`exam-${item.id}`}
-                href={activityHref(exam.slug, courseId, { category: 'assessment', id: item.id, moduleId: null, type: item.type })}
+                href={activityHref(exam.slug, courseId, {
+                  category: 'assessment',
+                  id: item.id,
+                  moduleId: null,
+                  type: item.type,
+                })}
                 tabIndex={open ? 0 : -1}
                 className="hover:bg-learn-hover text-learn-ink rounded-md px-3 py-3.5 text-[14px] leading-5 font-medium"
               >

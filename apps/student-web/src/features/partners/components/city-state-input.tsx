@@ -40,7 +40,8 @@ export function CityStateInput({ id, value, onChange, onBlur, placeholder, class
     }
     if (event.key === 'ArrowDown') setActiveIndex((i) => (i + 1) % suggestions.length);
     else if (event.key === 'ArrowUp') setActiveIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
-    else if (event.key === 'Enter') select(suggestions[activeIndex]!); // picks the city instead of submitting
+    else if (event.key === 'Enter')
+      select(suggestions[activeIndex]!); // picks the city instead of submitting
     else if (event.key === 'Escape') setOpen(false);
     else return;
     event.preventDefault();

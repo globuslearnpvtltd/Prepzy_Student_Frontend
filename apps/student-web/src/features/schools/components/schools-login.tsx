@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { notify } from '@/shared/ui/toast';
 import type { z } from 'zod';
 import { userMessage } from '@/shared/lib/errors';
+import { MarketingLogoLink } from '@/shared/ui/marketing-logo-link';
 import { useRequestTeacherOtp, useVerifyTeacherOtp } from '../hooks';
 import { emailFormSchema, otpFormSchema } from '../schemas';
 
@@ -195,7 +196,7 @@ export function SchoolsLogin() {
       <div className="mx-auto h-full max-w-[1440px]">
         <div className="flex h-full">
           <div className="hidden h-full w-1/2 flex-col p-10 md:flex">
-            <div className="flex flex-col gap-[2px]">
+            <MarketingLogoLink className="flex w-fit flex-col gap-[2px]">
               <Image
                 src="/brand/logo-white.png"
                 alt="Prepzy"
@@ -205,7 +206,7 @@ export function SchoolsLogin() {
                 className="h-auto w-[100px]"
               />
               <p className="text-neutral-0/70 text-[12px] font-medium">For Schools</p>
-            </div>
+            </MarketingLogoLink>
             <div className="my-auto flex flex-col gap-8">
               <div>
                 <h2 className="text-neutral-0 mb-2 text-[30px] leading-[36px] font-medium">

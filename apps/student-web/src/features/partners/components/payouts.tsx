@@ -8,7 +8,14 @@ import { useForm } from 'react-hook-form';
 import { ApiError } from '@/shared/lib/errors';
 import { partnerRoutes, type BankDetails, type KycStatus, type Payout, type PayoutStatus } from '../api';
 import { inr, longDate, money, shortDate } from '../format';
-import { useBankDetails, usePartnerProfile, usePartnerSummary, usePayouts, usePendingCommission, useRequestPayout } from '../hooks';
+import {
+  useBankDetails,
+  usePartnerProfile,
+  usePartnerSummary,
+  usePayouts,
+  usePendingCommission,
+  useRequestPayout,
+} from '../hooks';
 import { payoutSchema, type PayoutValues } from '../schemas';
 import { errorText } from './chrome';
 import { PartnerLoadError, PartnerLoading, PartnerShell } from './shell';
@@ -37,12 +44,21 @@ const STATUS_LABEL: Record<PayoutStatus, string> = {
   rejected: 'Rejected',
 };
 
-const KYC_LABEL: Record<KycStatus, string> = { pending: 'Not verified', submitted: 'Under review', verified: 'Verified', rejected: 'Not verified' };
+const KYC_LABEL: Record<KycStatus, string> = {
+  pending: 'Not verified',
+  submitted: 'Under review',
+  verified: 'Verified',
+  rejected: 'Not verified',
+};
 
 function KycChip({ status }: { status: KycStatus }) {
   const tone =
-    status === 'verified' ? 'border-partner-ok-line bg-partner-ok-soft text-partner-ok' : 'border-partner-amber-line bg-partner-amber-soft text-partner-amber';
-  return <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${tone}`}>{KYC_LABEL[status]}</span>;
+    status === 'verified'
+      ? 'border-partner-ok-line bg-partner-ok-soft text-partner-ok'
+      : 'border-partner-amber-line bg-partner-amber-soft text-partner-amber';
+  return (
+    <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${tone}`}>{KYC_LABEL[status]}</span>
+  );
 }
 
 const workingDays = (days: number) => `${days} working ${days === 1 ? 'day' : 'days'}`;
@@ -59,7 +75,10 @@ export function bankLabel(bank: BankDetails | null | undefined): string | null {
 /** The refusal in plain words; for too little balance, how much can be requested and what is still pending. */
 function payoutErrorText(error: unknown): string {
   if (error instanceof ApiError && error.code === 'INSUFFICIENT_BALANCE') {
-    const details = (error.details && typeof error.details === 'object' ? error.details : {}) as { balance?: unknown; pending?: unknown };
+    const details = (error.details && typeof error.details === 'object' ? error.details : {}) as {
+      balance?: unknown;
+      pending?: unknown;
+    };
     const balance = Number(details.balance);
     const pending = Number(details.pending);
     if (details.balance !== undefined && details.balance !== null && Number.isFinite(balance)) {
@@ -79,7 +98,8 @@ export function PayoutStepper({ payout }: { payout: Payout }) {
   if (payout.status === 'rejected') {
     return (
       <div className="border-partner-red-line bg-partner-red-soft text-partner-red rounded-[12px] border px-4 py-3 text-[13px]">
-        This request was rejected{payout.reviewedAt ? ` on ${shortDate(payout.reviewedAt)}` : ''}. Nothing was taken from your balance.
+        This request was rejected{payout.reviewedAt ? ` on ${shortDate(payout.reviewedAt)}` : ''}. Nothing was taken
+        from your balance.
       </div>
     );
   }
@@ -95,16 +115,30 @@ export function PayoutStepper({ payout }: { payout: Payout }) {
         const done = i <= current;
         return (
           <Fragment key={step.label}>
-            <li className="flex min-w-0 flex-col items-center gap-1 text-center" aria-current={i === current ? 'step' : undefined}>
+            <li
+              className="flex min-w-0 flex-col items-center gap-1 text-center"
+              aria-current={i === current ? 'step' : undefined}
+            >
               <span
                 className={`grid h-7 w-7 place-items-center rounded-full ${done ? 'bg-success-500 text-neutral-0' : 'bg-partner-rule text-partner-grey'}`}
               >
-                {done ? <Check size={14} strokeWidth={3} aria-label="done" /> : <span className="text-[12px] font-bold">{i + 1}</span>}
+                {done ? (
+                  <Check size={14} strokeWidth={3} aria-label="done" />
+                ) : (
+                  <span className="text-[12px] font-bold">{i + 1}</span>
+                )}
               </span>
-              <span className={`text-[12px] font-semibold ${done ? 'text-brand-950' : 'text-partner-grey'}`}>{step.label}</span>
+              <span className={`text-[12px] font-semibold ${done ? 'text-brand-950' : 'text-partner-grey'}`}>
+                {step.label}
+              </span>
               <span className="text-partner-grey text-[12px]">{step.date || '—'}</span>
             </li>
-            {i < steps.length - 1 && <li aria-hidden className={`mt-3.5 h-[3px] flex-1 list-none ${i < current ? 'bg-success-500' : 'bg-partner-rule'}`} />}
+            {i < steps.length - 1 && (
+              <li
+                aria-hidden
+                className={`mt-3.5 h-[3px] flex-1 list-none ${i < current ? 'bg-success-500' : 'bg-partner-rule'}`}
+              />
+            )}
           </Fragment>
         );
       })}
@@ -134,14 +168,28 @@ interface RequestCardProps {
 }
 
 /** "Request a payout": the balance, why a request can't be made yet (if so), the amount field and the facts. */
-function RequestCard({ balance, minimum, holdDays, withinDays, kycStatus, open, pending, pendingRange, paidTo }: RequestCardProps) {
+function RequestCard({
+  balance,
+  minimum,
+  holdDays,
+  withinDays,
+  kycStatus,
+  open,
+  pending,
+  pendingRange,
+  paidTo,
+}: RequestCardProps) {
   const request = useRequestPayout();
   const [success, setSuccess] = useState('');
   const schema = useMemo(() => payoutSchema(minimum, balance), [minimum, balance]);
   const kycVerified = kycStatus === 'verified';
   const ready = kycVerified && !open && balance > 0 && balance >= minimum;
   // Starts at the whole balance (as in the design); the partner can lower it.
-  const form = useForm<PayoutValues>({ resolver: zodResolver(schema), defaultValues: { amount: ready ? String(balance) : '' }, mode: 'onChange' });
+  const form = useForm<PayoutValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { amount: ready ? String(balance) : '' },
+    mode: 'onChange',
+  });
   const amount = form.watch('amount');
   const canSubmit = ready && amount.trim() !== '' && form.formState.isValid;
   const fieldError = amount.trim() ? form.formState.errors.amount?.message : undefined;
@@ -169,7 +217,8 @@ function RequestCard({ balance, minimum, holdDays, withinDays, kycStatus, open, 
       tone: 'info',
       text: (
         <>
-          Your request for <strong>{money(open.amount)}</strong> is in progress. You can make a new request once it is paid.
+          Your request for <strong>{money(open.amount)}</strong> is in progress. You can make a new request once it is
+          paid.
         </>
       ),
     };
@@ -178,8 +227,9 @@ function RequestCard({ balance, minimum, holdDays, withinDays, kycStatus, open, 
       tone: 'plain',
       text: (
         <>
-          Your balance is {inr(0)}. Commission is credited {holdDays > 0 ? `${holdDays} days` : 'soon'} after a student buys a plan. To request a
-          payout you need {inr(minimum)} and verified KYC. {kycStatus === 'submitted' ? 'Your KYC is under review.' : kycLink}
+          Your balance is {inr(0)}. Commission is credited {holdDays > 0 ? `${holdDays} days` : 'soon'} after a student
+          buys a plan. To request a payout you need {inr(minimum)} and verified KYC.{' '}
+          {kycStatus === 'submitted' ? 'Your KYC is under review.' : kycLink}
         </>
       ),
     };
@@ -198,14 +248,20 @@ function RequestCard({ balance, minimum, holdDays, withinDays, kycStatus, open, 
       tone: 'warn',
       text: (
         <>
-          You need a balance of at least <strong>{inr(minimum)}</strong> to request a payout. {money(Math.max(0, minimum - balance))} to go.
+          You need a balance of at least <strong>{inr(minimum)}</strong> to request a payout.{' '}
+          {money(Math.max(0, minimum - balance))} to go.
         </>
       ),
     };
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Request a payout" className={`${card} flex min-w-0 flex-[1_1_360px] flex-col gap-4`}>
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label="Request a payout"
+      className={`${card} flex min-w-0 flex-[1_1_360px] flex-col gap-4`}
+    >
       <div className={eyebrow}>Request a payout</div>
       <div>
         <div className="text-partner-grey text-[12px]">Balance</div>
@@ -254,7 +310,10 @@ function RequestCard({ balance, minimum, holdDays, withinDays, kycStatus, open, 
 
       <div className="border-partner-border flex flex-col gap-2 border-t pt-4">
         <Fact label="Minimum payout" value={inr(minimum)} />
-        <Fact label="Pending" value={pending > 0 && pendingRange ? `${money(pending)} · credits ${pendingRange}` : money(pending)} />
+        <Fact
+          label="Pending"
+          value={pending > 0 && pendingRange ? `${money(pending)} · credits ${pendingRange}` : money(pending)}
+        />
         <Fact label="KYC" value={<KycChip status={kycStatus} />} />
         <Fact label="Paid to" value={paidTo ?? '—'} />
       </div>
@@ -298,10 +357,14 @@ function LatestRequest({ payout, paidTo }: { payout: Payout | undefined; paidTo:
                 {paidTo ? ` · to ${paidTo}` : ''}
               </div>
             </div>
-            <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_BADGE[payout.status]}`}>{STATUS_LABEL[payout.status]}</span>
+            <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_BADGE[payout.status]}`}>
+              {STATUS_LABEL[payout.status]}
+            </span>
           </div>
           <PayoutStepper payout={payout} />
-          {payout.status === 'settled' && payout.bankReference && <p className="text-partner-grey m-0 text-[12px]">UTR {payout.bankReference}</p>}
+          {payout.status === 'settled' && payout.bankReference && (
+            <p className="text-partner-grey m-0 text-[12px]">UTR {payout.bankReference}</p>
+          )}
           {isOpen(payout) && (
             <p className="text-partner-grey m-0 text-[12px] leading-[18px]">
               Prepzy is checking the referrals behind this request. The bank reference (UTR) shows here once it is paid.
@@ -338,7 +401,10 @@ function History({ payouts, paidOut, emptyText }: { payouts: Payout[]; paidOut: 
         <>
           <ul className="m-0 flex list-none flex-col p-0">
             {payouts.slice(0, shown).map((payout) => (
-              <li key={payout.id} className="border-partner-border flex flex-wrap items-center gap-x-6 gap-y-1 border-t py-3 first:border-t-0">
+              <li
+                key={payout.id}
+                className="border-partner-border flex flex-wrap items-center gap-x-6 gap-y-1 border-t py-3 first:border-t-0"
+              >
                 <div className="min-w-[160px] flex-1">
                   <div className="text-brand-950 text-[14px] font-semibold">
                     {payout.status === 'settled'
@@ -350,17 +416,25 @@ function History({ payouts, paidOut, emptyText }: { payouts: Payout[]; paidOut: 
                   <div className="text-partner-grey text-[12px]">Requested {longDate(payout.requestedAt)}</div>
                 </div>
                 <div className="text-partner-grey min-w-[140px] flex-1 text-[12px]">
-                  {payout.status === 'settled' && payout.bankReference ? `UTR ${payout.bankReference}` : payout.rejectionReason ?? ''}
+                  {payout.status === 'settled' && payout.bankReference
+                    ? `UTR ${payout.bankReference}`
+                    : (payout.rejectionReason ?? '')}
                 </div>
                 <div className="flex items-center gap-3">
                   <strong className="text-brand-950 text-[14px]">{money(payout.amount)}</strong>
-                  <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_BADGE[payout.status]}`}>{STATUS_LABEL[payout.status]}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_BADGE[payout.status]}`}>
+                    {STATUS_LABEL[payout.status]}
+                  </span>
                 </div>
               </li>
             ))}
           </ul>
           {payouts.length > shown && (
-            <button type="button" onClick={() => setShown(shown + HISTORY_PAGE)} className="text-brand-700 self-center text-[13px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setShown(shown + HISTORY_PAGE)}
+              className="text-brand-700 self-center text-[13px] font-semibold"
+            >
               Show earlier payouts
             </button>
           )}
@@ -372,7 +446,10 @@ function History({ payouts, paidOut, emptyText }: { payouts: Payout[]; paidOut: 
 
 /** "29 Nov–5 Dec" (or one day) from the pending commissions' credit dates. */
 function creditRange(dates: Array<string | null>): string {
-  const times = dates.map((d) => (d ? new Date(d).getTime() : NaN)).filter(Number.isFinite).sort((a, b) => a - b);
+  const times = dates
+    .map((d) => (d ? new Date(d).getTime() : NaN))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
   if (times.length === 0) return '';
   const first = shortDate(new Date(times[0]!));
   const last = shortDate(new Date(times[times.length - 1]!));

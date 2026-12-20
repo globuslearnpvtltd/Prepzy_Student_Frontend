@@ -171,7 +171,9 @@ describe('a new board and competitive exam (DB rows only)', () => {
       'true',
     );
     expect(screen.getByRole('button', { name: /^Other ?Plans coming soon/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^Prepzy Advantage ?Reference books, workbooks and tests/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Prepzy Advantage ?Reference books, workbooks and tests/ }),
+    ).toBeInTheDocument();
     expect(await screen.findByRole('row', { name: /Final Mock Exam/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Class 11' }));
     expect(screen.getByRole('button', { name: 'Class 11' })).toHaveAttribute('aria-pressed', 'true');
@@ -215,13 +217,24 @@ describe('a new board and competitive exam (DB rows only)', () => {
           success: true,
           data: [
             { exam_id: 7, exam_name: 'ICSE', exam_slice: 'icse', category: 'board' },
-            { exam_id: 12, exam_name: 'Prepzy Advantage', exam_slice: 'prepzy-advantage', category: 'prepzy-advantage' },
+            {
+              exam_id: 12,
+              exam_name: 'Prepzy Advantage',
+              exam_slice: 'prepzy-advantage',
+              category: 'prepzy-advantage',
+            },
           ],
         }),
       ),
       http.get(billingUrl(advantageRef, '/catalog'), () =>
         billingOk({
-          exam: { exam_id: 12, exam_key: 'prepzy-advantage', title: 'Prepzy Advantage', category: 'prepzy-advantage', exam_date: null },
+          exam: {
+            exam_id: 12,
+            exam_key: 'prepzy-advantage',
+            title: 'Prepzy Advantage',
+            category: 'prepzy-advantage',
+            exam_date: null,
+          },
           variants: [
             {
               ...icseCatalog.variants[0],

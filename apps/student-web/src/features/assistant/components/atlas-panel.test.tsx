@@ -116,7 +116,7 @@ describe('AtlasPanel', () => {
 
     await userEvent.click(within(conversation).getByRole('button', { name: 'Read aloud' }));
     const stop = await within(conversation).findByRole('button', { name: 'Stop reading' });
-    expect(spoken).toEqual({ audio_text: 'Light is reflected .', identifier: 'dashboard' });
+    expect(spoken).toEqual({ audio_text: 'Light is reflected .', identifier: 'dashboard', avatar_id: 1 });
     expect(FakeAudio.last?.paused).toBe(false);
     await userEvent.click(stop);
     expect(FakeAudio.last?.paused).toBe(true);

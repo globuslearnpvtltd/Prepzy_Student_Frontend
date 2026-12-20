@@ -15,7 +15,8 @@ export const planKeys = {
   all: ['plans'] as const,
   catalog: (exam: ExamRef, classId?: number | null) =>
     ['plans', 'catalog', exam.category, exam.examId, classId ?? null] as const,
-  limits: (exam: ExamRef) => ['plans', 'limits', exam.category, exam.examId] as const,
+  limits: (exam: ExamRef, classId: number | null = null) =>
+    ['plans', 'limits', exam.category, exam.examId, classId] as const,
   coupons: (exam: ExamRef) => ['plans', 'coupons', exam.category, exam.examId] as const,
   quote: (exam: ExamRef, priceId: number, coupon: string | null) =>
     ['plans', 'quote', exam.category, exam.examId, priceId, coupon] as const,
@@ -145,12 +146,18 @@ export function useCatalogs(primary: ExamRef | null) {
 }
 
 /** Limits only fill the comparison table, so a failure just leaves the price rows. */
-export const useFeatureLimits = (exam: ExamRef | null) =>
+/**
+ * The exam's feature limits; with the class on screen, board exams leave out the features that class has no content
+ * for (PYQ papers / trends). The previous class's list (same exam only) stays while the next one loads.
+ */
+export const useFeatureLimits = (exam: ExamRef | null, classId: number | null = null) =>
   useQuery({
-    queryKey: exam ? planKeys.limits(exam) : ['plans', 'limits', 'none'],
-    queryFn: () => plansApi.featureLimits(exam!),
+    queryKey: exam ? planKeys.limits(exam, classId) : ['plans', 'limits', 'none'],
+    queryFn: () => plansApi.featureLimits(exam!, classId),
     enabled: !!exam,
     staleTime: STALE,
+    placeholderData: (previous, query) =>
+      exam && query?.queryKey[2] === exam.category && query.queryKey[3] === exam.examId ? previous : undefined,
   });
 
 export const useCoupons = (exam: ExamRef | null) =>

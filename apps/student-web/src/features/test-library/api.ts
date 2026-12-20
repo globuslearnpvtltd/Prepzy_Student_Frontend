@@ -13,7 +13,11 @@ const optStr = (v: unknown) => (v === null || v === undefined || v === '' ? null
 
 export type LibraryStatus = 'pending' | 'in-progress' | 'completed';
 const toStatus = (raw: { status?: string; ongoing_session?: unknown }): LibraryStatus =>
-  raw.ongoing_session || raw.status === 'in_progress' ? 'in-progress' : raw.status === 'completed' ? 'completed' : 'pending';
+  raw.ongoing_session || raw.status === 'in_progress'
+    ? 'in-progress'
+    : raw.status === 'completed'
+      ? 'completed'
+      : 'pending';
 
 /* ------------------------------ board papers ------------------------------ */
 
@@ -47,7 +51,6 @@ export interface BoardPaperList {
   subjects: BoardSubject[];
 }
 
-
 /* ------------------------------ competitive ------------------------------- */
 
 export type LibraryKind = 'mock' | 'pyq';
@@ -56,6 +59,8 @@ export type MockVariant = 'full' | 'subject';
 export interface LibrarySet {
   setId: string;
   name: string;
+  /** subjects.subject_id (subject mocks), else null. */
+  subjectId: string | null;
   subjectName: string | null;
   year: string | null;
   durationMinutes: number;
@@ -78,7 +83,10 @@ export interface LibraryAttempt {
 const paperScope = (classId: number, kind: LibraryKind, variant: MockVariant) =>
   kind === 'mock' ? { class_id: classId, variant } : {};
 
-type RawSet = Record<string, unknown> & { set_id: string | number; ongoing_session?: { remaining_seconds?: unknown } | null };
+type RawSet = Record<string, unknown> & {
+  set_id: string | number;
+  ongoing_session?: { remaining_seconds?: unknown } | null;
+};
 type Envelope<T> = { data?: T };
 type RawAttempt = Record<string, unknown> & { attempt_id: string | number };
 
@@ -144,12 +152,20 @@ export const libraryApi = {
   async boardSubjects(exam: ExamRef, classId: number, kind: BoardPaperKind): Promise<BoardSubject[]> {
     type S = { subject_id: string | number; subject_title: string; exam_count?: unknown };
     const body = assertOk(
-      await apiClient.get<Envelope<S[]>>(`${assessmentsApiBase(exam)}/${kind}/subjects`, { params: { class_id: classId } }),
+      await apiClient.get<Envelope<S[]>>(`${assessmentsApiBase(exam)}/${kind}/subjects`, {
+        params: { class_id: classId },
+      }),
     );
     return (body.data ?? []).map((s) => ({ id: str(s.subject_id), title: s.subject_title, count: num(s.exam_count) }));
   },
 
-  async boardPapers(exam: ExamRef, kind: BoardPaperKind, subjectId: string, classId: number, status?: string): Promise<BoardPaperList> {
+  async boardPapers(
+    exam: ExamRef,
+    kind: BoardPaperKind,
+    subjectId: string,
+    classId: number,
+    status?: string,
+  ): Promise<BoardPaperList> {
     type Raw = Record<string, unknown> & { set_id: string | number };
     const body = assertOk(
       await apiClient.get<
@@ -161,23 +177,21 @@ export const libraryApi = {
       >(`${assessmentsApiBase(exam)}/${kind}/sets`, { params: { subject_id: subjectId, class_id: classId, status } }),
     );
     const data = body.data ?? {};
-    const papers = (data.papers ?? []).map(
-      (p): BoardPaper => ({
-        setId: str(p.set_id),
-        setNumber: str(p.set_number ?? p.set_id),
-        year: optStr(p.year),
-        subject: str(p.subject_name),
-        status: toStatus({ status: str(p.status) }),
-        durationLabel: optStr(p.duration),
-        questionCount: num(p.total_questions),
-        maxScore: num(p.total_marks),
-        lastScore: p.latest_marks === null || p.latest_marks === undefined ? null : num(p.latest_marks),
-        lastAttemptedAt: optStr(p.last_attempted_at),
-        attempts: num(p.attempt_count),
-        progress: p.current_progress === undefined || p.current_progress === null ? null : num(p.current_progress),
-        attemptId: optStr(p.latest_attempt_id),
-      }),
-    );
+    const papers = (data.papers ?? []).map((p): BoardPaper => ({
+      setId: str(p.set_id),
+      setNumber: str(p.set_number ?? p.set_id),
+      year: optStr(p.year),
+      subject: str(p.subject_name),
+      status: toStatus({ status: str(p.status) }),
+      durationLabel: optStr(p.duration),
+      questionCount: num(p.total_questions),
+      maxScore: num(p.total_marks),
+      lastScore: p.latest_marks === null || p.latest_marks === undefined ? null : num(p.latest_marks),
+      lastAttemptedAt: optStr(p.last_attempted_at),
+      attempts: num(p.attempt_count),
+      progress: p.current_progress === undefined || p.current_progress === null ? null : num(p.current_progress),
+      attemptId: optStr(p.latest_attempt_id),
+    }));
     const stats = data.stats ?? {};
     return {
       papers,
@@ -200,6 +214,7 @@ export const libraryApi = {
     return (body.data?.sets ?? []).map((s) => ({
       setId: str(s.set_id),
       name: str(s.name) || `Paper ${str(s.set_id)}`,
+      subjectId: optStr(s.subject_id),
       subjectName: optStr(s.subject_name) && subjectName(str(s.subject_name)),
       year: optStr(s.year),
       durationMinutes: num(s.duration),
@@ -212,15 +227,23 @@ export const libraryApi = {
 
   async bestScore(exam: ExamRef, classId: number, kind: LibraryKind, variant: MockVariant) {
     const body = assertOk(
-      await apiClient.get<Envelope<{ obtained?: unknown; total?: unknown } | null>>(`${assessmentsApiBase(exam)}/${kind}/best-score`, {
-        params: paperScope(classId, kind, variant),
-      }),
+      await apiClient.get<Envelope<{ obtained?: unknown; total?: unknown } | null>>(
+        `${assessmentsApiBase(exam)}/${kind}/best-score`,
+        {
+          params: paperScope(classId, kind, variant),
+        },
+      ),
     );
     const best = body.data;
     return best ? { obtained: num(best.obtained), total: num(best.total) } : null;
   },
 
-  async recentAttempts(exam: ExamRef, classId: number, kind: LibraryKind, variant: MockVariant): Promise<LibraryAttempt[]> {
+  async recentAttempts(
+    exam: ExamRef,
+    classId: number,
+    kind: LibraryKind,
+    variant: MockVariant,
+  ): Promise<LibraryAttempt[]> {
     const body = assertOk(
       await apiClient.get<Envelope<RawAttempt[]>>(`${assessmentsApiBase(exam)}/${kind}/attempts`, {
         params: paperScope(classId, kind, variant),
@@ -306,15 +329,23 @@ export const libraryApi = {
   async customChapters(exam: ExamRef, subjectId: string) {
     type Raw = { module_id: string | number; module_name: string; topic_count?: unknown };
     const body = assertOk(
-      await apiClient.get<Envelope<Raw[]>>(`${assessmentsApiBase(exam)}/custom/chapters/${encodeURIComponent(subjectId)}`),
+      await apiClient.get<Envelope<Raw[]>>(
+        `${assessmentsApiBase(exam)}/custom/chapters/${encodeURIComponent(subjectId)}`,
+      ),
     );
-    return (body.data ?? []).map((c) => ({ id: str(c.module_id), name: c.module_name, topicCount: num(c.topic_count) }));
+    return (body.data ?? []).map((c) => ({
+      id: str(c.module_id),
+      name: c.module_name,
+      topicCount: num(c.topic_count),
+    }));
   },
 
   async customTopics(exam: ExamRef, moduleId: string) {
     type Raw = { lecture_id: string | number; title: string };
     const body = assertOk(
-      await apiClient.get<Envelope<Raw[]>>(`${assessmentsApiBase(exam)}/custom/chapters/${encodeURIComponent(moduleId)}/topics`),
+      await apiClient.get<Envelope<Raw[]>>(
+        `${assessmentsApiBase(exam)}/custom/chapters/${encodeURIComponent(moduleId)}/topics`,
+      ),
     );
     return (body.data ?? []).map((t) => ({ id: str(t.lecture_id), title: t.title }));
   },
@@ -322,11 +353,14 @@ export const libraryApi = {
   /** Returns the new set id, or null when no questions match (the backend explains why in `message`). */
   async generateCustomTest(exam: ExamRef, input: { moduleId: string; lectureIds: string[]; difficulty: Difficulty }) {
     const body = assertOk(
-      await apiClient.post<{ message?: string; data?: { set_id?: string | number | null } }>(`${assessmentsApiBase(exam)}/custom/sets`, {
-        module_id: Number(input.moduleId),
-        topic_ids: input.lectureIds.map(Number),
-        difficulty_level: input.difficulty,
-      }),
+      await apiClient.post<{ message?: string; data?: { set_id?: string | number | null } }>(
+        `${assessmentsApiBase(exam)}/custom/sets`,
+        {
+          module_id: Number(input.moduleId),
+          topic_ids: input.lectureIds.map(Number),
+          difficulty_level: input.difficulty,
+        },
+      ),
     );
     const setId = optStr(body.data?.set_id);
     return { setId, message: setId ? null : (body.message ?? null) };
@@ -339,7 +373,13 @@ export const libraryApi = {
   },
 
   async dppList(exam: ExamRef, month: number, year: number): Promise<DppItem[]> {
-    type Raw = { dpp_id: unknown; dpp_name?: string | null; dpp_date?: string | null; attempted?: unknown; attempt_id?: unknown };
+    type Raw = {
+      dpp_id: unknown;
+      dpp_name?: string | null;
+      dpp_date?: string | null;
+      attempted?: unknown;
+      attempt_id?: unknown;
+    };
     const body = assertOk(
       await apiClient.get<Envelope<Raw[]>>(`${assessmentsApiBase(exam)}/dpp/sets`, { params: { month, year } }),
     );

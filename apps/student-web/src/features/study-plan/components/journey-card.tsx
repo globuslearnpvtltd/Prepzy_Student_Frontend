@@ -147,9 +147,7 @@ export function JourneyCard({ className, fill = false }: { className?: string; f
             className="md:hidden"
           />
           {/* fill: grow past the art's 553px to fill the row (competitive dashboard) at the same height. */}
-          <div
-            className={`shadow-journey-card hidden w-full rounded-[24px] md:block ${fill ? '' : 'max-w-[553px]'}`}
-          >
+          <div className={`shadow-journey-card hidden w-full rounded-[24px] md:block ${fill ? '' : 'max-w-[553px]'}`}>
             <DiagnosticCardArt
               className="block h-auto w-full"
               stretch={fill}

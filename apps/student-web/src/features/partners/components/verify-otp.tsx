@@ -7,10 +7,30 @@ import { BackLink, ErrorBanner, InfoCards, MobileBanner, MobileInfoCards, type I
 const EMPTY_OTP = ['', '', '', '', '', ''];
 
 const BENEFITS: InfoCard[] = [
-  { icon: 'icon-link-22.svg', mobileIcon: 'icon-link.svg', title: 'One link for every exam', desc: 'CBSE, NEET and more' },
-  { icon: 'icon-userplus-22.svg', mobileIcon: 'icon-userplus.svg', title: '₹50 per sign-up', desc: 'The moment a student joins' },
-  { icon: 'icon-percent-22.svg', mobileIcon: 'icon-percent.svg', title: 'A share of every plan', desc: '10% of what they pay' },
-  { icon: 'icon-bank-22.svg', mobileIcon: 'icon-bank.svg', title: 'Earnings Paid to bank', desc: 'Direct Cash, no points' },
+  {
+    icon: 'icon-link-22.svg',
+    mobileIcon: 'icon-link.svg',
+    title: 'One link for every exam',
+    desc: 'CBSE, NEET and more',
+  },
+  {
+    icon: 'icon-userplus-22.svg',
+    mobileIcon: 'icon-userplus.svg',
+    title: '₹50 per sign-up',
+    desc: 'The moment a student joins',
+  },
+  {
+    icon: 'icon-percent-22.svg',
+    mobileIcon: 'icon-percent.svg',
+    title: 'A share of every plan',
+    desc: '10% of what they pay',
+  },
+  {
+    icon: 'icon-bank-22.svg',
+    mobileIcon: 'icon-bank.svg',
+    title: 'Earnings Paid to bank',
+    desc: 'Direct Cash, no points',
+  },
 ];
 
 export interface VerifyOtpProps {
@@ -28,7 +48,17 @@ export interface VerifyOtpProps {
 }
 
 /** Six one-digit boxes; on desktop the step scales with the window height so it fits one screen. */
-export function VerifyOtp({ phone, error, verifying, sending, resendTimer, onBack, onResend, onVerify, mode = 'signup' }: VerifyOtpProps) {
+export function VerifyOtp({
+  phone,
+  error,
+  verifying,
+  sending,
+  resendTimer,
+  onBack,
+  onResend,
+  onVerify,
+  mode = 'signup',
+}: VerifyOtpProps) {
   const [otp, setOtp] = useState(EMPTY_OTP);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const complete = otp.every(Boolean);
@@ -117,7 +147,7 @@ export function VerifyOtp({ phone, error, verifying, sending, resendTimer, onBac
                 onChange={(event) => change(event.target.value, i)}
                 onKeyDown={(event) => keyDown(event, i)}
                 onPaste={paste}
-                className="font-display border-partner-input-line bg-partner-input text-partner-ink focus:border-brand-700 h-[50px] w-full min-w-0 rounded-[13px] border-[1.4px] border-solid text-center text-[26px] font-bold outline-none transition-colors focus:border-[1.8px] lg:h-[clamp(76px,8vh,80px)] lg:rounded-[14px]"
+                className="font-display border-partner-input-line bg-partner-input text-partner-ink focus:border-brand-700 h-[50px] w-full min-w-0 rounded-[13px] border-[1.4px] border-solid text-center text-[26px] font-bold transition-colors outline-none focus:border-[1.8px] lg:h-[clamp(76px,8vh,80px)] lg:rounded-[14px]"
               />
             ))}
           </div>

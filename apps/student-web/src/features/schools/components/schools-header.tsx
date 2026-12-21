@@ -4,6 +4,7 @@ import { ChevronRight, LayoutGrid, LogOut, Menu, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { MarketingLogoLink } from '@/shared/ui/marketing-logo-link';
 import { useTeacher, useTeacherLogout } from '../hooks';
 import { schoolsRoutes } from '../model';
 
@@ -48,13 +49,12 @@ export function SchoolsHeader() {
   return (
     <div className="bg-neutral-0 shadow-header sticky top-0 z-20 w-full">
       <header className="bg-neutral-0 mx-auto hidden h-[76px] w-full max-w-[1440px] items-center justify-between px-8 md:flex">
-        <Link
-          href={schoolsRoutes.dashboard()}
-          aria-label="Prepzy home"
+        <MarketingLogoLink
+          fallback={schoolsRoutes.dashboard()}
           className="w-[160px] shrink-0 transition-transform duration-300 ease-in-out hover:scale-[1.05]"
         >
           <Image src="/brand/logo.png" alt="Prepzy" width={104} height={38} priority className="h-auto w-[65%]" />
-        </Link>
+        </MarketingLogoLink>
 
         <div className="flex items-center gap-5">
           <Link
@@ -98,7 +98,7 @@ export function SchoolsHeader() {
 
       {/* Mobile */}
       <header className="bg-neutral-0 flex h-[70px] w-full items-center justify-between px-4 md:hidden">
-        <Link href={schoolsRoutes.dashboard()} aria-label="Prepzy home">
+        <MarketingLogoLink fallback={schoolsRoutes.dashboard()}>
           <Image
             src="/brand/logo-mark.png"
             alt="Prepzy"
@@ -107,7 +107,7 @@ export function SchoolsHeader() {
             priority
             className="w-[40px] scale-110"
           />
-        </Link>
+        </MarketingLogoLink>
         <button
           type="button"
           aria-label={drawerOpen ? 'Close menu' : 'Open menu'}

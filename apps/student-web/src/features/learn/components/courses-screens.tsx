@@ -2,7 +2,17 @@
 
 import { cx, Skeleton } from '@prepzy/design-system';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Captions, Check, ChevronDown, ChevronLeft, FileText, Gauge, PlayCircle, Volume2 } from 'lucide-react';
+import {
+  BookOpen,
+  Captions,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  FileText,
+  Gauge,
+  PlayCircle,
+  Volume2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -10,6 +20,7 @@ import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { learnApi, titleCase, type TextbookSubject } from '../api';
 import { CoverImage, SectionError } from './kit';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 const pill = 'min-w-fit cursor-pointer rounded-lg border-2 px-10 py-[15px] text-[16px] leading-5 font-semibold';
 
@@ -19,8 +30,15 @@ export function CoursesScreen() {
   const searchParams = useSearchParams();
   const [classId, setClassId] = useState(searchParams.get('class') ?? '');
   const [subjectId, setSubjectId] = useState(searchParams.get('subject') ?? '');
-  const classes = useQuery({ queryKey: ['learn', 'classes', exam.examId], queryFn: () => learnApi.classes(exam), staleTime: 10 * 60_000 });
-  const textbooks = useQuery({ queryKey: ['learn', 'textbooks', exam.examId, classId], queryFn: () => learnApi.textbooks(exam, classId) });
+  const classes = useQuery({
+    queryKey: ['learn', 'classes', exam.examId],
+    queryFn: () => learnApi.classes(exam),
+    staleTime: 10 * 60_000,
+  });
+  const textbooks = useQuery({
+    queryKey: ['learn', 'textbooks', exam.examId, classId],
+    queryFn: () => learnApi.textbooks(exam, classId),
+  });
 
   const subjects: TextbookSubject[] = textbooks.data ?? [];
   const selected = subjects.find((s) => s.id === subjectId);
@@ -34,10 +52,12 @@ export function CoursesScreen() {
   return (
     <section className="flex w-full flex-col items-center px-3 md:px-[80px] md:py-2">
       <div className="flex flex-col items-center md:px-[208px]">
-        <h1 className="text-center text-[24px] leading-9 font-bold text-neutral-900 md:text-[36px]">Explore All Courses</h1>
-        <p className="mt-1.5 text-center text-[12px] leading-5 font-medium text-neutral-550 md:mt-4 md:text-[16px] md:leading-[23px]">
-          Explore AI-powered courses designed to make learning engaging and effective. Master subjects with interactive lessons,
-          quizzes, and expert guidance—tailored for every student&apos;s success!
+        <h1 className="text-center text-[24px] leading-9 font-bold text-neutral-900 md:text-[36px]">
+          Explore All Courses
+        </h1>
+        <p className="text-neutral-550 mt-1.5 text-center text-[12px] leading-5 font-medium md:mt-4 md:text-[16px] md:leading-[23px]">
+          Explore AI-powered courses designed to make learning engaging and effective. Master subjects with interactive
+          lessons, quizzes, and expert guidance—tailored for every student&apos;s success!
         </p>
       </div>
 
@@ -48,7 +68,10 @@ export function CoursesScreen() {
             type="button"
             aria-pressed={classId === c.id}
             onClick={() => pickClass(c.id)}
-            className={cx(pill, classId === c.id ? 'bg-brand text-on-brand border-brand/20' : 'bg-info-50/40 text-info border-info/20')}
+            className={cx(
+              pill,
+              classId === c.id ? 'bg-brand text-on-brand border-brand/20' : 'bg-info-50/40 text-info border-info/20',
+            )}
           >
             {c.title}
           </button>
@@ -56,7 +79,11 @@ export function CoursesScreen() {
       </div>
 
       {subjects.length > 0 && (
-        <div role="group" aria-label="Subject" className="border-accent-500/10 bg-accent-50 mt-[62px] hidden w-full items-center gap-6 overflow-x-auto rounded-xl border-2 p-2 md:flex">
+        <div
+          role="group"
+          aria-label="Subject"
+          className="border-accent-500/10 bg-accent-50 mt-[62px] hidden w-full items-center gap-6 overflow-x-auto rounded-xl border-2 p-2 md:flex"
+        >
           {subjects.map((s) => (
             <button
               key={s.id}
@@ -65,7 +92,9 @@ export function CoursesScreen() {
               onClick={() => setSubjectId(subjectId === s.id ? '' : s.id)}
               className={cx(
                 'flex h-11 max-w-[33%] items-center justify-center rounded-lg px-5 text-[16px] leading-5 font-semibold whitespace-nowrap',
-                subjectId === s.id ? 'bg-warning-500 text-on-brand border-2 border-warning-500' : 'bg-surface text-warning-500 border border-warning-100',
+                subjectId === s.id
+                  ? 'bg-warning-500 text-on-brand border-warning-500 border-2'
+                  : 'bg-surface text-warning-500 border-warning-100 border',
               )}
             >
               {s.name}
@@ -89,7 +118,10 @@ export function CoursesScreen() {
               </option>
             ))}
           </select>
-          <ChevronDown aria-hidden className="text-info pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+          <ChevronDown
+            aria-hidden
+            className="text-info pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+          />
         </label>
         <label className="relative w-[163px]">
           <span className="sr-only">Subject</span>
@@ -106,7 +138,10 @@ export function CoursesScreen() {
               </option>
             ))}
           </select>
-          <ChevronDown aria-hidden className="text-warning-500 pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+          <ChevronDown
+            aria-hidden
+            className="text-warning-500 pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+          />
         </label>
       </div>
 
@@ -120,14 +155,16 @@ export function CoursesScreen() {
             ))}
           </div>
         ) : books.length === 0 ? (
-          <p className="text-center text-[16px] text-neutral-550">No courses found for the selected class and subject.</p>
+          <p className="text-neutral-550 text-center text-[16px]">
+            No courses found for the selected class and subject.
+          </p>
         ) : (
           <ul className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-3">
             {books.map((book) => (
               <li key={`${book.subjectName}-${book.id}`}>
                 <Link
                   href={`${routes.courseDetail(exam.slug, book.id)}?class_id=${book.classId}`}
-                  className="border-neutral-100 bg-surface flex h-full flex-col gap-3.5 rounded-xl border-[1.5px] pb-5 shadow-card transition-all duration-300 hover:scale-105 hover:shadow-lg"
+                  className="bg-surface shadow-card flex h-full flex-col gap-3.5 rounded-xl border-[1.5px] border-neutral-100 pb-5 transition-all duration-300 hover:scale-105 hover:shadow-lg"
                 >
                   <span className="block h-[188px] overflow-hidden rounded-t-xl">
                     <CoverImage src={book.image} alt={book.name} />
@@ -158,7 +195,10 @@ export function CoursesScreen() {
 export function CourseDetailScreen({ courseId }: { courseId: string }) {
   const exam = useExam();
   const course = useQuery({ queryKey: ['learn', 'course', courseId], queryFn: () => learnApi.course(courseId) });
-  const curriculum = useQuery({ queryKey: ['learn', 'curriculum', courseId], queryFn: () => learnApi.curriculum(courseId) });
+  const curriculum = useQuery({
+    queryKey: ['learn', 'curriculum', courseId],
+    queryFn: () => learnApi.curriculum(courseId),
+  });
   const subscribed = useQuery({ queryKey: ['learn', 'subscribed-classes'], queryFn: learnApi.subscribedClasses });
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -181,13 +221,13 @@ export function CourseDetailScreen({ courseId }: { courseId: string }) {
 
   return (
     <div className="mx-6 mt-5 mb-6 flex flex-col gap-5 md:mx-[76px]">
-      <Link
+      <HistoryBackLink
         href={routes.courses(exam.slug)}
-        className="flex w-fit items-center gap-2 rounded-[10px] bg-neutral-100 p-2.5 text-[16px] leading-[22px] font-semibold text-neutral-900 hover:bg-neutral-150"
+        className="hover:bg-neutral-150 flex w-fit items-center gap-2 rounded-[10px] bg-neutral-100 p-2.5 text-[16px] leading-[22px] font-semibold text-neutral-900"
       >
         <ChevronLeft aria-hidden className="size-6" />
-        Back to Courses
-      </Link>
+        Back
+      </HistoryBackLink>
 
       <div className="flex flex-col gap-5 md:flex-row">
         <div className="h-[170px] w-full overflow-hidden rounded-xl md:h-[418px] md:w-2/3">
@@ -236,20 +276,32 @@ export function CourseDetailScreen({ courseId }: { courseId: string }) {
           <div className="mt-8 mb-10 md:pl-3">
             <div className="flex flex-wrap gap-2.5">
               {[detail.className, detail.subjectName].filter(Boolean).map((chip) => (
-                <span key={chip} className="border-info-50 bg-info-50/40 text-info flex h-9 items-center rounded-md border-[1.5px] px-3.5 text-[12px] leading-3">
+                <span
+                  key={chip}
+                  className="border-info-50 bg-info-50/40 text-info flex h-9 items-center rounded-md border-[1.5px] px-3.5 text-[12px] leading-3"
+                >
                   {titleCase(chip)}
                 </span>
               ))}
             </div>
-            <h1 className="mt-3 text-[24px] leading-[30px] font-bold text-neutral-900 md:text-[36px] md:leading-9">{detail.title}</h1>
-            <p className="mt-3 text-[16px] leading-[21px] font-medium text-neutral-900">{titleCase(detail.description)}</p>
+            <h1 className="mt-3 text-[24px] leading-[30px] font-bold text-neutral-900 md:text-[36px] md:leading-9">
+              {detail.title}
+            </h1>
+            <p className="mt-3 text-[16px] leading-[21px] font-medium text-neutral-900">
+              {titleCase(detail.description)}
+            </p>
           </div>
           {detail.outcomes.length > 0 && (
             <div className="pb-10 md:pl-3">
-              <h2 className="mb-5 text-[20px] leading-5 font-bold text-neutral-900 md:text-[24px] md:leading-6">What You&apos;ll Learn?</h2>
+              <h2 className="mb-5 text-[20px] leading-5 font-bold text-neutral-900 md:text-[24px] md:leading-6">
+                What You&apos;ll Learn?
+              </h2>
               <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {detail.outcomes.map((outcome) => (
-                  <li key={outcome} className="border-info-50 bg-surface flex flex-col gap-3 rounded-xl border-[1.5px] p-6">
+                  <li
+                    key={outcome}
+                    className="border-info-50 bg-surface flex flex-col gap-3 rounded-xl border-[1.5px] p-6"
+                  >
                     <Check aria-hidden className="text-info size-5" />
                     <p className="text-[16px] leading-[21px] font-medium text-neutral-950">{outcome}</p>
                   </li>

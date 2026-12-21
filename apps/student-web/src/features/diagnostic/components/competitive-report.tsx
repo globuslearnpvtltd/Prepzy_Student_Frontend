@@ -50,21 +50,34 @@ function MarksBar({ subject }: { subject: SubjectStrength }) {
         aria-label={`${percent}% (${formatMarks(subject.obtained)} out of ${formatMarks(subject.total)} marks)`}
         className="bg-brand-75 relative h-2 min-w-0 flex-1 overflow-hidden rounded-[4px]"
       >
-        <div className="bg-brand absolute top-0 left-0 h-full rounded-[4px] transition-[width] duration-500" style={{ width: `${fill}%` }} />
+        <div
+          className="bg-brand absolute top-0 left-0 h-full rounded-[4px] transition-[width] duration-500"
+          style={{ width: `${fill}%` }}
+        />
       </div>
       <span className="shrink-0 text-[14px] font-semibold whitespace-nowrap text-neutral-900">{percent}%</span>
     </div>
   );
 }
 
-function SubjectHalf({ kind, subject, body }: { kind: 'strongest' | 'weakest'; subject: SubjectStrength; body: string }) {
+function SubjectHalf({
+  kind,
+  subject,
+  body,
+}: {
+  kind: 'strongest' | 'weakest';
+  subject: SubjectStrength;
+  body: string;
+}) {
   const strongest = kind === 'strongest';
   const Icon = strongest ? TrendingUp : Target;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[10px] p-5">
       <div className="flex items-center gap-2">
         <Icon aria-hidden className={cx('size-[18px] shrink-0', strongest ? 'text-accent-400' : 'text-danger')} />
-        <span className={cx('text-[12px] font-semibold whitespace-nowrap', strongest ? 'text-accent-400' : 'text-danger')}>
+        <span
+          className={cx('text-[12px] font-semibold whitespace-nowrap', strongest ? 'text-accent-400' : 'text-danger')}
+        >
           {strongest ? 'Strongest right now' : 'Needs the most time'}
         </span>
       </div>
@@ -122,7 +135,7 @@ export function CompetitiveOverview({
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
             <span className="text-[18px] font-bold text-neutral-800">Atlas AI</span>
-            {message && <p className="text-[16px] leading-6 text-neutral-550">{message}</p>}
+            {message && <p className="text-neutral-550 text-[16px] leading-6">{message}</p>}
           </div>
         </div>
 
@@ -202,9 +215,12 @@ function SubjectDetail({ subject, chapters }: { subject: SubjectStrength; chapte
           {showTopics && (
             <ul className="flex flex-col gap-[6px]">
               {own.map((c) => (
-                <li key={c.id} className="bg-surface flex items-center justify-between gap-3 rounded-[8px] px-[10px] py-2">
+                <li
+                  key={c.id}
+                  className="bg-surface flex items-center justify-between gap-3 rounded-[8px] px-[10px] py-2"
+                >
                   <span className="min-w-0 truncate text-[13px] leading-5 font-medium text-neutral-900">{c.name}</span>
-                  <span className="shrink-0 text-[12px] leading-[18px] font-semibold text-neutral-550">
+                  <span className="text-neutral-550 shrink-0 text-[12px] leading-[18px] font-semibold">
                     {c.correct}/{c.questions} correct
                   </span>
                 </li>
@@ -222,7 +238,9 @@ function SubjectTag({ tag }: { tag: 'strong' | 'focus' }) {
     <span
       className={cx(
         'inline-flex items-center rounded-full border px-2 py-1 text-[11px] leading-[17px] font-semibold whitespace-nowrap',
-        tag === 'strong' ? 'border-success-100 bg-success-50 text-success-700' : 'border-accent-100 bg-accent-50 text-accent-800',
+        tag === 'strong'
+          ? 'border-success-100 bg-success-50 text-success-700'
+          : 'border-accent-100 bg-accent-50 text-accent-800',
       )}
     >
       {tag === 'strong' ? 'Strongest' : 'Needs focus'}
@@ -283,7 +301,10 @@ export function CompetitiveSubjects({
                     </span>
                   </span>
                   <span className="hidden w-[85px] shrink-0 md:block">{tag && <SubjectTag tag={tag} />}</span>
-                  <ChevronDown aria-hidden className={cx('size-[18px] shrink-0 text-neutral-900 transition-transform', open && 'rotate-180')} />
+                  <ChevronDown
+                    aria-hidden
+                    className={cx('size-[18px] shrink-0 text-neutral-900 transition-transform', open && 'rotate-180')}
+                  />
                 </span>
               </button>
               {open && (
@@ -410,8 +431,10 @@ function LearningPaceCard({ pace }: { pace: DiagnosticResult['pace'] }) {
 
   return (
     <div className="border-accent-100 bg-accent-50 flex w-full flex-col gap-3 overflow-hidden rounded-[24px] border-2 p-5 md:p-6">
-      <span className="text-[24px] leading-8 font-bold text-neutral-900 md:text-[28px] md:leading-9">How you used the time</span>
-      <span className="text-[14px] leading-[22px] text-neutral-550">
+      <span className="text-[24px] leading-8 font-bold text-neutral-900 md:text-[28px] md:leading-9">
+        How you used the time
+      </span>
+      <span className="text-neutral-550 text-[14px] leading-[22px]">
         {active?.meaning ?? "There wasn't enough timing data in this test to read your pace."}
       </span>
       {hasPace && (
@@ -429,10 +452,16 @@ function LearningPaceCard({ pace }: { pace: DiagnosticResult['pace'] }) {
               {Array.from({ length: blockCount }, (_, i) => (
                 <span
                   key={i}
-                  className={cx('relative min-w-0 flex-1 overflow-hidden rounded-[4px]', i < fullBlocks ? 'bg-accent-400' : 'bg-brand-175')}
+                  className={cx(
+                    'relative min-w-0 flex-1 overflow-hidden rounded-[4px]',
+                    i < fullBlocks ? 'bg-accent-400' : 'bg-brand-175',
+                  )}
                 >
                   {i === fullBlocks && partial > 0 && (
-                    <span className="bg-accent-400 absolute inset-x-0 bottom-0 rounded-[2px]" style={{ height: `${Math.max(10, partial * 100)}%` }} />
+                    <span
+                      className="bg-accent-400 absolute inset-x-0 bottom-0 rounded-[2px]"
+                      style={{ height: `${Math.max(10, partial * 100)}%` }}
+                    />
                   )}
                 </span>
               ))}
@@ -441,7 +470,12 @@ function LearningPaceCard({ pace }: { pace: DiagnosticResult['pace'] }) {
               {SCALES.pace.map((option) => (
                 <span
                   key={option.key}
-                  className={cx('min-w-0 flex-1', option.key === active?.key ? PACE_ACTIVE_CLASS : (PACE_LABEL_CLASS[option.key] ?? PACE_LABEL_CLASS.normal))}
+                  className={cx(
+                    'min-w-0 flex-1',
+                    option.key === active?.key
+                      ? PACE_ACTIVE_CLASS
+                      : (PACE_LABEL_CLASS[option.key] ?? PACE_LABEL_CLASS.normal),
+                  )}
                 >
                   {option.label}
                 </span>
@@ -474,8 +508,20 @@ function BackSlip({ kind, side, className }: { kind: SlipKind; side: 'left' | 'r
   const c = SLIP_CONTENT[kind];
   const right = side === 'right';
   return (
-    <div className={cx('border-brand-75 absolute h-[188px] w-[150px] rounded-[20px] border-[1.5px] bg-neutral-50', slipShadow, className)}>
-      <span className={cx('text-brand/85 absolute leading-none font-bold whitespace-nowrap', BACK_GLYPH_CLASS[kind], right ? 'right-[16.5px]' : 'left-[16.5px]')}>
+    <div
+      className={cx(
+        'border-brand-75 absolute h-[188px] w-[150px] rounded-[20px] border-[1.5px] bg-neutral-50',
+        slipShadow,
+        className,
+      )}
+    >
+      <span
+        className={cx(
+          'text-brand/85 absolute leading-none font-bold whitespace-nowrap',
+          BACK_GLYPH_CLASS[kind],
+          right ? 'right-[16.5px]' : 'left-[16.5px]',
+        )}
+      >
         {c.glyph}
       </span>
       <span
@@ -491,7 +537,12 @@ function BackSlip({ kind, side, className }: { kind: SlipKind; side: 'left' | 'r
         ))}
       </span>
       <span className="bg-brand/15 absolute top-[142.5px] left-[16.5px] h-[6px] w-[114px] rounded-[3px]" />
-      <span className={cx('bg-brand/15 absolute top-[156.5px] h-[6px] w-[60px] rounded-[3px]', right ? 'left-[70.5px]' : 'left-[16.5px]')} />
+      <span
+        className={cx(
+          'bg-brand/15 absolute top-[156.5px] h-[6px] w-[60px] rounded-[3px]',
+          right ? 'left-[70.5px]' : 'left-[16.5px]',
+        )}
+      />
     </div>
   );
 }
@@ -502,7 +553,9 @@ function FrontSlip({ kind, isBest }: { kind: SlipKind; isBest: boolean }) {
     <div
       className={cx(
         'absolute top-[4.5px] left-[88px] h-[220px] w-[176px] rotate-[3deg] rounded-[20px]',
-        isBest ? 'bg-brand drop-shadow-[0px_16px_16px_rgba(61,52,139,0.28)]' : cx('border-brand-75 border-[1.5px] bg-neutral-50', slipShadow),
+        isBest
+          ? 'bg-brand drop-shadow-[0px_16px_16px_rgba(61,52,139,0.28)]'
+          : cx('border-brand-75 border-[1.5px] bg-neutral-50', slipShadow),
       )}
     >
       <span
@@ -525,7 +578,12 @@ function FrontSlip({ kind, isBest }: { kind: SlipKind; isBest: boolean }) {
           style={{ top: line.top, width: line.w }}
         />
       ))}
-      <span className={cx('absolute top-[182px] left-4 text-[14px] font-semibold whitespace-nowrap', isBest ? 'text-on-brand' : 'text-brand')}>
+      <span
+        className={cx(
+          'absolute top-[182px] left-4 text-[14px] font-semibold whitespace-nowrap',
+          isBest ? 'text-on-brand' : 'text-brand',
+        )}
+      >
         {c.label.join(' ')}
       </span>
       {isBest && (
@@ -544,7 +602,10 @@ function FrontSlip({ kind, isBest }: { kind: SlipKind; isBest: boolean }) {
 
 function QuestionSlips({ leaning }: { leaning: SlipKind | null }) {
   const front: SlipKind = leaning ?? 'conceptual';
-  const [left, right] = (['numerical', 'case_based', 'conceptual'] as SlipKind[]).filter((k) => k !== front) as [SlipKind, SlipKind];
+  const [left, right] = (['numerical', 'case_based', 'conceptual'] as SlipKind[]).filter((k) => k !== front) as [
+    SlipKind,
+    SlipKind,
+  ];
   return (
     // Fixed-size illustration; scaled down on phones instead of reflowing.
     <div className="flex w-full shrink-0 justify-center md:w-auto">
@@ -565,7 +626,13 @@ export const thinkingStyleKey = (thinking: DiagnosticResult['thinking']): string
   return hasSignal && SCALES.thinking.some((o) => o.key === thinking.leaning) ? thinking.leaning! : 'balanced';
 };
 
-function ThinkingStyleCard({ thinking, aiSuggestion }: { thinking: DiagnosticResult['thinking']; aiSuggestion: string | null }) {
+function ThinkingStyleCard({
+  thinking,
+  aiSuggestion,
+}: {
+  thinking: DiagnosticResult['thinking'];
+  aiSuggestion: string | null;
+}) {
   const key = thinkingStyleKey(thinking);
   const option = SCALES.thinking.find((o) => o.key === key) ?? null;
   const leaning = key === 'balanced' ? null : (key as SlipKind);
@@ -584,7 +651,9 @@ function ThinkingStyleCard({ thinking, aiSuggestion }: { thinking: DiagnosticRes
         </div>
         {meaning && (
           <div className="border-brand-75 bg-surface flex flex-col items-start gap-2 rounded-[16px] border px-[14px] py-3">
-            <span className="bg-accent-400 text-on-brand rounded-full px-3 py-[5px] text-[12px] font-semibold whitespace-nowrap">What this means</span>
+            <span className="bg-accent-400 text-on-brand rounded-full px-3 py-[5px] text-[12px] font-semibold whitespace-nowrap">
+              What this means
+            </span>
             <span className="text-[14px] leading-[22px] text-neutral-900">{meaning}</span>
           </div>
         )}

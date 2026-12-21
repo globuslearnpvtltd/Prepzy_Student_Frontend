@@ -20,6 +20,7 @@ import { CompetitiveBreadcrumb, competitivePage } from './player-competitive';
 import { QuestionGrid, REVIEW_LEGEND, StatusLegend } from './question-palette';
 import { ReportProblem } from './report-problem';
 import { RichText } from './rich-text';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 // Loaded on demand (and keeps exam-engine → assistant out of the static import graph).
 const ReviewChat = dynamic(() => import('@/features/assistant/ui').then((m) => m.ReviewChat), { ssr: false });
@@ -40,7 +41,7 @@ export function ResultView({ testType, attemptId }: { testType: TestTypeKey; att
         description={userMessage(result.error)}
         action={
           <Button asChild intent="outline">
-            <Link href={home.href}>Back to {home.label}</Link>
+            <HistoryBackLink href={home.href}>Back to {home.label}</HistoryBackLink>
           </Button>
         }
       />
@@ -167,13 +168,13 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
 function BoardResult({ result, home }: { result: ExamResult; home: { label: string; href: string } }) {
   return (
     <div className="flex flex-col gap-3 p-5">
-      <Link
+      <HistoryBackLink
         href={home.href}
         aria-label={`Back to ${home.label}`}
         className="bg-surface shadow-card flex size-10 items-center justify-center rounded-full"
       >
         <ChevronLeft aria-hidden className="size-5" />
-      </Link>
+      </HistoryBackLink>
       <header className="bg-brand-600 text-on-brand flex items-center justify-between rounded-[14px] px-5 py-4">
         <h1 className="text-lg font-medium">Your Score</h1>
         <p className="text-lg font-semibold" aria-label={`Score ${result.obtained} out of ${result.totalMarks}`}>

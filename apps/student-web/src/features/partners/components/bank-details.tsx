@@ -1,7 +1,18 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Clock, DollarSign, EyeOff, Info, Lock, RefreshCw, Shield, TriangleAlert, type LucideIcon } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  DollarSign,
+  EyeOff,
+  Info,
+  Lock,
+  RefreshCw,
+  Shield,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import type { BankDetails, KycStatus } from '../api';
@@ -31,10 +42,16 @@ function banner(status: KycStatus, details: BankDetails | null): { title: string
       };
     case 'verified': {
       const bank = bankLabel(details);
-      return { title: details?.verifiedAt ? `Verified on ${longDate(details.verifiedAt)}` : 'Verified', desc: bank ? `Payout requests are paid to ${bank}.` : 'Payouts are enabled.' };
+      return {
+        title: details?.verifiedAt ? `Verified on ${longDate(details.verifiedAt)}` : 'Verified',
+        desc: bank ? `Payout requests are paid to ${bank}.` : 'Payouts are enabled.',
+      };
     }
     case 'rejected':
-      return { title: 'Resubmission needed', desc: "Something didn't check out. Please review your details and submit them again." };
+      return {
+        title: 'Resubmission needed',
+        desc: "Something didn't check out. Please review your details and submit them again.",
+      };
     default:
       return {
         title: 'Add your PAN and bank account',
@@ -47,9 +64,26 @@ const inputClass =
   'w-full rounded-[12px] border border-partner-field-line bg-neutral-0 px-3.5 py-3 text-[14px] text-brand-950 outline-none transition-colors focus:border-brand-700 focus:shadow-focus-ring read-only:bg-partner-canvas read-only:text-partner-grey';
 
 /** Each field in its own card, with its icon (as in the design). */
-const FIELD_ICON: Record<string, LucideIcon> = { 'partner-holder': Shield, 'partner-pan': Lock, 'partner-account': DollarSign, 'partner-ifsc': Info };
+const FIELD_ICON: Record<string, LucideIcon> = {
+  'partner-holder': Shield,
+  'partner-pan': Lock,
+  'partner-account': DollarSign,
+  'partner-ifsc': Info,
+};
 
-function Field({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
+function Field({
+  id,
+  label,
+  error,
+  hint,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
   const Icon = FIELD_ICON[id] ?? Info;
   return (
     <div className="border-partner-border bg-neutral-0 rounded-[16px] border p-4">
@@ -172,7 +206,11 @@ function BankForm({ details, onSaved }: { details: BankDetails | null; onSaved: 
           id="partner-account"
           label="Bank account number"
           error={errors.bankAccountNumber?.message}
-          hint={details?.accountNumberMasked && !accountNumber ? `On file: ${details.accountNumberMasked}. Enter a new number to change it.` : undefined}
+          hint={
+            details?.accountNumberMasked && !accountNumber
+              ? `On file: ${details.accountNumberMasked}. Enter a new number to change it.`
+              : undefined
+          }
         >
           <input
             id="partner-account"
@@ -218,7 +256,10 @@ function BankForm({ details, onSaved }: { details: BankDetails | null; onSaved: 
             aria-describedby={ownNameError ? 'partner-own-name-error' : undefined}
             className="accent-brand-700 mt-[2px] h-[18px] w-[18px] shrink-0"
           />
-          <span>This PAN and bank account are in my own name. If I joined on behalf of my child, these are my details as the parent.</span>
+          <span>
+            This PAN and bank account are in my own name. If I joined on behalf of my child, these are my details as the
+            parent.
+          </span>
         </label>
         {ownNameError && (
           <p id="partner-own-name-error" className="text-partner-red mt-1 mb-0 pl-7 text-[12px]">
@@ -282,7 +323,9 @@ export function PartnerBankDetails() {
   return (
     <PartnerShell profile={profile.data} active="kyc">
       <div className="flex flex-col gap-6">
-        <h1 className="text-brand-950 m-0 text-[24px] leading-tight font-bold sm:text-[28px]">KYC &amp; bank details</h1>
+        <h1 className="text-brand-950 m-0 text-[24px] leading-tight font-bold sm:text-[28px]">
+          KYC &amp; bank details
+        </h1>
 
         <section role="status" className={`flex items-start gap-3.5 rounded-[16px] border p-5 ${tone.box}`}>
           <StatusIcon size={22} className={`mt-0.5 shrink-0 ${tone.text}`} aria-hidden />
@@ -317,7 +360,8 @@ export function PartnerBankDetails() {
                       Change bank details
                     </button>
                     <span className="text-partner-grey text-[13px] leading-[19px]">
-                      Changing verified details sends your account back for review. You cannot request payouts until it is verified again.
+                      Changing verified details sends your account back for review. You cannot request payouts until it
+                      is verified again.
                     </span>
                   </div>
                 )}
@@ -325,7 +369,10 @@ export function PartnerBankDetails() {
             )}
           </div>
 
-          <section aria-label="Your data is protected" className="border-partner-border bg-neutral-0 flex-[1_1_260px] rounded-[20px] border p-6">
+          <section
+            aria-label="Your data is protected"
+            className="border-partner-border bg-neutral-0 flex-[1_1_260px] rounded-[20px] border p-6"
+          >
             <div className="mb-3.5 flex items-center gap-2">
               <span className="bg-partner-tile text-brand-700 grid h-8 w-8 place-items-center rounded-[8px]">
                 <Shield size={15} aria-hidden />

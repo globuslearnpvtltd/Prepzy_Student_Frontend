@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { env } from '@/shared/config/env';
+import { MarketingLogoLink } from '@/shared/ui/marketing-logo-link';
 
 /** Frame pieces shared by the partner sign-in and sign-up screens (ported from the previous app). */
 export const ASSET = '/illustrations/partners';
@@ -34,7 +35,15 @@ export const HERO_GRADIENT = {
   success: 'bg-[linear-gradient(121.73deg,var(--color-partner-hero)_0%,var(--color-brand-800)_74.074%)]',
 };
 
-export function BrandPanel({ heading, subtitle, fitScreen = false }: { heading: ReactNode; subtitle: string; fitScreen?: boolean }) {
+export function BrandPanel({
+  heading,
+  subtitle,
+  fitScreen = false,
+}: {
+  heading: ReactNode;
+  subtitle: string;
+  fitScreen?: boolean;
+}) {
   return (
     <aside
       className={`sticky top-0 hidden h-screen w-1/2 shrink-0 overflow-hidden lg:block xl:w-[660px] ${fitScreen ? '' : 'min-h-[720px]'} ${HERO_GRADIENT.panel}`}
@@ -56,7 +65,10 @@ export function BrandPanel({ heading, subtitle, fitScreen = false }: { heading: 
         <p className="text-partner-hero-text m-0 text-[19px] leading-[28px]">{subtitle}</p>
         <ul className="m-0 flex w-full list-none flex-col gap-[12px] p-0">
           {PERKS.map((perk) => (
-            <li key={perk.label} className="bg-neutral-0/10 flex items-center gap-[14px] rounded-[16px] py-[10px] pr-[20px] pl-[16px]">
+            <li
+              key={perk.label}
+              className="bg-neutral-0/10 flex items-center gap-[14px] rounded-[16px] py-[10px] pr-[20px] pl-[16px]"
+            >
               <span className="bg-neutral-0 flex size-[40px] shrink-0 items-center justify-center rounded-[12px]">
                 <Image src={`${ASSET}/${perk.icon}`} alt="" width={20} height={20} />
               </span>
@@ -85,11 +97,13 @@ export function BrandPanel({ heading, subtitle, fitScreen = false }: { heading: 
   );
 }
 
+/** Where the logo goes without a marketing URL: the parent domain, when it is a full URL. */
+const WEBSITE_FALLBACK = /^https?:/.test(env.parentDomain) ? env.parentDomain : undefined;
+
 export function PartnerLogo() {
   return (
-    <a
-      href={env.parentDomain}
-      aria-label="Prepzy home"
+    <MarketingLogoLink
+      fallback={WEBSITE_FALLBACK}
       className="absolute top-[24px] right-[24px] hidden h-[65px] w-[184.659px] overflow-hidden lg:block"
     >
       <Image
@@ -99,7 +113,7 @@ export function PartnerLogo() {
         height={500}
         className="absolute top-[-91.48%] left-0 h-[284.09%] w-full max-w-none"
       />
-    </a>
+    </MarketingLogoLink>
   );
 }
 
@@ -127,7 +141,9 @@ export function MobileBanner({
   subtitleClassName?: string;
 }) {
   return (
-    <header className={`relative min-h-[318px] overflow-hidden rounded-b-[30px] px-[24px] pt-[26px] pb-[62px] lg:hidden ${HERO_GRADIENT.banner}`}>
+    <header
+      className={`relative min-h-[318px] overflow-hidden rounded-b-[30px] px-[24px] pt-[26px] pb-[62px] lg:hidden ${HERO_GRADIENT.banner}`}
+    >
       <div className="pointer-events-none absolute top-[128px] left-0 h-[230px] w-full overflow-hidden">
         <Image
           src={`${ASSET}/brand-waves-mobile.svg`}
@@ -138,9 +154,9 @@ export function MobileBanner({
         />
       </div>
       <div className="relative flex items-center justify-between">
-        <a href={env.parentDomain} aria-label="Prepzy home">
+        <MarketingLogoLink fallback={WEBSITE_FALLBACK}>
           <Image src="/brand/logo-white.png" alt="Prepzy" width={102.928} height={34.584} />
-        </a>
+        </MarketingLogoLink>
         <span className="text-partner-hero-label text-[14px] leading-[normal] font-semibold whitespace-nowrap uppercase">
           {label}
         </span>
@@ -174,7 +190,15 @@ export interface InfoCard {
 }
 
 /** `fitHeight` scales the cards with the window height on desktop, for steps that must fit one screen. */
-export function InfoCards({ heading, cards, fitHeight = false }: { heading: string; cards: InfoCard[]; fitHeight?: boolean }) {
+export function InfoCards({
+  heading,
+  cards,
+  fitHeight = false,
+}: {
+  heading: string;
+  cards: InfoCard[];
+  fitHeight?: boolean;
+}) {
   return (
     <>
       <h2
@@ -195,7 +219,9 @@ export function InfoCards({ heading, cards, fitHeight = false }: { heading: stri
             >
               <Image src={`${ASSET}/${card.icon}`} alt="" width={22} height={22} />
             </span>
-            <h3 className="font-display text-partner-ink m-0 text-[17px] leading-[normal] font-semibold">{card.title}</h3>
+            <h3 className="font-display text-partner-ink m-0 text-[17px] leading-[normal] font-semibold">
+              {card.title}
+            </h3>
             <p className="text-partner-muted m-0 text-[14px] leading-[20px]">{card.desc}</p>
           </li>
         ))}
@@ -216,8 +242,12 @@ export function MobileValueCards({ items }: { items: ValueItem[] }) {
           <span className="bg-partner-tile flex size-[40px] shrink-0 items-center justify-center rounded-[11px]">
             <Image src={`${ASSET}/${item.icon}`} alt="" width={20} height={20} />
           </span>
-          <span className="text-partner-ink min-w-0 flex-1 text-[15px] leading-[normal] font-semibold">{item.label}</span>
-          <span className="font-display text-brand-700 text-[20px] leading-[normal] font-bold whitespace-nowrap">{item.value}</span>
+          <span className="text-partner-ink min-w-0 flex-1 text-[15px] leading-[normal] font-semibold">
+            {item.label}
+          </span>
+          <span className="font-display text-brand-700 text-[20px] leading-[normal] font-bold whitespace-nowrap">
+            {item.value}
+          </span>
         </li>
       ))}
     </ul>
@@ -239,7 +269,9 @@ export function MobileInfoCards({ heading, cards }: { heading: string; cards: In
               <Image src={`${ASSET}/${card.mobileIcon ?? card.icon}`} alt="" width={20} height={20} />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-              <h3 className="font-display text-partner-ink m-0 text-[18px] leading-[normal] font-semibold">{card.title}</h3>
+              <h3 className="font-display text-partner-ink m-0 text-[18px] leading-[normal] font-semibold">
+                {card.title}
+              </h3>
               <p className="text-partner-muted m-0 text-[14.5px] leading-[normal]">{card.desc}</p>
             </div>
           </li>

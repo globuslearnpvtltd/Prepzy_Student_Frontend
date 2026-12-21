@@ -33,7 +33,7 @@ interface SetupChoice {
 export function SetupForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { phone, examId, preselectedClassId, reset } = useOnboardingStore();
+  const { phone, examId, preselectedClassId, preselectedTargetYear, next, reset } = useOnboardingStore();
   const catalog = useExamCatalog();
   const exam = useMemo(() => (examId ? examFromCatalog(catalog.data, examId) : null), [catalog.data, examId]);
   const options = useQuery({
@@ -71,10 +71,11 @@ export function SetupForm() {
       rememberExam(target.slug);
       // Welcome screen first (free Topper month, coupon / referral code), then the dashboard. A new sign-up always
       // sees it, even on a browser that has shown it before. Exams whose sign-up grants no Topper month skip it.
+      // A website link's page (kept from /get-started) comes after the welcome screen instead of the dashboard.
       if (target.onboarding.kind === 'choose-class' && target.onboarding.welcome === false) {
-        router.replace(routes.dashboard(target.slug));
+        router.replace(next ?? routes.dashboard(target.slug));
       } else {
-        startWelcomeVisit();
+        startWelcomeVisit(next);
         router.replace(routes.welcome(target.slug));
       }
       reset();
@@ -101,6 +102,7 @@ export function SetupForm() {
     <TargetYearSetup
       exam={exam}
       lengths={options.data?.choose === 'target_year' ? options.data.planLengths : null}
+      preselectedYear={preselectedTargetYear}
       loadError={options.isError ? options.error : null}
       submitting={complete.isPending}
       error={complete.error}
@@ -127,6 +129,7 @@ type Scope = 'only' | 'bundle';
 function TargetYearSetup({
   exam,
   lengths,
+  preselectedYear = null,
   loadError,
   submitting,
   error,
@@ -134,6 +137,8 @@ function TargetYearSetup({
 }: {
   exam: ExamConfig;
   lengths: PlanLengthOption[] | null;
+  /** Target year a website link names: its card starts selected. */
+  preselectedYear?: number | null;
   loadError: unknown;
   submitting: boolean;
   error: unknown;
@@ -144,6 +149,13 @@ function TargetYearSetup({
   const [onScope, setOnScope] = useState(false);
   const chosen = lengths?.find((l) => String(l.planLength) === length) ?? null;
   const year = new Date().getFullYear();
+
+  // The target year of a website link, once the lengths arrive (the student can still pick another).
+  useEffect(() => {
+    if (length || !lengths || !preselectedYear) return;
+    const match = lengths.find((l) => (l.targetYear ?? year + l.planLength) === preselectedYear);
+    if (match) setLength(String(match.planLength));
+  }, [length, lengths, preselectedYear, year]);
 
   const bundleNames = chosen?.bundleTitles.join(' + ') || 'the bundled exams';
   const bundleDetail =

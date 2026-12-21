@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { userMessage } from '@/shared/lib/errors';
 import { CrumbTrail } from '@/shared/ui/crumb-trail';
+import { useHistoryBack } from '@/shared/hooks/use-history-back';
 
 export const COURSE_FALLBACK = '/illustrations/tests/course.jpg';
 
@@ -72,11 +73,13 @@ export function Breadcrumb({
   className?: string;
   children?: React.ReactNode;
 }) {
+  const historyBack = useHistoryBack();
   return (
     <div className={cx('flex min-w-0 items-center gap-2 sm:gap-4', className)}>
       <Link
         href={backHref}
-        className="bg-surface text-neutral-700 hover:bg-neutral-50 flex shrink-0 items-center gap-2 rounded-xl px-3 py-[11px] text-sm font-semibold shadow-sm sm:px-4 lg:px-3.5 lg:py-3.5"
+        onClick={historyBack}
+        className="bg-surface flex shrink-0 items-center gap-2 rounded-xl px-3 py-[11px] text-sm font-semibold text-neutral-700 shadow-sm hover:bg-neutral-50 sm:px-4 lg:px-3.5 lg:py-3.5"
       >
         <ArrowLeft aria-hidden className="size-4" />
         <span className="hidden whitespace-nowrap sm:inline">Back</span>
@@ -96,7 +99,11 @@ export function Breadcrumb({
               <span className="whitespace-nowrap">{crumb.label}</span>
             );
           return crumb.href && !last ? (
-            <Link href={crumb.href} aria-label={crumb.label} className="text-brand flex items-center text-sm font-bold hover:underline">
+            <Link
+              href={crumb.href}
+              aria-label={crumb.label}
+              className="text-brand flex items-center text-sm font-bold hover:underline"
+            >
               {label}
             </Link>
           ) : (
@@ -133,8 +140,8 @@ export function DidYouKnow() {
         </svg>
       </span>
       <div className="flex flex-col gap-1">
-        <p className="text-neutral-800 text-[16px] leading-6 font-bold">Did you know?</p>
-        <p className="text-neutral-700 text-[14px] leading-6 italic md:text-[16px]">
+        <p className="text-[16px] leading-6 font-bold text-neutral-800">Did you know?</p>
+        <p className="text-[14px] leading-6 text-neutral-700 italic md:text-[16px]">
           &quot;The speed of light can actually slow down when passing through water or glass!&quot;
         </p>
       </div>

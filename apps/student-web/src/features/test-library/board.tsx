@@ -14,6 +14,7 @@ import { SubjectCardGrid } from '@/shared/ui/subject-card';
 import { BoardCustomTestBuilder, BoardSavedTests } from './board-custom';
 import { libraryApi, type BoardPaper, type BoardPaperKind } from './api';
 import { EmptyState, GridSkeleton, LoadError, pad2 } from './kit';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 /** `text` names the exam on screen (its label, e.g. "CBSE", "JAC"). */
 const KIND_COPY: Record<BoardPaperKind, { tab: string; title: string; text: (exam: string) => string; page: string }> =
@@ -212,13 +213,13 @@ export function BoardPaperSets({ kind, subjectId }: { kind: BoardPaperKind; subj
     <div className="flex flex-col">
       <div className="bg-surface flex flex-col gap-6 px-5 pt-8 pb-10 md:px-10">
         <div className="flex items-center justify-between gap-4">
-          <Link
+          <HistoryBackLink
             href={routes.assessments(exam.slug)}
             aria-label="Back to Assessments"
             className="border-neutral-150 flex size-10 items-center justify-center rounded-full border"
           >
             <ChevronLeft aria-hidden className="size-5" />
-          </Link>
+          </HistoryBackLink>
           <h1 className="text-[28px] font-semibold text-neutral-950">{KIND_COPY[kind].page}</h1>
           <div className="flex gap-2">
             {(query.data?.subjects.length ?? 0) > 1 && (

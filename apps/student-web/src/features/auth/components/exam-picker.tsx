@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { findExam } from '@/shared/config/exams';
+import { examSlugOf } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { userMessage } from '@/shared/lib/errors';
 import { authApi } from '../api';
@@ -34,7 +35,15 @@ export function ExamPicker() {
   // Preselect the exam from a marketing link once the list arrives.
   useEffect(() => {
     if (selected || !exams.data || !preselectedExam) return;
-    const match = exams.data.find((e) => e.name.toLowerCase() === preselectedExam.toLowerCase());
+    // Website links name the exam by its exam_slice (`neet-ug`) or URL slug (`neet`); older ones by its name.
+    const wanted = preselectedExam.trim().toLowerCase();
+    const slug = examSlugOf(wanted);
+    const match = exams.data.find(
+      (e) =>
+        e.name.toLowerCase() === wanted ||
+        e.examSlice.toLowerCase() === wanted ||
+        (!!slug && examSlugOf(e.examSlice) === slug),
+    );
     if (match) setSelected(String(match.examId));
   }, [exams.data, preselectedExam, selected]);
 
@@ -150,7 +159,10 @@ function ExamImage({ exam }: { exam: ExamOption }) {
   return (
     <span className="bg-brand-soft flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl lg:mb-3 lg:h-[100px] lg:w-auto lg:rounded-none lg:bg-transparent">
       {missing ? (
-        <span aria-hidden className="font-display text-brand text-[30px] font-extrabold lg:flex lg:size-[100px] lg:items-center lg:justify-center lg:rounded-2xl lg:bg-brand-soft">
+        <span
+          aria-hidden
+          className="font-display text-brand lg:bg-brand-soft text-[30px] font-extrabold lg:flex lg:size-[100px] lg:items-center lg:justify-center lg:rounded-2xl"
+        >
           {exam.name.charAt(0)}
         </span>
       ) : (

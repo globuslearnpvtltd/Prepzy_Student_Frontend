@@ -28,8 +28,6 @@ export interface NavItem {
   icon: LucideIcon;
   href: (exam: string) => string;
   lock?: NavLock;
-  /** Opens today's live daily practice paper (resolved when clicked); `href` is the fallback. */
-  opens?: 'live-dpp';
   /** Shown in the board mobile bottom bar (the raised "Ask" button sits in the middle). */
   mobile?: boolean;
 }
@@ -57,7 +55,8 @@ export const NAVIGATION: Record<ExamCategory, readonly NavItem[]> = {
     { key: 'notes', label: 'Notes', icon: FileText, href: routes.notes },
     { key: 'mock-tests', label: 'Mock Tests', icon: ClipboardList, href: routes.mockTests },
     { key: 'pyq-library', label: 'PYQ Library', icon: BookOpen, href: routes.pyqLibrary },
-    { key: 'daily-practice', label: 'Daily Practice', icon: Notebook, href: routes.dailyPractice, opens: 'live-dpp' },
+    // The Daily Practice list (today's paper + every paper), not straight into today's test (user, 2026-12-19).
+    { key: 'daily-practice', label: 'Daily Practice', icon: Notebook, href: routes.dailyPractice },
     { key: 'refer-and-earn', label: 'Refer & Earn', icon: Gift, href: routes.referAndEarn },
     { key: 'custom-exam', label: 'Custom Exam', icon: FilePenLine, href: routes.customTest },
   ],

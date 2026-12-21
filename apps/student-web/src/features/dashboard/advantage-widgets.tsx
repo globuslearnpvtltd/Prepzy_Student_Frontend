@@ -13,6 +13,7 @@ import { useExam } from '@/shared/hooks/use-exam';
 import { GoalSheet } from '@/shared/layout/goal-switcher';
 import { boardSubjectArt } from '@/shared/ui/subject-art';
 import { dashboardApi, type SubjectOverview } from './api';
+import { useHistoryBack } from '@/shared/hooks/use-history-back';
 
 // Prepzy Advantage dashboard, first-time user (Figma 01.1): the welcome banner and "Your subjects".
 
@@ -280,12 +281,14 @@ export function AdvantageAllSubjects() {
   const books = list.reduce((sum, subject) => sum + subject.courseCount, 0);
   const plan = useActivePlan(exam);
   const classLabel = plan.data?.className ? displayName(plan.data.className) : '';
+  const historyBack = useHistoryBack();
   return (
     <div className="flex w-full flex-col gap-4">
       {/* Phones (Figma Web + Responsive M · 01.1a): this bar takes the app header's place, with the goals pill. */}
       <div className="bg-surface shadow-header fixed inset-x-0 top-0 z-[60] flex h-[70px] items-center gap-3 px-4 md:static md:z-auto md:h-auto md:bg-transparent md:px-0 md:shadow-none">
         <Link
           href={routes.dashboard(exam.slug)}
+          onClick={historyBack}
           aria-label="Back to dashboard"
           className="border-spotlight-tile bg-surface flex size-10 shrink-0 items-center justify-center rounded-[12px] border text-neutral-900 md:rounded-full"
         >

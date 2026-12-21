@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
+import { entryPath, linkGoal, withNext } from '@/shared/config/entry-link';
 import { routes } from '@/shared/config/routes';
 import { userMessage } from '@/shared/lib/errors';
 import { authApi } from '../api';
@@ -28,13 +29,16 @@ export function SignupForm() {
     defaultValues: { country: 'IN', phone: '' },
   });
 
-  // Marketing links: /get-started?class_id=12&exam=NEET-UG&ref=CODE
+  // Website links: /get-started?exam=neet-ug&class_id=20&target_year=2027&ref=CODE (or ?next= from a login link).
+  const next = entryPath(searchParams);
   useEffect(() => {
-    const classId = Number(searchParams.get('class_id'));
+    const goal = linkGoal(searchParams);
     const ref = searchParams.get('ref')?.trim() || null;
     setPreselection({
-      classId: Number.isFinite(classId) && classId > 0 ? classId : null,
+      classId: goal.classId,
       exam: searchParams.get('exam'),
+      targetYear: goal.targetYear,
+      next: entryPath(searchParams),
       referralCode: ref,
     });
     // The welcome screen after sign-up applies this code (plans' REFERRAL_CODE_KEY), as the previous app did.
@@ -74,10 +78,18 @@ export function SignupForm() {
       <AuthSubmit form={FORM_ID} variant="signup" loading={register.isPending}>
         Get OTP on WhatsApp
       </AuthSubmit>
-      <AuthSwitch prompt="Already have an account?" href={routes.login()} className="py-6 text-[13px] lg:hidden">
+      <AuthSwitch
+        prompt="Already have an account?"
+        href={withNext(routes.login(), next)}
+        className="py-6 text-[13px] lg:hidden"
+      >
         Login
       </AuthSwitch>
-      <AuthSwitch prompt="Already have an account?" href={routes.login()} className="mt-6 hidden text-[14px] lg:block">
+      <AuthSwitch
+        prompt="Already have an account?"
+        href={withNext(routes.login(), next)}
+        className="mt-6 hidden text-[14px] lg:block"
+      >
         Login here
       </AuthSwitch>
     </form>

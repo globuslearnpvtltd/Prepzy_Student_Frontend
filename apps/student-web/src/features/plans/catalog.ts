@@ -1,3 +1,4 @@
+import { TOPPER_COMPARISON } from '@/features/crash-course';
 import type { ExamCategory } from '@/shared/config/exams';
 import { composePlanName, type PlanGroupKey } from '@/shared/lib/plan-name';
 import { formatInr, formatPlanDate } from './money';
@@ -470,17 +471,42 @@ export const perDayLabel = (plan: Plan) => `${plan.durationMonths === 1 ? '' : '
 export const accessLabel = (plan: Plan) =>
   plan.durationMonths === 0 ? 'Free forever' : plan.durationMonths === 1 ? '30-day access' : '';
 
-export const planHighlights = (plan: Plan, scope: string): string[] =>
-  plan.isFree
+/**
+ * "What's included" on the review step (user, 2026-12-19): the exam's own `feature_limits` rows, the same data as the
+ * Compare Plans table, so each exam lists its own features. Names only, no numbers (user, 2026-12-19); a feature whose
+ * limit for this plan is 0 (free limit for the free plan, premium for paid ones) isn't included and isn't listed.
+ * While the limits load, or for an exam without rows, the default list.
+ */
+export function planHighlights(
+  plan: Plan,
+  scope: string,
+  limits: FeatureLimit[] = [],
+  category: ExamCategory | null = null,
+): string[] {
+  // Crash courses are a day-by-day study plan to the board paper: say that first, then what each tier gets in it (the
+  // same Basic vs Topper list as the welcome screen and the Topper offer), not the generic lessons / limits list.
+  if (category === 'crash-course') {
+    const included = TOPPER_COMPARISON.filter((row) => (plan.isFree ? row.basic : row.topper) !== 'Not included');
+    return [
+      `Day-by-day study plan to your ${scope} board paper`,
+      'Full plan calendar with daily sessions',
+      ...included.map((row) => row.feature),
+    ];
+  }
+  const first = plan.isFree ? `Core ${scope} lessons and notes` : `Topper access for ${scope}`;
+  const names = limits.flatMap((limit) => {
+    const label = limit.label || FEATURES[limit.name.trim().toLowerCase()]?.label || limit.name.trim();
+    const value = plan.tier === 'basic' ? limit.free : limit.premium;
+    return label && value !== 0 ? [label] : [];
+  });
+  const lines = [...new Set(names)];
+  if (lines.length > 0) return [first, ...lines];
+  return plan.isFree
     ? [
-        `Core ${scope} lessons and notes`,
+        first,
         'Daily practice with starter limits',
         'Atlas AI support, 10 chats a day',
         'Upgrade anytime to unlock Topper',
       ]
-    : [
-        `Topper access for ${scope}`,
-        'Full Mock Tests, PYQs & Custom Exams',
-        'Step-by-step Atlas AI support',
-        '10× higher daily limits',
-      ];
+    : [first, 'Full Mock Tests, PYQs & Custom Exams', 'Step-by-step Atlas AI support', '10× higher daily limits'];
+}

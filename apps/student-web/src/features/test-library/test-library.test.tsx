@@ -106,6 +106,65 @@ describe('NEET mock tests', () => {
     );
   });
 
+  it('filters subject mock tests by subject, first subject picked, and keeps the status filter', async () => {
+    server.use(
+      plan(20),
+      http.get(`${API}/api/v4/assessments/competitive/2/mock/sets`, ({ request }) => {
+        const subjectWise = new URL(request.url).searchParams.get('variant') === 'subject';
+        const sub = (id: number, subjectId: number, subject: string, name: string, extra = {}) =>
+          mockSet(id, { subject_id: subjectId, subject_name: subject, name, ...extra });
+        return HttpResponse.json({
+          success: true,
+          data: {
+            sets: subjectWise
+              ? [
+                  sub(11, 3, 'NEET-Botany', 'Botany Mock 1'),
+                  sub(12, 3, 'NEET-Botany', 'Botany Mock 2', { status: 'completed', attempt_count: 1 }),
+                  sub(13, 5, 'NEET-Physics', 'Physics Mock 1'),
+                ]
+              : [mockSet(4, {})],
+          },
+        });
+      }),
+      http.get(`${API}/api/v4/assessments/competitive/2/mock/best-score`, () =>
+        HttpResponse.json({ success: true, data: null }),
+      ),
+      http.get(`${API}/api/v4/assessments/competitive/2/mock/attempts`, () =>
+        HttpResponse.json({ success: true, data: [] }),
+      ),
+    );
+    renderWithProviders(<TestLibrary kind="mock" />, { exam: neet });
+
+    expect(await screen.findByText('NEET Full Mock 4')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Subject' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Subject Mock Tests' }));
+    const tabs = await screen.findByRole('group', { name: 'Subject' });
+    expect(
+      within(tabs)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Botany', 'Physics']);
+    expect(within(tabs).getByRole('button', { name: 'Botany' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Botany Mock 1')).toBeInTheDocument();
+    expect(screen.getByText('Botany Mock 2')).toBeInTheDocument();
+    expect(screen.queryByText('Physics Mock 1')).not.toBeInTheDocument();
+    // The summary counts every subject.
+    expect(screen.getByText('3')).toBeInTheDocument();
+
+    await userEvent.click(within(tabs).getByRole('button', { name: 'Physics' }));
+    expect(screen.getByText('Physics Mock 1')).toBeInTheDocument();
+    expect(screen.queryByText('Botany Mock 1')).not.toBeInTheDocument();
+
+    await userEvent.click(within(tabs).getByRole('button', { name: 'Botany' }));
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'completed');
+    expect(screen.getByText('Botany Mock 2')).toBeInTheDocument();
+    expect(screen.queryByText('Botany Mock 1')).not.toBeInTheDocument();
+
+    await userEvent.click(within(tabs).getByRole('button', { name: 'Physics' }));
+    expect(screen.getByText('No tests match this filter.')).toBeInTheDocument();
+  });
+
   it('shows an empty state and an error', async () => {
     server.use(
       plan(20),

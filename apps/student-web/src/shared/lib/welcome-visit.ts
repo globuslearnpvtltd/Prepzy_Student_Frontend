@@ -20,9 +20,18 @@ const storage = () => {
   }
 };
 
-/** Called when onboarding succeeds, right before opening /welcome. */
-export function startWelcomeVisit(): void {
+/** Page a website link pointed to, opened when the student leaves /welcome (this tab only). */
+const AFTER_SIGNUP_KEY = 'prepzy-after-signup';
+
+/** Called when onboarding succeeds, right before opening /welcome; `next` = the page a website link pointed to. */
+export function startWelcomeVisit(next: string | null = null): void {
   decision = 'show';
+  try {
+    if (next) window.sessionStorage.setItem(AFTER_SIGNUP_KEY, next);
+    else window.sessionStorage.removeItem(AFTER_SIGNUP_KEY);
+  } catch {
+    // private mode: the dashboard instead
+  }
   try {
     storage()?.setItem(FIRST_VISIT_KEY, 'true');
   } catch {
@@ -43,6 +52,16 @@ export function shouldShowWelcome(): boolean {
     decision = seen ? 'skip' : 'show';
   }
   return decision === 'show';
+}
+
+/** The page to open after /welcome (a website link's page), else null. */
+export function afterSignupPath(): string | null {
+  try {
+    const next = window.sessionStorage.getItem(AFTER_SIGNUP_KEY);
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Tests only. */

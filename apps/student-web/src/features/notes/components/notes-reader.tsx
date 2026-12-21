@@ -14,6 +14,7 @@ import { notesPdfFileName, useNotesPdfDownload } from '../pdf-download';
 import { prepareNotes, type NoteSection } from '../document';
 import { NotesContent } from './notes-content';
 import { BottomSheet, Crumbs, Failure, NumberedOption } from './parts';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 /** Distance from the top of the viewport where a section counts as "being read": below the fixed header. */
 const READ_LINE = 120;
@@ -353,13 +354,13 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
             active && (
               <>
                 <header className="bg-surface border-learn-line flex items-center gap-2 rounded-2xl border px-3 py-3 lg:px-7 lg:py-6">
-                  <Link
+                  <HistoryBackLink
                     href={routes.notes(exam.slug)}
                     aria-label="Back to notes"
                     className="shrink-0 rounded-full p-1 text-neutral-700 hover:bg-neutral-100 lg:hidden"
                   >
                     <ChevronLeft aria-hidden className="size-5" />
-                  </Link>
+                  </HistoryBackLink>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[10px] leading-4 font-medium tracking-[0.06em] text-neutral-500 uppercase lg:text-[12px]">
                       {position}

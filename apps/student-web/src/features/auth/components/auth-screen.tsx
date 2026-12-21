@@ -45,7 +45,7 @@ export function BrandPanel() {
   return (
     <aside className="from-brand-light via-brand-deep to-brand text-on-brand relative hidden h-dvh w-[70%] overflow-hidden bg-linear-to-br lg:block">
       {/* Padding on an inner box: on the aside it would change how much the 70% basis shrinks. */}
-      <div className="relative z-10 max-w-xl px-[50px] pt-[70px] box-content">
+      <div className="relative z-10 box-content max-w-xl px-[50px] pt-[70px]">
         <h1 className="font-display text-[40px] leading-tight font-extrabold tracking-tight">
           Prepare better.
           <br />
@@ -106,7 +106,9 @@ export function AuthScreen({
 }) {
   const signup = variant === 'signup';
   return (
-    <div className={`flex min-h-dvh w-full leading-[1.75] lg:h-dvh lg:overflow-hidden ${signup ? 'bg-onboarding-signup' : 'bg-surface'}`}>
+    <div
+      className={`flex min-h-dvh w-full leading-[1.75] lg:h-dvh lg:overflow-hidden ${signup ? 'bg-onboarding-signup' : 'bg-surface'}`}
+    >
       <BrandPanel />
       <div className="flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden lg:h-dvh lg:min-h-0 lg:justify-between lg:overflow-y-auto">
         <div className="hidden justify-end px-6 lg:flex">
@@ -141,13 +143,15 @@ export function AuthScreen({
                 className="h-auto w-[65%]"
               />
             </a>
-            <span className="text-[11px] font-semibold tracking-[0.5px] text-on-brand/70">CBSE · NEET</span>
+            <span className="text-on-brand/70 text-[11px] font-semibold tracking-[0.5px]">CBSE · NEET</span>
           </div>
           <h1 className="font-display relative z-10 mb-4 text-[28px] leading-[1.2] font-extrabold tracking-[-0.4px]">
             {mobileTitle}
           </h1>
           {mobileSubtitle && (
-            <p className="font-plain relative z-10 mb-[15px] text-[13px] leading-[1.55] text-on-brand/80">{mobileSubtitle}</p>
+            <p className="font-plain text-on-brand/80 relative z-10 mb-[15px] text-[13px] leading-[1.55]">
+              {mobileSubtitle}
+            </p>
           )}
           <Waves className={signup ? 'h-[170px]' : 'h-[150px]'} />
         </header>
@@ -171,7 +175,9 @@ export function AuthScreen({
             {title}
           </h2>
           {subtitle && (
-            <p className={`text-foreground-soft hidden text-[14px] leading-[1.6] lg:block ${signup ? 'mb-7' : 'font-display mb-8'}`}>
+            <p
+              className={`text-foreground-soft hidden text-[14px] leading-[1.6] lg:block ${signup ? 'mb-7' : 'font-display mb-8'}`}
+            >
               {subtitle}
             </p>
           )}
@@ -211,7 +217,8 @@ export function AuthScreen({
   );
 }
 
-const SUBMIT = 'text-on-brand bg-brand hover:bg-brand w-full h-auto rounded-[14px] border-none font-bold leading-[1.75]';
+const SUBMIT =
+  'text-on-brand bg-brand hover:bg-brand w-full h-auto rounded-[14px] border-none font-bold leading-[1.75]';
 
 /**
  * Call-to-action of the phone forms, as in the original: login pins it to the bottom of the screen on mobile,
@@ -261,7 +268,12 @@ export function AuthSubmit({
         {children}
       </Button>
       <div className="border-line bg-surface shadow-onboarding-bar fixed inset-x-0 bottom-0 z-20 border-t px-6 py-4 lg:hidden">
-        <Button type="submit" form={form} loading={loading} className={`${SUBMIT} shadow-onboarding-cta px-4 py-4 text-[15px]`}>
+        <Button
+          type="submit"
+          form={form}
+          loading={loading}
+          className={`${SUBMIT} shadow-onboarding-cta px-4 py-4 text-[15px]`}
+        >
           {children}
         </Button>
       </div>

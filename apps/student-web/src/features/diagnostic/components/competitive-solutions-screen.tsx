@@ -32,7 +32,8 @@ export function DiagnosticSolutionsScreen() {
         action={{ label: 'Back to dashboard', href: dashboard }}
       />
     );
-  if (review.isPending) return <ScreenLoader message="Loading Solutions" sub="Fetching your answers and explanations..." />;
+  if (review.isPending)
+    return <ScreenLoader message="Loading Solutions" sub="Fetching your answers and explanations..." />;
   if (review.isError)
     return (
       <Notice

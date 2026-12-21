@@ -7,13 +7,19 @@ import { server } from './server';
 // Layout APIs jsdom lacks; ProseMirror (the written-answer editor) calls them on clicks and selection.
 const emptyRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
 const zeroRect = () => new DOMRect(0, 0, 0, 0);
-for (const proto of [Element.prototype, Range.prototype] as { getClientRects?: unknown; getBoundingClientRect?: unknown }[]) {
+for (const proto of [Element.prototype, Range.prototype] as {
+  getClientRects?: unknown;
+  getBoundingClientRect?: unknown;
+}[]) {
   proto.getClientRects ??= emptyRects;
   proto.getBoundingClientRect ??= zeroRect;
 }
 document.elementFromPoint ??= () => null;
 // The ink pad scrolls itself after a stroke near the bottom; jsdom has no element scrolling.
 Element.prototype.scrollBy ??= function scrollBy() {};
+
+// Pages and wizard steps scroll the window to the top (`shared/hooks/use-scroll-to-top.ts`); jsdom only logs "not implemented".
+window.scrollTo = () => undefined;
 
 // findBy*/waitFor wait 1s by default; under a full parallel run on a laptop the API mocks can answer later than that.
 configure({ asyncUtilTimeout: 5_000 });
@@ -70,6 +76,8 @@ afterEach(() => {
     document.cookie = `${cookie.split('=')[0]}=; path=/; max-age=0`;
   }
   vi.clearAllMocks();
+  // A test's URL query (website links) must not leak into the next test.
+  navigation.searchParams = new URLSearchParams();
 });
 afterAll(() => server.close());
 

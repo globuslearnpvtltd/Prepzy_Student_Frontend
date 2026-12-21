@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, ClipboardList } f
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useScrollToTopOn } from '@/shared/hooks/use-scroll-to-top';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { userMessage } from '@/shared/lib/errors';
@@ -13,6 +14,7 @@ import { CompetitiveSubjectArt } from '@/shared/ui/competitive-subject-art';
 import { libraryApi, type CustomSubject, type Difficulty } from './api';
 import { BoardCustomGenerated } from './board-custom-generated';
 import { formatDate, GridSkeleton, LoadError, panel } from './kit';
+import { useGoBack } from '@/shared/hooks/use-history-back';
 
 const STEPS = [
   { title: 'Pick a subject and one chapter', text: 'Physics, Chemistry, Botany or Zoology' },
@@ -232,11 +234,13 @@ const STEP_LABELS = ['Subject', 'Chapter', 'Topics'];
 export function CustomTestCreate() {
   const exam = useExam();
   const router = useRouter();
+  const goBack = useGoBack();
   const [subject, setSubject] = useState<CustomSubject | null>(null);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [topics, setTopics] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [step, setStep] = useState(0);
+  useScrollToTopOn(step);
   /** The set just created, while the "Test Generated Successfully!" modal is open. */
   const [created, setCreated] = useState<string | null>(null);
 
@@ -312,7 +316,7 @@ export function CustomTestCreate() {
         <button
           type="button"
           aria-label="Back"
-          onClick={() => (step === 0 ? router.push(routes.customTest(exam.slug)) : setStep(step - 1))}
+          onClick={() => (step === 0 ? goBack(routes.customTest(exam.slug)) : setStep(step - 1))}
           className="bg-brand-75 text-brand flex size-10 items-center justify-center rounded-full"
         >
           <ArrowLeft aria-hidden className="size-4" />

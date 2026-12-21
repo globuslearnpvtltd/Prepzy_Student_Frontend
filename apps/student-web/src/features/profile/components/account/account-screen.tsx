@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { usePlans, useActivePlan, useLogout } from '@/features/auth';
@@ -19,6 +18,7 @@ import { AccountDesktopHeadingSkeleton, AccountSkeleton } from './account-states
 import { EditColumn } from './edit-column';
 import { LogoutConfirm } from './logout-confirm';
 import { MobileProfileCard, ProfileCard, type Chip } from './profile-card';
+import { HistoryBackLink } from '@/shared/ui/history-back-link';
 
 // The last loaded account, so the page can still show it offline.
 const SNAPSHOT_KEY = 'prepzy-account-snapshot';
@@ -133,9 +133,13 @@ export function AccountScreen() {
   const heading = (loading = false) => (
     <>
       <div className="flex items-center gap-[10px] lg:hidden">
-        <Link href={isEditing ? routes.profile(exam.slug) : dashboardHref} aria-label="Back" className="flex shrink-0">
+        <HistoryBackLink
+          href={isEditing ? routes.profile(exam.slug) : dashboardHref}
+          aria-label="Back"
+          className="flex shrink-0"
+        >
           <Icon name="back-mobile.svg" size={22} />
-        </Link>
+        </HistoryBackLink>
         <h1 className="text-account-ink text-[22px] leading-normal font-bold">
           {isEditing ? 'Edit profile' : 'My Account'}
         </h1>
@@ -144,10 +148,10 @@ export function AccountScreen() {
         <AccountDesktopHeadingSkeleton />
       ) : (
         <div className="hidden flex-col gap-[4px] lg:flex">
-          <Link href={dashboardHref} className="flex w-fit items-center gap-[6px] no-underline">
+          <HistoryBackLink href={dashboardHref} className="flex w-fit items-center gap-[6px] no-underline">
             <Icon name="back.svg" size={16} />
-            <span className="text-brand text-[13px] font-semibold">Back to Dashboard</span>
-          </Link>
+            <span className="text-brand text-[13px] font-semibold">Back</span>
+          </HistoryBackLink>
           <h1 className="text-brand mt-[8px] text-[24px] leading-normal font-bold">My Account</h1>
           <p className="text-neutral-550 text-[13px] leading-normal">
             Your profile, plan and how you study, in one place.

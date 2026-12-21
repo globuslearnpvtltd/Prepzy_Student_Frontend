@@ -59,7 +59,8 @@ describe('testHome', () => {
     expect(testHome(neet, 'pyq')).toEqual({ label: 'PYQ Library', href: '/neet/pyq-library' });
     expect(testHome(neet, 'dpp')).toEqual({ label: 'Daily Practice', href: '/neet/daily-practice' });
     expect(testHome(neet, 'custom')).toEqual({ label: 'Custom Test', href: '/neet/custom-test' });
-    expect(testHome(neet, 'practice')).toEqual({ label: 'Learn', href: '/neet/learn' });
+    expect(testHome(neet, 'practice')).toEqual({ label: 'Dashboard', href: '/neet/dashboard' });
+    expect(testHome(neet, 'chapter-pyq')).toEqual({ label: 'Dashboard', href: '/neet/dashboard' });
   });
 });
 

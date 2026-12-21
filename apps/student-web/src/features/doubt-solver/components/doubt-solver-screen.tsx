@@ -15,6 +15,7 @@ import { DesktopBack, SolverHeader } from './solver-header';
 import { AskDoubt, StartOptions } from './start-steps';
 import { SubjectPicker } from './subject-picker';
 import { canGoBackInApp } from '@/shared/lib/history';
+import { useGoBack } from '@/shared/hooks/use-history-back';
 
 export type SolverStep = 'subject' | 'start' | 'ask' | 'question-bank' | 'chat';
 
@@ -87,8 +88,9 @@ export function DoubtSolverScreen() {
     if (from) router.back();
     else router.replace(urlFor(parent, null));
   };
-  /** Textbook selection's "‹ Dashboard": out of Socrates. */
-  const exitToDashboard = () => router.push(routes.dashboard(exam.slug));
+  /** Textbook selection's back: out of Socrates, to the previous page (the dashboard when opened directly). */
+  const goBack = useGoBack();
+  const exitToDashboard = () => goBack(routes.dashboard(exam.slug));
 
   useEffect(() => {
     if (step !== 'chat' && step !== 'ask') setHistoryOpen(false);

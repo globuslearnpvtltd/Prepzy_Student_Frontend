@@ -158,7 +158,7 @@ describe('navigation', () => {
       ['Refer & Earn', '/neet/refer-and-earn'],
       ['Custom Exam', '/neet/custom-test'],
     ]);
-    expect(items.find((i) => i.key === 'daily-practice')?.opens).toBe('live-dpp');
+    // Daily Practice is a plain link to its list (it used to open today's paper directly).
     expect(items.some((i) => i.lock)).toBe(false);
   });
 

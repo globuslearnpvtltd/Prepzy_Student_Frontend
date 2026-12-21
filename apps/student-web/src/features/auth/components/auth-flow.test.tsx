@@ -5,6 +5,7 @@ import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
 import { authKeys } from '../hooks';
+import { afterSignupPath } from '@/shared/lib/welcome-visit';
 import { useOnboardingStore } from '../onboarding-store';
 import { LoginForm } from './login-form';
 import { OtpForm, safeNext } from './otp-form';
@@ -73,6 +74,16 @@ describe('LoginForm', () => {
     await userEvent.type(screen.getByLabelText('Mobile number'), '9876543210');
     await userEvent.click(screen.getAllByRole('button', { name: 'Send OTP' })[0]!);
     expect(await screen.findByRole('alert')).toHaveTextContent('not registered');
+  });
+});
+
+describe('LoginForm links', () => {
+  it("passes a link's page on to sign-up", () => {
+    navigation.searchParams = new URLSearchParams('next=/neet/dashboard?class_id=20');
+    renderWithProviders(<LoginForm />);
+    for (const link of screen.getAllByRole('link', { name: 'Sign up for free' })) {
+      expect(link).toHaveAttribute('href', '/get-started?next=%2Fneet%2Fdashboard%3Fclass_id%3D20');
+    }
   });
 });
 
@@ -165,6 +176,20 @@ describe('OtpForm', () => {
     expect(safeNext('https://evil.example')).toBeNull();
     expect(safeNext(null)).toBeNull();
   });
+
+  it("keeps a website link's exam, class and target year, and its page for after sign-up and login", () => {
+    navigation.searchParams = new URLSearchParams('exam=neet-ug&class_id=20&target_year=2027');
+    renderWithProviders(<SignupForm />);
+    expect(useOnboardingStore.getState()).toMatchObject({
+      preselectedClassId: 20,
+      preselectedExam: 'neet-ug',
+      preselectedTargetYear: 2027,
+      next: '/neet/dashboard?class_id=20&target_year=2027',
+    });
+    for (const link of screen.getAllByRole('link', { name: 'Login' })) {
+      expect(link).toHaveAttribute('href', '/login?next=%2Fneet%2Fdashboard%3Fclass_id%3D20%26target_year%3D2027');
+    }
+  });
 });
 
 describe('SetupForm', () => {
@@ -224,6 +249,28 @@ describe('SetupForm', () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/welcome?exam=neet'));
     expect(navigation.replace).not.toHaveBeenCalledWith('/get-started');
     expect(body).toMatchObject({ phone: '+919876543210', exam_id: 2, class_id: 21, plan_length: 2, with_bundle: true });
+  });
+
+  it("preselects a website link's target year and opens the link's page after the welcome screen", async () => {
+    useOnboardingStore.getState().startOtp('+919876543210', 'signup');
+    useOnboardingStore.getState().selectExam(2, 'NEET-UG');
+    useOnboardingStore
+      .getState()
+      .setPreselection({ targetYear: 2028, next: '/neet/dashboard?class_id=21&target_year=2028' });
+    server.use(
+      lengthOptions([
+        { plan_length: 1, target_year: 2027, class_id: 21, has_bundle: false, bundle_options: [] },
+        { plan_length: 2, target_year: 2028, class_id: 21, has_bundle: false, bundle_options: [] },
+      ]),
+      onboarded(() => undefined),
+    );
+    renderWithProviders(<SetupForm />);
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'NEET UG 2028' })).toHaveAttribute('aria-checked', 'true'),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/welcome?exam=neet'));
+    expect(afterSignupPath()).toBe('/neet/dashboard?class_id=21&target_year=2028');
   });
 
   it('falls back to the current year without an exam date and finishes at the year for a length without a combo', async () => {

@@ -16,7 +16,8 @@ const credited = (friend: PartnerFriend) =>
   friend.commissions.filter((c) => c.state === 'credited').reduce((sum, c) => sum + c.amount, 0);
 
 /** The commission that counts now: pending or credited (refunded ones are history). */
-const activeCommission = (friend: PartnerFriend) => friend.commissions.find((c) => c.state === 'pending' || c.state === 'credited') ?? null;
+const activeCommission = (friend: PartnerFriend) =>
+  friend.commissions.find((c) => c.state === 'pending' || c.state === 'credited') ?? null;
 
 /** Under the amount on the closed row: "+₹76.14 pending", "Refunded", "No purchase yet", or nothing. */
 function rowSubline(friend: PartnerFriend): string {
@@ -38,12 +39,17 @@ function rowLine(friend: PartnerFriend): string {
   return joined ? `${exam} · joined ${joined}` : exam;
 }
 
-const baseWords = (c: FriendCommission) => (c.commissionBase === 'after_discount' ? 'price paid before GST' : 'plan price before GST');
+const baseWords = (c: FriendCommission) =>
+  c.commissionBase === 'after_discount' ? 'price paid before GST' : 'plan price before GST';
 
 /** "₹588.82 paid (₹89.82 GST) · 15% of ₹499 plan price before GST" or "₹799 paid · refunded 16 Nov". */
 function purchaseDetail(c: FriendCommission): string {
-  const paid = c.paidAmount !== null ? `${money(c.paidAmount)} paid${c.gstAmount !== null && c.gstAmount > 0 ? ` (${money(c.gstAmount)} GST)` : ''}` : null;
-  if (c.state === 'cancelled') return [paid, c.cancelledAt ? `refunded ${shortDate(c.cancelledAt)}` : 'refunded'].filter(Boolean).join(' · ');
+  const paid =
+    c.paidAmount !== null
+      ? `${money(c.paidAmount)} paid${c.gstAmount !== null && c.gstAmount > 0 ? ` (${money(c.gstAmount)} GST)` : ''}`
+      : null;
+  if (c.state === 'cancelled')
+    return [paid, c.cancelledAt ? `refunded ${shortDate(c.cancelledAt)}` : 'refunded'].filter(Boolean).join(' · ');
   const how =
     c.rate !== null && c.baseAmount !== null
       ? `${percent(c.rate)} of ${money(c.baseAmount)} ${baseWords(c)}`
@@ -68,14 +74,18 @@ function rowNote(friend: PartnerFriend, commission: PartnerCommission | null): s
   if (!boughtAPlan(friend)) return `The first paid plan ${name} buys earns you commission.`;
   if (!active) {
     const latest = friend.commissions[0];
-    if (latest?.state === 'reversed') return `${name} was refunded after the refund window, so the commission was taken back and ${name} doesn't count towards your tier.`;
+    if (latest?.state === 'reversed')
+      return `${name} was refunded after the refund window, so the commission was taken back and ${name} doesn't count towards your tier.`;
     if (latest?.state === 'cancelled')
       return `Refunded within the refund window, so no commission was credited and ${name} doesn't count towards your tier. If ${name} buys a plan again, that plan earns you commission.`;
     return '';
   }
   // The student who reached a higher tier: "Your 10th paid referral this year, so your commission moved to 15%"
   const tiers = commission?.source === 'tier' ? commission.tiers : [];
-  const reached = tiers.find((tier) => tier.tierNumber > 1 && tier.tierNumber === active.tierNumber && tier.startsAt === active.paidReferralNumber);
+  const reached = tiers.find(
+    (tier) =>
+      tier.tierNumber > 1 && tier.tierNumber === active.tierNumber && tier.startsAt === active.paidReferralNumber,
+  );
   if (reached && active.rate !== null) {
     return `Your ${ordinal(reached.startsAt)} paid referral this year, so your commission moved to ${percent(active.rate)} from this purchase.`;
   }
@@ -88,7 +98,9 @@ function Purchase({ commission: c }: { commission: FriendCommission }) {
   return (
     <div
       className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[12px] px-3.5 py-3 ${
-        grey ? 'bg-neutral-0 text-partner-grey border border-dashed border-neutral-300' : 'bg-partner-canvas text-brand-950'
+        grey
+          ? 'bg-neutral-0 text-partner-grey border border-dashed border-neutral-300'
+          : 'bg-partner-canvas text-brand-950'
       }`}
     >
       <div className="min-w-0 flex-[1_1_240px]">
@@ -107,7 +119,17 @@ function Purchase({ commission: c }: { commission: FriendCommission }) {
   );
 }
 
-function ReferralRow({ friend, commission, open, onToggle }: { friend: PartnerFriend; commission: PartnerCommission | null; open: boolean; onToggle: () => void }) {
+function ReferralRow({
+  friend,
+  commission,
+  open,
+  onToggle,
+}: {
+  friend: PartnerFriend;
+  commission: PartnerCommission | null;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const name = friend.name ?? 'Student';
   const note = rowNote(friend, commission);
   const sub = rowSubline(friend);
@@ -121,7 +143,10 @@ function ReferralRow({ friend, commission, open, onToggle }: { friend: PartnerFr
         onClick={onToggle}
         className="text-brand-950 flex w-full flex-wrap items-center gap-3 rounded-[16px] px-4 py-3.5 text-left"
       >
-        <span className="bg-brand-50 text-brand-700 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-bold" aria-hidden>
+        <span
+          className="bg-brand-50 text-brand-700 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-bold"
+          aria-hidden
+        >
           {initials(name)}
         </span>
         <span className="min-w-0 flex-[1_1_180px]">
@@ -133,7 +158,11 @@ function ReferralRow({ friend, commission, open, onToggle }: { friend: PartnerFr
             <span className="block text-[15px] font-bold whitespace-nowrap">{money(credited(friend))}</span>
             {sub && <span className="text-partner-grey block text-[12px] whitespace-nowrap">{sub}</span>}
           </span>
-          <ChevronDown size={18} aria-hidden className={`text-partner-grey shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            size={18}
+            aria-hidden
+            className={`text-partner-grey shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
         </span>
       </button>
       {open && (
@@ -156,7 +185,13 @@ function ReferralRow({ friend, commission, open, onToggle }: { friend: PartnerFr
 }
 
 /** "Your referrals": one row per student, filtered by whether they bought a plan; tap a row for its purchase. */
-export function ReferralList({ friends, commission }: { friends: PartnerFriend[]; commission: PartnerCommission | null }) {
+export function ReferralList({
+  friends,
+  commission,
+}: {
+  friends: PartnerFriend[];
+  commission: PartnerCommission | null;
+}) {
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<number | null>(null);
   const counts: Record<Filter, number> = {
@@ -166,7 +201,10 @@ export function ReferralList({ friends, commission }: { friends: PartnerFriend[]
   };
   const shown = friends.filter((f) => filter === 'all' || (filter === 'bought') === boughtAPlan(f));
   return (
-    <section aria-labelledby="partner-referrals-title" className="border-partner-border bg-neutral-0 flex flex-col gap-4 rounded-[20px] border p-4 sm:p-6">
+    <section
+      aria-labelledby="partner-referrals-title"
+      className="border-partner-border bg-neutral-0 flex flex-col gap-4 rounded-[20px] border p-4 sm:p-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="partner-referrals-title" className="text-brand-950 m-0 text-[18px] font-bold">
           Your referrals
@@ -179,7 +217,9 @@ export function ReferralList({ friends, commission }: { friends: PartnerFriend[]
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
               className={`min-h-10 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold ${
-                filter === key ? 'border-brand-700 bg-brand-700 text-neutral-0' : 'border-partner-border bg-neutral-0 text-brand-950'
+                filter === key
+                  ? 'border-brand-700 bg-brand-700 text-neutral-0'
+                  : 'border-partner-border bg-neutral-0 text-brand-950'
               }`}
             >
               {FILTER_LABELS[key]} · {counts[key]}
@@ -203,7 +243,8 @@ export function ReferralList({ friends, commission }: { friends: PartnerFriend[]
         </ul>
       )}
       <p className="text-partner-grey m-0 text-[12px]">
-        Showing {shown.length} of {counts[filter]} · Commission credited; pending amounts are greyed until the refund window ends.
+        Showing {shown.length} of {counts[filter]} · Commission credited; pending amounts are greyed until the refund
+        window ends.
       </p>
     </section>
   );

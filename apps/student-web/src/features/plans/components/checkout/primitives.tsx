@@ -239,10 +239,11 @@ export function PlanCard({
         }
       }}
       className={cx(
-        'cursor-pointer rounded-[14px] border p-4 transition',
+        'rounded-[14px] border p-4 transition',
+        // The open card is already chosen: only its Continue button is clickable, so no hand cursor on the card.
         active
-          ? 'from-plan-card-from via-plan-violet-deep to-plan-card-to border-transparent bg-linear-135 shadow-[0_20px_44px_-24px_rgba(37,28,81,0.85)]'
-          : 'border-plan-line bg-surface hover:border-plan-line-strong',
+          ? 'from-plan-card-from via-plan-violet-deep to-plan-card-to cursor-default border-transparent bg-linear-135 shadow-[0_20px_44px_-24px_rgba(37,28,81,0.85)]'
+          : 'border-plan-line bg-surface hover:border-plan-line-strong cursor-pointer',
       )}
     >
       <div className="flex items-start justify-between gap-3.5">
@@ -293,7 +294,9 @@ export function PlanCard({
           </p>
           {plan.mrp ? (
             <p className={cx('mt-1.5 text-[11px] line-through', active ? 'text-on-brand/45' : 'text-plan-strike')}>
-              {formatInr(plan.mrp)} / month
+              {/* Only the monthly plan's price is per month; fixed-length and academic year plans are one-time. */}
+              {formatInr(plan.mrp)}
+              {plan.durationMonths === 1 ? ' / month' : ''}
             </p>
           ) : null}
           {plan.saved > 0 ? (
@@ -328,7 +331,7 @@ export function PlanCard({
               event.stopPropagation();
               onContinue();
             }}
-            className="bg-surface text-plan-violet-deep hover:bg-brand-soft mt-4 hidden w-full items-center justify-center gap-2 rounded-[10px] px-[18px] py-3 text-[14px] font-bold lg:flex"
+            className="bg-surface text-plan-violet-deep hover:bg-brand-soft mt-4 hidden w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] px-[18px] py-3 text-[14px] font-bold lg:flex"
           >
             Continue with this plan
             <ArrowRight aria-hidden size={15} strokeWidth={2.4} />

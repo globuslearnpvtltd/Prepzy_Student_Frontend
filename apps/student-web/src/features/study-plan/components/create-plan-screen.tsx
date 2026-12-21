@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useScrollToTopOn } from '@/shared/hooks/use-scroll-to-top';
 import { createPortal } from 'react-dom';
 import { routes } from '@/shared/config/routes';
 import {
@@ -543,6 +544,7 @@ export function CreatePlanScreen() {
   const draft = useStudyPlanDraft();
   const moduleIds = draft.classId === classId ? draft.moduleIds : [];
   const [step, setStep] = useState(1);
+  useScrollToTopOn(step);
   const [planType, setPlanType] = useState<PlanType | null>(null);
   const [minutes, setMinutes] = useState(60);
   const [targetDate, setTargetDate] = useState<string | null>(null);
@@ -722,19 +724,19 @@ export function CreatePlanScreen() {
             />
           )}
           {insight && (
-          <div className="bg-success-50 border-success-400 flex items-start gap-3 rounded-lg border p-4 md:gap-[10px] md:rounded-[14px] md:p-3">
-            <span className="bg-surface border-success-100 flex size-8 shrink-0 items-center justify-center rounded-sm border md:size-auto md:border-0 md:bg-transparent">
-              <Info aria-hidden className="text-success-400 size-[18px]" />
-            </span>
-            <div className="flex min-w-0 flex-col gap-[3px] text-neutral-800">
-              <span className="text-[15px] leading-[22px] font-bold md:text-[13px] md:leading-[19px]">
-                {insight.title}
+            <div className="bg-success-50 border-success-400 flex items-start gap-3 rounded-lg border p-4 md:gap-[10px] md:rounded-[14px] md:p-3">
+              <span className="bg-surface border-success-100 flex size-8 shrink-0 items-center justify-center rounded-sm border md:size-auto md:border-0 md:bg-transparent">
+                <Info aria-hidden className="text-success-400 size-[18px]" />
               </span>
-              <span className="text-[13px] leading-[22px] font-medium md:text-[12px] md:leading-[18px]">
-                {insight.body}
-              </span>
+              <div className="flex min-w-0 flex-col gap-[3px] text-neutral-800">
+                <span className="text-[15px] leading-[22px] font-bold md:text-[13px] md:leading-[19px]">
+                  {insight.title}
+                </span>
+                <span className="text-[13px] leading-[22px] font-medium md:text-[12px] md:leading-[18px]">
+                  {insight.body}
+                </span>
+              </div>
             </div>
-          </div>
           )}
         </div>
         <div className="flex shrink-0 flex-col gap-2 px-6 pt-[14px] pb-8 md:pb-6">

@@ -13,7 +13,15 @@ const values = () => [1, 2, 3, 4, 5, 6].map((n) => digit(n).value).join('');
 
 function setup(props: Partial<VerifyOtpProps> = {}) {
   const handlers = { onBack: vi.fn(), onResend: vi.fn(), onVerify: vi.fn(() => Promise.resolve(true)) };
-  const all = { phone: '9876543210', error: '', verifying: false, sending: false, resendTimer: 0, ...handlers, ...props };
+  const all = {
+    phone: '9876543210',
+    error: '',
+    verifying: false,
+    sending: false,
+    resendTimer: 0,
+    ...handlers,
+    ...props,
+  };
   const view = render(<VerifyOtp {...all} />);
   return { ...view, ...all };
 }
@@ -74,7 +82,11 @@ describe('VerifyOtp', () => {
 
   it('shows the error, the verifying and sending states and the resend countdown', async () => {
     const user = userEvent.setup();
-    const { rerender, onBack, onResend, onVerify, ...props } = setup({ error: 'Invalid OTP', verifying: true, resendTimer: 12 });
+    const { rerender, onBack, onResend, onVerify, ...props } = setup({
+      error: 'Invalid OTP',
+      verifying: true,
+      resendTimer: 12,
+    });
     expect(screen.getByRole('alert')).toHaveTextContent('Invalid OTP');
     expect(screen.getByRole('button', { name: 'Verifying…' })).toBeDisabled();
     expect(screen.getByText('Resend in 12s')).toBeInTheDocument();
@@ -123,7 +135,9 @@ describe('useCountdown', () => {
 describe('SignupSuccess', () => {
   const V4 = `${API}/api/v4/partners`;
   const summary = (shareLink: string | null) =>
-    http.get(`${V4}/summary`, () => HttpResponse.json({ success: true, data: { code: 'ANITA50', shareLink, balance: 0, friendCount: 0 } }));
+    http.get(`${V4}/summary`, () =>
+      HttpResponse.json({ success: true, data: { code: 'ANITA50', shareLink, balance: 0, friendCount: 0 } }),
+    );
 
   it('waits for the link, then copies it and goes to the dashboard', async () => {
     const user = userEvent.setup();
@@ -137,7 +151,9 @@ describe('SignupSuccess', () => {
     await user.click(screen.getAllByRole('button', { name: 'Copy link' })[0]!);
     expect(await navigator.clipboard.readText()).toBe('https://prepzy.ai/r/ANITA50');
     expect(screen.getAllByRole('button', { name: 'Copied!' })).toHaveLength(2);
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Copy link' })).toHaveLength(2), { timeout: 2500 });
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Copy link' })).toHaveLength(2), {
+      timeout: 2500,
+    });
 
     await user.click(screen.getAllByRole('button', { name: 'Go to my dashboard' })[1]!);
     expect(onGoToDashboard).toHaveBeenCalled();

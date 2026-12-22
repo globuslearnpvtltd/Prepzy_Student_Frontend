@@ -18,7 +18,7 @@ import {
   ModuleScreen,
   NcertQuestionsScreen,
 } from './ui';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 
 const cbse = testExam('cbse');
 const ok = (data: unknown) => HttpResponse.json({ success: true, data });
@@ -124,7 +124,7 @@ describe('Course entry', () => {
 
 describe('Chapter page', () => {
   const chapter = (finalList: unknown[], summaries: unknown[] = []) =>
-    http.get(`${API}/api/v4/learn/courses/5/modules/2`, () =>
+    http.get(`${examApi('learn', 'cbse')}/courses/5/modules/2`, () =>
       ok({ finalList, module_data: { title: 'light reflection', orders: 1 }, summary_videos: summaries }),
     );
 
@@ -184,7 +184,7 @@ describe('Chapter page', () => {
   it('shows an error when the chapter fails', async () => {
     server.use(
       outline,
-      http.get(`${API}/api/v4/learn/courses/5/modules/2`, () => HttpResponse.json({ message: 'nope' }, { status: 500 })),
+      http.get(`${examApi('learn', 'cbse')}/courses/5/modules/2`, () => HttpResponse.json({ message: 'nope' }, { status: 500 })),
       http.get(`${API}/api/v4/learn/modules/2/pyqs`, () => ok({ questions: [] })),
       http.get(`${API}/api/v4/learn/modules/2/ncert-questions/count`, () => ok({ total: 0 })),
     );
@@ -216,7 +216,7 @@ describe('Lecture page', () => {
         { language: 'english', link: 'https://cdn.test/en.mp4' },
         { language: 'hindi', link: 'https://youtu.be/abcdefghijk' },
       ]),
-      http.put(`${API}/api/v4/learn/courses/5/lectures/8/complete`, () => {
+      http.put(`${examApi('learn', 'cbse')}/courses/5/lectures/8/complete`, () => {
         completed = true;
         return ok({ activity: { category: 'assessment', id: 20, type: 'quiz', module: 2 } });
       }),
@@ -261,7 +261,7 @@ describe('Lecture page', () => {
         refreshed += 1;
         return HttpResponse.json({ success: true, data: { videos: [{ language: 'english', link: 'https://cdn.test/new.mp4' }] } });
       }),
-      http.put(`${API}/api/v4/learn/courses/5/lectures/8/complete`, () => ok({ activity: null })),
+      http.put(`${examApi('learn', 'cbse')}/courses/5/lectures/8/complete`, () => ok({ activity: null })),
       http.get(`${API}/api/v4/learn/courses/5/previous-activity`, () => ok({ activity: null })),
     );
     renderWithProviders(<LectureScreen courseId="5" moduleId="2" lectureId="8" />, { exam: cbse });
@@ -286,7 +286,7 @@ describe('Lecture page', () => {
       outline,
       transcript,
       lecture([]),
-      http.put(`${API}/api/v4/learn/courses/5/lectures/8/complete`, () => HttpResponse.json({ message: 'Server down' }, { status: 500 })),
+      http.put(`${examApi('learn', 'cbse')}/courses/5/lectures/8/complete`, () => HttpResponse.json({ message: 'Server down' }, { status: 500 })),
     );
     renderWithProviders(<LectureScreen courseId="5" moduleId="2" lectureId="8" />, { exam: cbse });
     expect(await screen.findByText(/finishing touches/)).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import type { ExamCategory, ExamRef } from '@/shared/config/exams';
+import { studyPlanApiBase, type ExamCategory, type ExamRef } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { apiClient } from '@/shared/lib/api-client';
 import { assertOk } from '@/shared/lib/unwrap';
@@ -448,24 +448,24 @@ export function maskToIso(mask: string): string | null {
 export const isoToMask = (iso: string) => iso.split('-').reverse().join(' / ');
 
 export const studyPlanApi = {
-  async plan(classId: number): Promise<{ plan: PlanHeader | null; days: PlanDay[] }> {
-    const body = assertOk(await apiClient.get<Envelope<{ plan?: unknown; days?: unknown }>>(`/api/v4/study-plan/classes/${classId}`));
+  async plan(exam: ExamRef, classId: number): Promise<{ plan: PlanHeader | null; days: PlanDay[] }> {
+    const body = assertOk(await apiClient.get<Envelope<{ plan?: unknown; days?: unknown }>>(`${studyPlanApiBase(exam)}/classes/${classId}`));
     return { plan: toHeader(body.data?.plan), days: toDays(body.data?.days) };
   },
-  async day(planId: number, date: string): Promise<PlanTask[]> {
-    const body = assertOk(await apiClient.get<Envelope<{ tasks?: unknown }>>(`/api/v4/study-plan/plans/${planId}/days/${date}`));
+  async day(exam: ExamRef, planId: number, date: string): Promise<PlanTask[]> {
+    const body = assertOk(await apiClient.get<Envelope<{ tasks?: unknown }>>(`${studyPlanApiBase(exam)}/plans/${planId}/days/${date}`));
     return toTasks(body.data?.tasks);
   },
-  async setTask(taskId: number, status: TaskStatus): Promise<void> {
-    assertOk(await apiClient.patch<Envelope<unknown>>(`/api/v4/study-plan/tasks/${taskId}`, { status }));
+  async setTask(exam: ExamRef, taskId: number, status: TaskStatus): Promise<void> {
+    assertOk(await apiClient.patch<Envelope<unknown>>(`${studyPlanApiBase(exam)}/tasks/${taskId}`, { status }));
   },
-  async completeDay(dayId: number): Promise<void> {
-    assertOk(await apiClient.patch<Envelope<unknown>>(`/api/v4/study-plan/days/${dayId}/complete`));
+  async completeDay(exam: ExamRef, dayId: number): Promise<void> {
+    assertOk(await apiClient.patch<Envelope<unknown>>(`${studyPlanApiBase(exam)}/days/${dayId}/complete`));
   },
-  async status(classId: number): Promise<PlanStatus> {
-    return toStatus(assertOk(await apiClient.get<Envelope<unknown>>(`/api/v4/study-plan/classes/${classId}/status`)).data);
+  async status(exam: ExamRef, classId: number): Promise<PlanStatus> {
+    return toStatus(assertOk(await apiClient.get<Envelope<unknown>>(`${studyPlanApiBase(exam)}/classes/${classId}/status`)).data);
   },
-  async create(input: { classId: number; planType: PlanType; moduleIds: number[]; dailyMinutes: number; targetDate: string }): Promise<CreateResult> {
+  async create(exam: ExamRef, input: { classId: number; planType: PlanType; moduleIds: number[]; dailyMinutes: number; targetDate: string }): Promise<CreateResult> {
     const body = await apiClient.post<
       Envelope<{
         feasible?: boolean;
@@ -477,7 +477,7 @@ export const studyPlanApi = {
         max_days?: number | null;
       }>
     >(
-      '/api/v4/study-plan/plans',
+      `${studyPlanApiBase(exam)}/plans`,
       {
         class_id: input.classId,
         plan_type: input.planType,
@@ -495,8 +495,8 @@ export const studyPlanApi = {
       ...(data && 'reason' in data ? { reason: data.reason ?? null, minDays: data.min_days ?? null, maxDays: data.max_days ?? null } : {}),
     };
   },
-  async journey(classId: number): Promise<Journey | null> {
-    return toJourney((await apiClient.get<Envelope<unknown>>(`/api/v4/study-plan/classes/${classId}/dashboard`))?.data);
+  async journey(exam: ExamRef, classId: number): Promise<Journey | null> {
+    return toJourney((await apiClient.get<Envelope<unknown>>(`${studyPlanApiBase(exam)}/classes/${classId}/dashboard`))?.data);
   },
   /** Chapters (shared with the diagnostic setup); the exam is in the URL. */
   async syllabus(classId: number, exam: ExamRef): Promise<{ subjects: SyllabusSubject[]; rules: DiagnosticRules }> {

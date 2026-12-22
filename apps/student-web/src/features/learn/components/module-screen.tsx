@@ -81,7 +81,10 @@ export function ModuleScreen({ courseId, moduleId }: { courseId: string; moduleI
   const exam = useExam();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'practice' ? 'practice' : 'learn');
-  const detail = useQuery({ queryKey: learnKeys.module(courseId, moduleId), queryFn: () => learnApi.module(courseId, moduleId) });
+  const detail = useQuery({
+    queryKey: learnKeys.module(exam.slug, courseId, moduleId),
+    queryFn: () => learnApi.module(exam, courseId, moduleId),
+  });
   const pyqs = useQuery({ queryKey: learnKeys.pyqs(moduleId), queryFn: () => learnApi.chapterPyqs(moduleId) });
   const ncert = useQuery({ queryKey: learnKeys.ncertCount(moduleId), queryFn: () => learnApi.ncertCount(moduleId) });
 

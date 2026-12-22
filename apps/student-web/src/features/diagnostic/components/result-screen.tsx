@@ -175,7 +175,7 @@ export function DiagnosticResultScreen() {
     enabled: !!exam && !!classId,
     retry: false,
   });
-  const status = usePlanStatus(classId);
+  const status = usePlanStatus(exam, classId);
   const [step, setStep] = useState<StepKey>('overview');
   useScrollToTopOn(step);
   const slug = exam?.slug ?? '';

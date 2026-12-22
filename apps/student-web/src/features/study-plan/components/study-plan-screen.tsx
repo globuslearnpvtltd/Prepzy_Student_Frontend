@@ -377,9 +377,9 @@ function DayPanel({
   day: PlanDay | null;
   exam: ExamConfig;
 }) {
-  const tasks = useDayTasks(planId, date);
-  const setTask = useSetTask(classId, planId, date);
-  const completeDay = useCompleteDay(classId, planId, date);
+  const tasks = useDayTasks(exam, planId, date);
+  const setTask = useSetTask(exam, classId, planId, date);
+  const completeDay = useCompleteDay(exam, classId, planId, date);
   const list = tasks.data ?? [];
   const isRest = !!day?.isRestDay;
   const done = !!day?.isCompleted || (list.length > 0 && list.every((t) => t.isCompleted));
@@ -463,7 +463,7 @@ function DayPanel({
 /** "Your Study Plan at a Glance": stats, month calendar and the selected day's tasks. */
 export function StudyPlanScreen() {
   const { exam, classId, isPending: classPending } = useClassContext();
-  const plan = usePlan(classId);
+  const plan = usePlan(exam, classId);
   const [selected, setSelected] = useState<string | null>(null);
   const days = useMemo(() => plan.data?.days ?? [], [plan.data]);
 

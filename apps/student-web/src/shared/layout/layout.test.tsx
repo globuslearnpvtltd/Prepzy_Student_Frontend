@@ -80,7 +80,7 @@ const plansByExam = (rows: Record<number, RawPlan[]>) =>
     }),
   );
 const studyPlan = (hasPlan: boolean) =>
-  http.get(`${API}/api/v4/study-plan/classes/:classId/status`, () =>
+  http.get(`${API}/api/v4/study-plan/:category/:examId/classes/:classId/status`, () =>
     HttpResponse.json({ success: true, data: { has_plan: hasPlan } }),
   );
 

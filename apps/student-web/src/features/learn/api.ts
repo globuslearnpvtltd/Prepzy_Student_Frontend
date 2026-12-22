@@ -604,9 +604,10 @@ export const learnApi = {
     };
   },
 
-  async module(courseId: string, moduleId: string): Promise<ModuleDetail> {
+  /** A chapter with what the student completed in this exam (two exams can share a book). */
+  async module(exam: ExamRef, courseId: string, moduleId: string): Promise<ModuleDetail> {
     type Data = { finalList?: unknown; module_data?: Raw; summary_videos?: unknown };
-    const body = assertOk(await apiClient.get<Envelope<Data>>(`${LEARN_API}/courses/${courseId}/modules/${moduleId}`));
+    const body = assertOk(await apiClient.get<Envelope<Data>>(`${learnApiBase(exam)}/courses/${courseId}/modules/${moduleId}`));
     const data = body.data ?? {};
     const moduleData = asObject(data.module_data);
     return {
@@ -675,10 +676,10 @@ export const learnApi = {
     }
   },
 
-  /** Marks the lecture done; returns the next step, or null at the end of the course. */
-  async completeLecture(courseId: string, lectureId: string): Promise<Activity | null> {
+  /** Marks the lecture done in this exam; returns the next step, or null at the end of the course. */
+  async completeLecture(exam: ExamRef, courseId: string, lectureId: string): Promise<Activity | null> {
     const body = assertOk(
-      await apiClient.put<Envelope<{ activity?: unknown }>>(`${LEARN_API}/courses/${courseId}/lectures/${lectureId}/complete`),
+      await apiClient.put<Envelope<{ activity?: unknown }>>(`${learnApiBase(exam)}/courses/${courseId}/lectures/${lectureId}/complete`),
     );
     return toActivity(body.data?.activity);
   },

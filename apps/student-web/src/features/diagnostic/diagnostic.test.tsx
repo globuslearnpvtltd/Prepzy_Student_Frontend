@@ -9,7 +9,7 @@ import { overview, pickExtremes, thinkingReasonCopy } from './components/result-
 import { DiagnosticResultScreen } from './components/result-screen';
 import { DiagnosticSetupScreen } from './components/setup-screen';
 import { DiagnosticTestScreen } from './components/test-screen';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 
 const cbse = testExam('cbse');
 /** The v4 diagnostic routes of the test exam. */
@@ -241,7 +241,7 @@ describe('DiagnosticResultScreen', () => {
         expect(new URL(request.url).searchParams.get('attempt_id')).toBe('3');
         return HttpResponse.json({ success: true, data: resultRaw });
       }),
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () => HttpResponse.json({ success: true, data: { can_create: true } })),
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () => HttpResponse.json({ success: true, data: { can_create: true } })),
     );
     renderWithProviders(<DiagnosticResultScreen />, { exam: cbse });
     expect(await screen.findByText('Here is what I found')).toBeInTheDocument();
@@ -260,7 +260,7 @@ describe('DiagnosticResultScreen', () => {
       http.get(`${DIAGNOSTIC}/classes/12/result`, () =>
         HttpResponse.json({ success: false, message: 'No diagnostic attempt found for this class.', code: 'DIAGNOSTIC_NOT_FOUND', data: null }, { status: 404 }),
       ),
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () => HttpResponse.json({ success: true, data: {} })),
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () => HttpResponse.json({ success: true, data: {} })),
     );
     renderWithProviders(<DiagnosticResultScreen />, { exam: cbse });
     expect(await screen.findByRole('link', { name: 'Take the diagnostic test' })).toHaveAttribute('href', '/cbse/diagnostic');

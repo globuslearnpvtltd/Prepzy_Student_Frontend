@@ -21,7 +21,7 @@ export function ContinueLearning() {
   const { exam, classId } = useLearnContext();
   const [showAll, setShowAll] = useState(false);
   const query = useQuery({
-    queryKey: learnKeys.continue(classId),
+    queryKey: learnKeys.continue(exam.slug, classId),
     queryFn: () => learnApi.continueCourses(exam, classId!),
     enabled: classId !== null,
     // Progress changes on other pages (a lecture finished, a test submitted): always re-read it when the dashboard

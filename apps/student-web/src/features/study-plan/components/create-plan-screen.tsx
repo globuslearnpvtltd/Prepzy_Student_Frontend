@@ -540,7 +540,7 @@ function ErrorModal({
 export function CreatePlanScreen() {
   const router = useRouter();
   const { exam, classId, isPending } = useClassContext();
-  const status = usePlanStatus(classId);
+  const status = usePlanStatus(exam, classId);
   const draft = useStudyPlanDraft();
   const moduleIds = draft.classId === classId ? draft.moduleIds : [];
   const [step, setStep] = useState(1);
@@ -556,7 +556,7 @@ export function CreatePlanScreen() {
 
   const create = useMutation({
     mutationFn: () =>
-      studyPlanApi.create({
+      studyPlanApi.create(exam!, {
         classId: classId!,
         planType: planType!,
         moduleIds,

@@ -7,7 +7,7 @@ import { toIso } from '../api';
 import { useStudyPlanDraft } from '../draft-store';
 import { ChaptersScreen } from './chapters-screen';
 import { JourneyCard } from './journey-card';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 
 const cbse = testExam('cbse');
 
@@ -104,7 +104,7 @@ describe('ChaptersScreen', () => {
 
 describe('JourneyCard states', () => {
   const journey = (data: Record<string, unknown>) =>
-    http.get(`${API}/api/v4/study-plan/classes/12/dashboard`, () => HttpResponse.json({ success: true, data }));
+    http.get(`${examApi('study-plan', 'cbse')}/classes/12/dashboard`, () => HttpResponse.json({ success: true, data }));
 
   it('offers a diagnostic retake when the plan is complete (finish-line notebook card on phones)', async () => {
     server.use(activePlan, journey({ state: 'plan_complete', can_retake_diagnostic: true }));
@@ -280,7 +280,7 @@ describe('JourneyCard states', () => {
     let served = false;
     server.use(
       activePlan,
-      http.get(`${API}/api/v4/study-plan/classes/12/dashboard`, () => {
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/dashboard`, () => {
         served = true;
         return HttpResponse.json({ success: true, data: { state: 'mystery' } });
       }),

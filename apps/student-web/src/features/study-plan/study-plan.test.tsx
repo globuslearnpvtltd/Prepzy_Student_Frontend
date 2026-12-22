@@ -27,7 +27,7 @@ import { CreatePlanScreen } from './components/create-plan-screen';
 import { journeyCopy, JourneyCard } from './components/journey-card';
 import { StudyPlanScreen } from './components/study-plan-screen';
 import { useStudyPlanDraft } from './draft-store';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 
 const cbse = testExam('cbse');
 const today = toIso(new Date());
@@ -133,13 +133,13 @@ describe('StudyPlanScreen', () => {
     const patched: unknown[] = [];
     server.use(
       activePlan,
-      http.get(`${API}/api/v4/study-plan/classes/12`, () => HttpResponse.json(planBody())),
-      http.get(`${API}/api/v4/study-plan/plans/5/days/${today}`, () => HttpResponse.json({ success: true, data: { tasks } })),
-      http.patch(`${API}/api/v4/study-plan/tasks/:id`, async ({ request, params }) => {
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12`, () => HttpResponse.json(planBody())),
+      http.get(`${examApi('study-plan', 'cbse')}/plans/5/days/${today}`, () => HttpResponse.json({ success: true, data: { tasks } })),
+      http.patch(`${examApi('study-plan', 'cbse')}/tasks/:id`, async ({ request, params }) => {
         patched.push({ id: params.id, ...((await request.json()) as object) });
         return HttpResponse.json({ success: true });
       }),
-      http.patch(`${API}/api/v4/study-plan/days/1/complete`, () => {
+      http.patch(`${examApi('study-plan', 'cbse')}/days/1/complete`, () => {
         patched.push('day');
         return HttpResponse.json({ success: true });
       }),
@@ -164,13 +164,13 @@ describe('StudyPlanScreen', () => {
   });
 
   it('offers to build a plan when there is none', async () => {
-    server.use(activePlan, http.get(`${API}/api/v4/study-plan/classes/12`, () => HttpResponse.json({ success: true, data: { plan: null, days: [] } })));
+    server.use(activePlan, http.get(`${examApi('study-plan', 'cbse')}/classes/12`, () => HttpResponse.json({ success: true, data: { plan: null, days: [] } })));
     renderWithProviders(<StudyPlanScreen />, { exam: cbse });
     expect(await screen.findByRole('link', { name: 'Build my study plan' })).toHaveAttribute('href', '/cbse/study-plan/chapters');
   });
 
   it('shows an error', async () => {
-    server.use(activePlan, http.get(`${API}/api/v4/study-plan/classes/12`, () => HttpResponse.json({ success: false, message: 'x', code: 'INTERNAL_SERVER_ERROR', data: null }, { status: 500 })));
+    server.use(activePlan, http.get(`${examApi('study-plan', 'cbse')}/classes/12`, () => HttpResponse.json({ success: false, message: 'x', code: 'INTERNAL_SERVER_ERROR', data: null }, { status: 500 })));
     renderWithProviders(<StudyPlanScreen />, { exam: cbse });
     expect(await screen.findByText("Couldn't load your plan")).toBeInTheDocument();
   });
@@ -187,10 +187,10 @@ describe('creating a study plan', () => {
         expect(new URL(request.url).search).toBe('');
         return HttpResponse.json({ success: true, data: { subject_chapter_list: syllabusRaw } });
       }),
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () =>
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () =>
         HttpResponse.json({ success: true, data: { state: 'ready', can_create: true, allowed_plan_types: ['learning_cum_practice', 'revision'] } }),
       ),
-      http.post(`${API}/api/v4/study-plan/plans`, async ({ request }) => {
+      http.post(`${examApi('study-plan', 'cbse')}/plans`, async ({ request }) => {
         created = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({ success: true, data: { feasible: true, plan_id: 9 } });
       }),
@@ -234,8 +234,8 @@ describe('creating a study plan', () => {
     useStudyPlanDraft.getState().setDraft(12, [4]);
     server.use(
       activePlan,
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () => HttpResponse.json({ success: true, data: { can_create: true, allowed_plan_types: ['revision'] } })),
-      http.post(`${API}/api/v4/study-plan/plans`, () => HttpResponse.json({ success: true, data: { feasible: false, min_per_day: 150 } })),
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () => HttpResponse.json({ success: true, data: { can_create: true, allowed_plan_types: ['revision'] } })),
+      http.post(`${examApi('study-plan', 'cbse')}/plans`, () => HttpResponse.json({ success: true, data: { feasible: false, min_per_day: 150 } })),
     );
     renderWithProviders(<CreatePlanScreen />, { exam: cbse });
     expect(await screen.findByText(/only Revise is available/)).toBeInTheDocument();
@@ -257,8 +257,8 @@ describe('creating a study plan', () => {
     useStudyPlanDraft.getState().setDraft(12, [4]);
     server.use(
       activePlan,
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () => HttpResponse.json({ success: true, data: { can_create: true, allowed_plan_types: ['revision'] } })),
-      http.post(`${API}/api/v4/study-plan/plans`, () =>
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () => HttpResponse.json({ success: true, data: { can_create: true, allowed_plan_types: ['revision'] } })),
+      http.post(`${examApi('study-plan', 'cbse')}/plans`, () =>
         HttpResponse.json(
           { success: false, message: 'You have already built a plan from this diagnostic.', code: 'DIAGNOSTIC_ALREADY_USED', data: null },
           { status: 409 },
@@ -281,7 +281,7 @@ describe('creating a study plan', () => {
     useStudyPlanDraft.getState().setDraft(12, [4]);
     server.use(
       activePlan,
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () => HttpResponse.json({ success: true, data: { state: 'diagnostic_used', can_create: false } })),
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () => HttpResponse.json({ success: true, data: { state: 'diagnostic_used', can_create: false } })),
     );
     renderWithProviders(<CreatePlanScreen />, { exam: cbse });
     expect(await screen.findByRole('link', { name: 'Take a new test' })).toHaveAttribute('href', '/cbse/diagnostic');
@@ -298,7 +298,7 @@ describe('JourneyCard', () => {
   it('shows the next step from the dashboard endpoint', async () => {
     server.use(
       activePlan,
-      http.get(`${API}/api/v4/study-plan/classes/12/dashboard`, () =>
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/dashboard`, () =>
         HttpResponse.json({ success: true, data: { state: 'weekly_progress', week: [{ date: today, label: 'Mon', task_count: 2, completed_count: 1, is_today: true }] } }),
       ),
     );
@@ -309,7 +309,7 @@ describe('JourneyCard', () => {
   });
 
   it('renders nothing without journey data', async () => {
-    server.use(activePlan, http.get(`${API}/api/v4/study-plan/classes/12/dashboard`, () => HttpResponse.json({ success: true, data: null })));
+    server.use(activePlan, http.get(`${examApi('study-plan', 'cbse')}/classes/12/dashboard`, () => HttpResponse.json({ success: true, data: null })));
     const { container } = renderWithProviders(<JourneyCard />, { exam: cbse });
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });

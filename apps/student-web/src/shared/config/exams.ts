@@ -289,5 +289,8 @@ export const learnApiBase = (exam: ExamRef): string => `/api/v4/learn/${exam.cat
  */
 export const assessmentsApiBase = (exam: ExamRef): string => `/api/v4/assessments/${exam.category}/${exam.examId}`;
 
+/** v4 study plan routes of an exam: its own plans and diagnostics (exams can share a class). */
+export const studyPlanApiBase = (exam: ExamRef): string => `/api/v4/study-plan/${exam.category}/${exam.examId}`;
+
 /** v4 learn routes that don't depend on the exam (courses, chapters and lectures by id). */
 export const LEARN_API = '/api/v4/learn';

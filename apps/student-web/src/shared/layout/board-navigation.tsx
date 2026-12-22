@@ -25,7 +25,7 @@ import { useHasStudyPlan } from './shell-api';
  */
 export function useNavAccess(exam: ExamConfig): NavAccess {
   const plan = useActivePlan(exam);
-  const studyPlan = useHasStudyPlan(plan.data?.classId ?? null);
+  const studyPlan = useHasStudyPlan(exam, plan.data?.classId ?? null);
   const { restricted } = useFeatureAccess(exam);
   return { hasPlan: !!plan.data, hasStudyPlan: !!studyPlan.data, restricted };
 }

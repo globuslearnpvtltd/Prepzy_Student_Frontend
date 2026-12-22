@@ -307,7 +307,7 @@ for (const subject of [1, 2, 3, 4]) {
 }
 MOCKS['/api/v4/learn/free-courses'] = MOCKS['/api/v1/student/free-courses'];
 MOCKS['/api/v4/learn/courses/5/outline'] = MOCKS['/api/v1/learn/module-outline/5'];
-MOCKS['/api/v4/learn/courses/5/modules/2'] = MOCKS['/api/v1/learn/module-details/2/5'];
+MOCKS['/api/v4/learn/board/1/courses/5/modules/2'] = MOCKS['/api/v1/learn/module-details/2/5'];
 MOCKS['/api/v4/learn/lectures/8'] = MOCKS['/api/v1/learn/lectures/8'];
 MOCKS['/api/v4/learn/lectures/8/transcript'] = MOCKS['/api/v1/learn/transcript/8'];
 MOCKS['/api/v4/learn/courses/7'] = MOCKS['/api/courses/7'];

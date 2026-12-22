@@ -19,7 +19,7 @@ import { routes, type SectionKey } from './routes';
 /**
  * Why an item can be locked (the sidebar shows a padlock and the item can't be opened):
  * - plan: the student has no active plan for the exam
- * - study-plan: the student hasn't built a study plan yet (GET /api/v4/study-plan/classes/{classId}/status)
+ * - study-plan: the student hasn't built a study plan yet (GET /api/v4/study-plan/{category}/{examId}/classes/{classId}/status)
  */
 export type NavLock = 'plan' | 'study-plan';
 

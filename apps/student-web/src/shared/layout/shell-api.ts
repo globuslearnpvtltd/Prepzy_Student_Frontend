@@ -1,8 +1,8 @@
 'use client';
 
-import { assessmentsApiBase } from '@/shared/config/exams';
+import { assessmentsApiBase, studyPlanApiBase } from '@/shared/config/exams';
 import { useQuery } from '@tanstack/react-query';
-import type { ExamConfig } from '@/shared/config/exams';
+import type { ExamConfig, ExamRef } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { apiClient } from '@/shared/lib/api-client';
 import { assertOk } from '@/shared/lib/unwrap';
@@ -116,9 +116,9 @@ const basedOnBook = (title: string) => {
 };
 
 export const shellApi = {
-  async hasStudyPlan(classId: number): Promise<boolean> {
+  async hasStudyPlan(exam: ExamRef, classId: number): Promise<boolean> {
     const body = assertOk(
-      await apiClient.get<Envelope<{ has_plan?: boolean }>>(`/api/v4/study-plan/classes/${classId}/status`),
+      await apiClient.get<Envelope<{ has_plan?: boolean }>>(`${studyPlanApiBase(exam)}/classes/${classId}/status`),
     );
     return !!body.data?.has_plan;
   },
@@ -253,16 +253,17 @@ export const shellApi = {
 };
 
 export const shellKeys = {
-  studyPlan: (classId: number | null) => ['shell', 'study-plan', classId] as const,
+  studyPlan: (exam: string, classId: number | null) => ['shell', 'study-plan', exam, classId] as const,
   search: (exam: string, query: string, classId: number | null) => ['shell', 'search', exam, query, classId] as const,
   liveDpp: (exam: string) => ['shell', 'live-dpp', exam] as const,
 };
 
-export function useHasStudyPlan(classId: number | null) {
+export function useHasStudyPlan(exam: ExamConfig, classId: number | null) {
   return useQuery({
-    queryKey: shellKeys.studyPlan(classId),
-    queryFn: () => shellApi.hasStudyPlan(classId!),
-    enabled: classId !== null,
+    queryKey: shellKeys.studyPlan(exam.slug, classId),
+    queryFn: () => shellApi.hasStudyPlan(exam, classId!),
+    // Only these categories have study plans (the backend answers 404 for the others).
+    enabled: classId !== null && (exam.category === 'board' || exam.category === 'competitive'),
     staleTime: 5 * 60_000,
   });
 }

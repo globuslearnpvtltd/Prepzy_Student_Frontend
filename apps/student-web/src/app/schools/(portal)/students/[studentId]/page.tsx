@@ -8,9 +8,9 @@ export default async function SchoolsStudentPage({
   searchParams,
 }: {
   params: Promise<{ studentId: string }>;
-  searchParams: Promise<{ class_id?: string | string[] }>;
+  searchParams: Promise<{ class_id?: string | string[]; exam_id?: string | string[] }>;
 }) {
   const { studentId } = await params;
-  const { class_id: classId } = await searchParams;
-  return <SchoolsStudentDetail studentId={studentId} classId={Array.isArray(classId) ? classId[0] : classId} />;
+  const { class_id: classId, exam_id: examId } = await searchParams;
+  return <SchoolsStudentDetail studentId={studentId} classId={[classId].flat()[0]} examId={[examId].flat()[0]} />;
 }

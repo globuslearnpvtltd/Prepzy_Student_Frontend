@@ -6,7 +6,7 @@ import { schoolsApi } from './api';
 const SCHOOLS = `${API}/api/v4/schools`;
 const AUTH = `${SCHOOLS}/auth`;
 const ok = (data?: unknown) => HttpResponse.json(data === undefined ? { success: true } : { success: true, data });
-const query = { classId: 10, institutionId: 3 };
+const query = { classId: 10, examId: 1, institutionId: 3 };
 
 describe('schools api: edge cases', () => {
   it('treats an OTP response without success: true as a failure', async () => {
@@ -29,7 +29,7 @@ describe('schools api: edge cases', () => {
 
   it('defaults class stats and feature usage when data is missing', async () => {
     server.use(http.get(`${SCHOOLS}/hours`, () => ok()), http.get(`${SCHOOLS}/feature-usage`, () => ok()));
-    await expect(schoolsApi.classStats(query)).resolves.toEqual({ studentCount: 0, activeStudents: 0, totalHours: 0 });
+    await expect(schoolsApi.classStats(query)).resolves.toEqual({ studentCount: 0, activeStudents: 0, totalHours: 0, allTimeMinutes: 0 });
     await expect(schoolsApi.featureUsage(query)).resolves.toEqual({
       exams: 0,
       doubts: 0,
@@ -37,15 +37,16 @@ describe('schools api: edge cases', () => {
       doubtSolverChats: 0,
       customExams: 0,
       postAssessmentChats: 0,
+      students: null,
     });
   });
 
   it('skips non-object students and fills a student profile without a join date', async () => {
     server.use(
-      http.get(`${SCHOOLS}/students`, () => ok({ student_list: [null, 'x', { account_id: '9', first_name: 'Isha', last_name: null }] })),
+      http.get(`${SCHOOLS}/students`, () => ok({ student_list: [null, 'x', { account_id: '9', first_name: 'Isha', last_name: null, total_minutes: 95 }] })),
       http.get(`${SCHOOLS}/students/:studentId`, () => ok({ student_data: { account_id: 9, first_name: 'Isha', class_title: 'Class 10' } })),
     );
-    await expect(schoolsApi.students(query)).resolves.toEqual([{ id: 9, firstName: 'Isha', lastName: '' }]);
+    await expect(schoolsApi.students(query)).resolves.toEqual([{ id: 9, firstName: 'Isha', lastName: '', totalMinutes: 95 }]);
     await expect(schoolsApi.student('9')).resolves.toEqual({ id: 9, firstName: 'Isha', lastName: '', school: '', className: 'Class 10', joinedAt: null });
   });
 
@@ -53,7 +54,7 @@ describe('schools api: edge cases', () => {
     server.use(
       http.get(`${SCHOOLS}/students/:studentId/learning-hours`, ({ request }) => {
         expect(new URL(request.url).searchParams.get('class_id')).toBe('10');
-        return ok({ graph_data: { Mon: '30', Tue: 'x' }, study_engagement: { this_week: { hours: 2 }, total_since_joining_hours: '12.5' } });
+        return ok({ graph_data: { Mon: '30', Tue: 'x' }, study_engagement: { this_week: { total_hours: 95.6, hours: 95 }, total_since_joining_hours: '12.5' } });
       }),
       http.get(`${SCHOOLS}/students/:studentId/videos`, () => ok()),
       http.get(`${SCHOOLS}/students/:studentId/doubts`, () => ok({ doubts: { total: 3, subjects: [{ name: '', count: 2 }, { name: 'Physics', count: '1' }], categories: 'none' } })),
@@ -61,7 +62,7 @@ describe('schools api: edge cases', () => {
     );
     await expect(schoolsApi.learningHours({ studentId: '9', classId: '10' })).resolves.toEqual({
       graph: { Mon: 30, Tue: 0 },
-      thisWeek: 2,
+      thisWeek: 96,
       totalSinceJoining: 12.5,
       avgMinutesPerActiveDay: 0,
     });

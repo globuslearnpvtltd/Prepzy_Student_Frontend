@@ -2,11 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { schoolsApi, type Teacher } from './api';
+import { schoolsApi, type ClassQuery, type StudentQuery, type Teacher } from './api';
 import { schoolsRoutes } from './model';
-
-type ClassQuery = { classId: number; institutionId: number };
-type StudentQuery = { studentId: string; classId?: string | null };
 
 export const schoolsKeys = {
   all: ['schools'] as const,

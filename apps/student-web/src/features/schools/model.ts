@@ -6,11 +6,17 @@ const BASE = PORTALS.schools.basePath;
 export const schoolsRoutes = {
   login: () => PORTALS.schools.login,
   dashboard: () => PORTALS.schools.home,
-  student: (studentId: string | number, classId?: string | number | null) =>
-    `${BASE}/students/${encodeURIComponent(String(studentId))}${classId != null && classId !== '' ? `?class_id=${encodeURIComponent(String(classId))}` : ''}`,
+  student: (studentId: string | number, classId?: string | number | null, examId?: string | number | null) => {
+    const query = new URLSearchParams();
+    if (classId) query.set('class_id', String(classId));
+    if (examId) query.set('exam_id', String(examId));
+    return `${BASE}/students/${encodeURIComponent(String(studentId))}${query.size ? `?${query}` : ''}`;
+  },
 };
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
 export interface WeekDay {
   label: string;
@@ -22,7 +28,8 @@ export interface WeekDay {
  * converted to minutes like the previous app's chart.
  */
 export function buildWeek(graph: Record<string, number>, today: Date = new Date()): WeekDay[] {
-  const todayIndex = today.getDay();
+  // The backend's days are India-time days, whatever the browser's time zone.
+  const todayIndex = new Date(today.getTime() + IST_OFFSET_MS).getUTCDay();
   return Array.from({ length: 7 }, (_, i) => {
     const offset = 6 - i;
     const label = offset === 0 ? 'Today' : DAY_LABELS[(todayIndex - offset + 7) % 7]!;
@@ -51,6 +58,21 @@ export function formatJoined(value: string | null): string {
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** 54 → "54 min", 95 → "1h 35m", 120 → "2h". */
+export function formatMinutes(minutes: number): string {
+  const total = Math.round(minutes);
+  if (total < 60) return `${total} min`;
+  const rest = total % 60;
+  return rest ? `${Math.floor(total / 60)}h ${rest}m` : `${total / 60}h`;
+}
+
+export const studentName = (student: { firstName: string; lastName: string }): string =>
+  `${student.firstName} ${student.lastName}`.trim() || 'Name not added';
+
+/** "CBSE · Class 11 PCM" */
+export const className = (c: { exam: string; name: string; stream: string }): string =>
+  [c.exam, `${c.name} ${c.stream}`.trim()].filter(Boolean).join(' · ');
 
 /** Share of the total as a CSS width ("43%"). */
 export function share(count: number, total: number): string {

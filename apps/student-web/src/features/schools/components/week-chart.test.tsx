@@ -14,7 +14,7 @@ describe('WeekChart', () => {
     );
     expect(screen.getByTitle('Mon: 40 min')).toHaveStyle({ height: '100%' });
     expect(screen.getByTitle('Today: 0 min')).toHaveStyle({ height: '0%' });
-    const table = screen.getByRole('table', { name: 'Minutes on Prepzy this week' });
+    const table = screen.getByRole('table', { name: 'Minutes on Prepzy in the last 7 days' });
     expect(table).toHaveTextContent('Mon40 minutes');
   });
 

@@ -2,35 +2,41 @@
 
 import { cx } from '@prepzy/design-system';
 import type { ReactNode } from 'react';
-import type { CountItem } from '../api';
+import type { CountItem, StudentQuery as Query } from '../api';
 import {
   useAssessmentsSummary,
   useDoubtsSummary,
   useLearningHours,
   useLectureCompletion,
+  useSchool,
   useStudentProfile,
 } from '../hooks';
 import {
   buildWeek,
+  className,
   DOUBT_CATEGORY_SERIES,
   DOUBT_SUBJECT_SERIES,
   formatJoined,
+  formatMinutes,
   initials,
   SERIES,
   seriesAt,
   share,
+  studentName,
 } from '../model';
 import { DoubtIcon, ExamIcon, VideoIcon } from './icons';
 import { LoadError, Panel, PanelTitle } from './schools-kit';
 import { WeekChart } from './week-chart';
 
 type Series = { bg: string; text: string };
-type Query = { studentId: string; classId?: string | null };
 
-function StudentCard({ studentId }: { studentId: string }) {
+function StudentCard({ studentId, classId, examId }: Query) {
   const { data: student, error } = useStudentProfile(studentId);
+  const { data: school } = useSchool();
   if (error) return <LoadError error={error} label="this student" />;
-  const name = student ? `${student.firstName} ${student.lastName}`.trim() : '';
+  const name = student ? studentName(student) : '';
+  // The class whose numbers are shown and the teacher's school; what the student typed in their profile is the fallback.
+  const shownClass = school?.classes.find((c) => String(c.id) === classId && (!examId || String(c.examId) === examId));
   return (
     <Panel className="flex flex-col gap-3 p-[16px] sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-[14px]">
@@ -42,11 +48,17 @@ function StudentCard({ studentId }: { studentId: string }) {
         <div className="flex flex-col gap-[2px]">
           <h1 className="m-0 text-[18px] leading-[24px] font-bold text-neutral-900">{name || ' '}</h1>
           <p className="text-neutral-550 m-0 text-[13px] leading-[18px]">
-            {student ? [student.className, student.school].filter(Boolean).join(' · ') : ' '}
+            {student
+              ? [shownClass ? className(shownClass) : student.className, school?.name || student.school]
+                  .filter(Boolean)
+                  .join(' · ')
+              : ' '}
           </p>
         </div>
       </div>
-      <p className="m-0 text-[13px] font-semibold text-neutral-900">Since {formatJoined(student?.joinedAt ?? null)}</p>
+      <p className="m-0 text-[13px] font-semibold text-neutral-900">
+        Joined Prepzy: {formatJoined(student?.joinedAt ?? null)}
+      </p>
     </Panel>
   );
 }
@@ -56,7 +68,9 @@ function EngagementRow({ label, value, caption }: { label: string; value: number
     <li className="bg-brand-50 shadow-schools-card flex h-full items-center justify-between gap-[10px] rounded-[10px] p-[10px]">
       <p className="m-0 text-[12px] leading-[16px] font-medium text-neutral-900">{label}</p>
       <div className="flex flex-col gap-[1px]">
-        <p className="text-brand-700 m-0 text-right text-[16px] leading-[18px] font-bold">{value ?? ''} Min</p>
+        <p className="text-brand-700 m-0 text-right text-[16px] leading-[18px] font-bold">
+          {value === undefined ? '' : formatMinutes(value)}
+        </p>
         <p className="m-0 text-right text-[10px] leading-[12px] font-medium text-neutral-950">{caption}</p>
       </div>
     </li>
@@ -68,7 +82,7 @@ function LearningHoursSection({ query }: { query: Query }) {
   return (
     <div className="grid gap-[20px] lg:grid-cols-[60%_38%]">
       <Panel className="h-full p-[20px]">
-        <PanelTitle>TIME ON PREPZY - THIS WEEK</PanelTitle>
+        <PanelTitle>TIME ON PREPZY - LAST 7 DAYS</PanelTitle>
         <div className="mt-[20px] h-[200px] w-full">
           {error ? (
             <LoadError error={error} label="learning hours" />
@@ -80,9 +94,17 @@ function LearningHoursSection({ query }: { query: Query }) {
       <Panel className="h-full p-[16px]">
         <PanelTitle>STUDY ENGAGEMENT</PanelTitle>
         <ul className="mt-[20px] flex flex-col gap-[20px]">
-          <EngagementRow label="This Week" value={data?.thisWeek} caption="total time" />
-          <EngagementRow label="Total Since Joining" value={data?.totalSinceJoining} caption="lifetime on prepzy" />
-          <EngagementRow label="Avg / Active Day" value={data?.avgMinutesPerActiveDay} caption="this week" />
+          <EngagementRow label="This week" value={data?.thisWeek} caption="Monday to today" />
+          <EngagementRow
+            label="Total time on Prepzy"
+            value={data?.totalSinceJoining}
+            caption="since joining this class"
+          />
+          <EngagementRow
+            label="Average per day"
+            value={data?.avgMinutesPerActiveDay}
+            caption="on days they studied this week"
+          />
         </ul>
       </Panel>
     </div>
@@ -167,7 +189,7 @@ function LecturesCard({ query }: { query: Query }) {
     <ActivityCard
       accent="border-t-brand-700"
       icon={<VideoIcon className="h-[30px] w-[30px]" />}
-      title="AI Video Lectures"
+      title="Video lectures completed"
       total={data?.total}
       totalClass="text-brand-700"
     >
@@ -176,7 +198,7 @@ function LecturesCard({ query }: { query: Query }) {
       ) : (
         <>
           <StackedBar items={data?.subjects ?? []} series={SERIES} />
-          <p className={subHeading}>Chapters Covered</p>
+          <p className={subHeading}>Chapters covered</p>
           <ul className="flex flex-wrap gap-[8px]">
             {(data?.chapters ?? []).map((chapter) => (
               <li
@@ -199,7 +221,7 @@ function DoubtsCard({ query }: { query: Query }) {
     <ActivityCard
       accent="border-t-schools-orange"
       icon={<DoubtIcon className="h-[30px] w-[30px]" />}
-      title="Doubts Resolved"
+      title="Questions asked"
       total={data?.total}
       totalClass="text-schools-orange"
     >
@@ -208,15 +230,14 @@ function DoubtsCard({ query }: { query: Query }) {
       ) : (
         <>
           <StackedBar items={data?.subjects ?? []} series={DOUBT_SUBJECT_SERIES} />
-          <p className={cx(subHeading, 'mt-[10px]')}>Chatbot wise data</p>
+          <p className={cx(subHeading, 'mt-[10px]')}>Where they asked</p>
           <ul>
             {(data?.categories ?? []).map((category, i) => (
               <ProgressRow
                 key={category.name}
                 label={category.name}
                 value={String(category.count)}
-                // As in the previous app, the bar uses the count as a percentage.
-                width={`${Math.min(category.count, 100)}%`}
+                width={share(category.count, data?.total ?? 0)}
                 tone={seriesAt(DOUBT_CATEGORY_SERIES, i)}
               />
             ))}
@@ -233,7 +254,7 @@ function AssessmentsCard({ query }: { query: Query }) {
     <ActivityCard
       accent="border-t-brand-700"
       icon={<ExamIcon className="h-[30px] w-[30px]" />}
-      title="Tests & Assessments ( With Avg Score )"
+      title="Tests taken (with average score)"
       total={data?.total}
       totalClass="text-schools-orange"
     >
@@ -245,7 +266,7 @@ function AssessmentsCard({ query }: { query: Query }) {
             <ProgressRow
               key={category.name}
               label={`${category.name} (${category.count})`}
-              value={`${category.percentage}%`}
+              value={category.count > 0 ? `${category.percentage}%` : 'Not taken'}
               width={`${Math.min(Math.max(category.percentage, 0), 100)}%`}
               tone={seriesAt(SERIES, i)}
             />
@@ -257,15 +278,15 @@ function AssessmentsCard({ query }: { query: Query }) {
 }
 
 /** One student's week: profile, time on Prepzy, study engagement, lectures, doubts and assessments. */
-export function SchoolsStudentDetail({ studentId, classId }: { studentId: string; classId?: string | null }) {
-  const query = { studentId, classId: classId ?? null };
+export function SchoolsStudentDetail({ studentId, classId, examId }: Query) {
+  const query = { studentId, classId: classId ?? null, examId: examId ?? null };
   return (
     <main className="mx-auto mt-[40px] mb-[40px] flex max-w-[1440px] flex-col gap-[20px] px-4 md:px-0">
-      <StudentCard studentId={studentId} />
+      <StudentCard {...query} />
       <LearningHoursSection query={query} />
       <section aria-labelledby="schools-activity">
         <h2 id="schools-activity" className="text-brand-700 m-0 p-0 text-[12px] leading-[16px] font-bold">
-          Prepzy Feature Activity This Week
+          Activity this week (Monday to today)
         </h2>
         <div className="mt-[20px] grid gap-[20px] md:grid-cols-3">
           <LecturesCard query={query} />

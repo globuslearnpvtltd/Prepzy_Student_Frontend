@@ -2,7 +2,7 @@ import { axisTicks, type WeekDay } from '../model';
 
 /**
  * Weekly minutes column chart in the previous portal's style (a Recharts bar chart): y-axis with ticks, dashed grid,
- * rounded violet bars, day labels and a "time" legend. Also renders a screen-reader table.
+ * rounded violet bars, day labels and a "minutes per day" legend. Also renders a screen-reader table.
  */
 export function WeekChart({ days }: { days: WeekDay[] }) {
   const ticks = axisTicks(Math.max(0, ...days.map((d) => d.minutes)));
@@ -60,12 +60,12 @@ export function WeekChart({ days }: { days: WeekDay[] }) {
         aria-hidden="true"
       >
         <span className="bg-schools-bar inline-block h-[12px] w-[14px]" />
-        time
+        Minutes per day
       </figcaption>
       {/* sr-only on the wrapper: a table never shrinks to 1px, so on its own it would widen the page. */}
       <div className="sr-only">
         <table>
-          <caption>Minutes on Prepzy this week</caption>
+          <caption>Minutes on Prepzy in the last 7 days</caption>
           <tbody>
             {days.map((d) => (
               <tr key={d.label}>

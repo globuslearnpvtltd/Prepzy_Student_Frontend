@@ -28,8 +28,11 @@ export interface Teacher {
   email: string;
 }
 
+/** One exam's class: exams share class ids, so a class is picked by both. */
 export interface SchoolClass {
   id: number;
+  examId: number;
+  exam: string;
   name: string;
   stream: string;
 }
@@ -43,14 +46,20 @@ export interface School {
   classes: SchoolClass[];
 }
 
+/** This week = Monday to today, India time. */
 export interface ClassStats {
   studentCount: number;
   activeStudents: number;
   totalHours: number;
+  /** All time, not only this week. */
+  allTimeMinutes: number;
 }
 
-export interface FeatureUsage {
+/** What the class, or one student, did this week. */
+export interface UsageCounts {
+  /** Tests submitted, custom tests not included. */
   exams: number;
+  /** Atlas and lecture chat questions. */
   doubts: number;
   lectures: number;
   doubtSolverChats: number;
@@ -58,7 +67,14 @@ export interface FeatureUsage {
   postAssessmentChats: number;
 }
 
+export interface FeatureUsage extends UsageCounts {
+  /** The students who did something this week; null when the backend doesn't send them. */
+  students: (UsageCounts & { id: number })[] | null;
+}
+
 export interface StudentSummary {
+  /** All-time minutes in the exam and class. */
+  totalMinutes: number;
   id: number;
   firstName: string;
   lastName: string;
@@ -76,8 +92,9 @@ export interface StudentProfile {
 export interface LearningHours {
   /** Hours per day label ("Mon" … "Sat", and "Today" for the current day). */
   graph: Record<string, number>;
-  /** The previous app shows this whole-hours value with a "Min" label; kept as is. */
+  /** Minutes since Monday. */
   thisWeek: number;
+  /** Minutes, all time in the class. */
   totalSinceJoining: number;
   avgMinutesPerActiveDay: number;
 }
@@ -121,6 +138,8 @@ export function toSchool(raw: unknown): School | null {
   const s = raw as Raw;
   const classes = list(s.class_list).map((c) => ({
     id: num(c.class_id),
+    examId: num(c.exam_id),
+    exam: str(c.exam_name),
     name: str(c.class_name),
     stream: str(c.stream_name),
   }));
@@ -137,11 +156,23 @@ export function toSchool(raw: unknown): School | null {
 const toCounts = (raw: unknown, nameKey: string): CountItem[] =>
   list(raw).map((item) => ({ name: str(item[nameKey]) || 'Others', count: num(item.count) }));
 
-type ClassQuery = { classId: number; institutionId: number };
-const classParams = ({ classId }: ClassQuery) => ({ class_id: classId });
-type StudentQuery = { studentId: string; classId?: string | null };
+const toUsageCounts = (raw: Raw): UsageCounts => ({
+  exams: num(raw.exam_attempts),
+  doubts: num(raw.chat_doubts),
+  lectures: num(raw.total_lectures),
+  doubtSolverChats: num(raw.total_doubt_solver_chats),
+  customExams: num(raw.custom_exam_count),
+  postAssessmentChats: num(raw.post_assessment_chat),
+});
+
+export type ClassQuery = { classId: number; examId: number; institutionId: number };
+const classParams = ({ classId, examId }: ClassQuery) => ({ class_id: classId, exam_id: examId || undefined });
+export type StudentQuery = { studentId: string; classId?: string | null; examId?: string | null };
 const studentPath = (studentId: string, report = '') => `${BASE}/students/${encodeURIComponent(studentId)}${report}`;
-const studentParams = ({ classId }: StudentQuery) => ({ class_id: classId ?? undefined });
+const studentParams = ({ classId, examId }: StudentQuery) => ({
+  class_id: classId ?? undefined,
+  exam_id: examId ?? undefined,
+});
 
 const get = async <T>(path: string, params?: Record<string, string | number | undefined>): Promise<T | undefined> =>
   assertOk(await apiClient.get<Envelope<T>>(path, { params })).data;
@@ -155,7 +186,9 @@ export const schoolsApi = {
 
   /** Wrong / expired codes fail with 400 INVALID_OTP / OTP_EXPIRED; success sets the cookie and returns the teacher. */
   async verifyOtp(email: string, otp: string): Promise<Teacher | null> {
-    const body = assertOk(await apiClient.post<Envelope<{ teacher_data?: unknown }>>(`${BASE}/auth/verify`, { email, otp }));
+    const body = assertOk(
+      await apiClient.post<Envelope<{ teacher_data?: unknown }>>(`${BASE}/auth/verify`, { email, otp }),
+    );
     if (body?.success !== true) throw new Error('Invalid OTP. Please try again.');
     return toTeacher(body.data?.teacher_data);
   },
@@ -178,18 +211,17 @@ export const schoolsApi = {
       studentCount: num(data.student_count),
       activeStudents: num(data.unique_students),
       totalHours: num(data.total_hours),
+      allTimeMinutes: num(data.all_time_minutes),
     };
   },
 
   async featureUsage(query: ClassQuery): Promise<FeatureUsage> {
     const data = (await get<Raw>(`${BASE}/feature-usage`, classParams(query))) ?? {};
     return {
-      exams: num(data.avg_exam_attempts),
-      doubts: num(data.chat_doubts),
-      lectures: num(data.total_lectures),
-      doubtSolverChats: num(data.total_doubt_solver_chats),
-      customExams: num(data.custom_exam_count),
-      postAssessmentChats: num(data.post_assessment_chat),
+      ...toUsageCounts(data),
+      students: Array.isArray(data.students)
+        ? list(data.students).map((s) => ({ id: num(s.account_id), ...toUsageCounts(s) }))
+        : null,
     };
   },
 
@@ -199,6 +231,7 @@ export const schoolsApi = {
       id: num(s.account_id),
       firstName: str(s.first_name),
       lastName: str(s.last_name),
+      totalMinutes: num(s.total_minutes),
     }));
   },
 
@@ -227,17 +260,15 @@ export const schoolsApi = {
     const thisWeek = (engagement.this_week ?? {}) as Raw;
     return {
       graph,
-      thisWeek: num(thisWeek.hours),
+      // The backend's field names say hours, the values are minutes.
+      thisWeek: Math.round(num(thisWeek.total_hours)),
       totalSinceJoining: num(engagement.total_since_joining_hours),
       avgMinutesPerActiveDay: num(engagement.avg_minutes_per_active_day),
     };
   },
 
   async lectures(query: StudentQuery): Promise<LectureCompletion> {
-    const data = await get<{ video_completion?: Raw }>(
-      studentPath(query.studentId, '/videos'),
-      studentParams(query),
-    );
+    const data = await get<{ video_completion?: Raw }>(studentPath(query.studentId, '/videos'), studentParams(query));
     const v = data?.video_completion ?? {};
     return {
       total: num(v.total),
@@ -247,19 +278,13 @@ export const schoolsApi = {
   },
 
   async doubts(query: StudentQuery): Promise<DoubtsSummary> {
-    const data = await get<{ doubts?: Raw }>(
-      studentPath(query.studentId, '/doubts'),
-      studentParams(query),
-    );
+    const data = await get<{ doubts?: Raw }>(studentPath(query.studentId, '/doubts'), studentParams(query));
     const d = data?.doubts ?? {};
     return { total: num(d.total), subjects: toCounts(d.subjects, 'name'), categories: toCounts(d.categories, 'label') };
   },
 
   async assessments(query: StudentQuery): Promise<AssessmentsSummary> {
-    const data = await get<{ assessments?: Raw }>(
-      studentPath(query.studentId, '/assessments'),
-      studentParams(query),
-    );
+    const data = await get<{ assessments?: Raw }>(studentPath(query.studentId, '/assessments'), studentParams(query));
     const a = data?.assessments ?? {};
     return {
       total: num(a.total),

@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { API, server } from '@/test/server';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 import { studyPlanApi, toHeader, toJourney, toRules, toStatus, toTasks } from './api';
 import { saveReturnDate, takeReturnDate, useStudyPlanDraft } from './draft-store';
 
@@ -44,37 +44,37 @@ describe('study plan mapping edge cases', () => {
 describe('studyPlanApi requests', () => {
   it('reads the plan, a day, the status, the journey and the syllabus', async () => {
     server.use(
-      http.get(`${API}/api/v4/study-plan/classes/12`, () => ok({ plan: { plan_id: 3 }, days: [{ day_id: 1, plan_date: '2026-03-02' }] })),
-      http.get(`${API}/api/v4/study-plan/plans/3/days/2026-03-02`, () => ok({ tasks: [{ task_id: 9, status: 'completed' }] })),
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () => ok({ state: 'ready', has_plan: 1 })),
-      http.get(`${API}/api/v4/study-plan/classes/12/dashboard`, () => ok({ state: 'build_plan', assessment_id: '31' })),
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12`, () => ok({ plan: { plan_id: 3 }, days: [{ day_id: 1, plan_date: '2026-03-02' }] })),
+      http.get(`${examApi('study-plan', 'cbse')}/plans/3/days/2026-03-02`, () => ok({ tasks: [{ task_id: 9, status: 'completed' }] })),
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () => ok({ state: 'ready', has_plan: 1 })),
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/dashboard`, () => ok({ state: 'build_plan', assessment_id: '31' })),
       http.get(`${API}/api/v4/diagnostic/${cbse.category}/${cbse.examId}/classes/12/chapters`, () =>
         ok({ subject_chapter_list: [], rules: { min_chapters_total: 3 } }),
       ),
     );
-    const { plan, days } = await studyPlanApi.plan(12);
+    const { plan, days } = await studyPlanApi.plan(cbse, 12);
     expect(plan?.planId).toBe(3);
     expect(days[0]?.date).toBe('2026-03-02');
-    expect((await studyPlanApi.day(3, '2026-03-02'))[0]).toMatchObject({ id: 9, isCompleted: true });
-    expect(await studyPlanApi.status(12)).toMatchObject({ state: 'ready', hasPlan: true, canCreate: true });
-    expect(await studyPlanApi.journey(12)).toMatchObject({ state: 'build_plan', assessmentId: 31 });
+    expect((await studyPlanApi.day(cbse, 3, '2026-03-02'))[0]).toMatchObject({ id: 9, isCompleted: true });
+    expect(await studyPlanApi.status(cbse, 12)).toMatchObject({ state: 'ready', hasPlan: true, canCreate: true });
+    expect(await studyPlanApi.journey(cbse, 12)).toMatchObject({ state: 'build_plan', assessmentId: 31 });
     expect(await studyPlanApi.syllabus(12, cbse)).toEqual({ subjects: [], rules: { minTotal: 3, maxPerSubject: 5 } });
   });
 
   it('patches task and day completion', async () => {
     const calls: [string, unknown][] = [];
     server.use(
-      http.patch(`${API}/api/v4/study-plan/tasks/9`, async ({ request }) => {
+      http.patch(`${examApi('study-plan', 'cbse')}/tasks/9`, async ({ request }) => {
         calls.push(['task', await request.json()]);
         return ok(null);
       }),
-      http.patch(`${API}/api/v4/study-plan/days/1/complete`, () => {
+      http.patch(`${examApi('study-plan', 'cbse')}/days/1/complete`, () => {
         calls.push(['day', null]);
         return ok(null);
       }),
     );
-    await studyPlanApi.setTask(9, 'in_progress');
-    await studyPlanApi.completeDay(1);
+    await studyPlanApi.setTask(cbse, 9, 'in_progress');
+    await studyPlanApi.completeDay(cbse, 1);
     expect(calls).toEqual([
       ['task', { status: 'in_progress' }],
       ['day', null],
@@ -85,19 +85,19 @@ describe('studyPlanApi requests', () => {
     const bodies: unknown[] = [];
     let reply: object = { success: true, data: { feasible: true, plan_id: 4 } };
     server.use(
-      http.post(`${API}/api/v4/study-plan/plans`, async ({ request }) => {
+      http.post(`${examApi('study-plan', 'cbse')}/plans`, async ({ request }) => {
         bodies.push(await request.json());
         return HttpResponse.json(reply);
       }),
     );
     const input = { classId: 12, planType: 'revision' as const, moduleIds: [4, 5], dailyMinutes: 60, targetDate: '2026-05-01' };
-    expect(await studyPlanApi.create(input)).toEqual({ feasible: true, planId: 4 });
+    expect(await studyPlanApi.create(cbse, input)).toEqual({ feasible: true, planId: 4 });
     expect(bodies[0]).toEqual({ class_id: 12, plan_type: 'revision', module_ids: [4, 5], daily_minutes: 60, target_date: '2026-05-01' });
 
     reply = { success: true, data: { feasible: false, min_per_day: 95 } };
-    expect(await studyPlanApi.create(input)).toEqual({ feasible: false, message: null, minPerDay: 95 });
+    expect(await studyPlanApi.create(cbse, input)).toEqual({ feasible: false, message: null, minPerDay: 95 });
     reply = { success: true, message: 'Too short' };
-    expect(await studyPlanApi.create(input)).toEqual({ feasible: false, message: 'Too short', minPerDay: null });
+    expect(await studyPlanApi.create(cbse, input)).toEqual({ feasible: false, message: 'Too short', minPerDay: null });
   });
 });
 

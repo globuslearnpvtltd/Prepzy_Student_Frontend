@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { API, server } from '@/test/server';
+import { examApi } from '@/test/exams';
 import {
   activityHref,
   assessmentLabel,
@@ -116,7 +117,7 @@ describe('learnApi', () => {
           },
         }),
       ),
-      http.get(`${API}/api/v4/learn/courses/5/modules/2`, () =>
+      http.get(`${examApi('learn', 'cbse')}/courses/5/modules/2`, () =>
         HttpResponse.json({
           success: true,
           data: {
@@ -135,7 +136,7 @@ describe('learnApi', () => {
     expect(outline.chapters).toEqual([{ id: '2', title: 'Light', order: 1 }]);
     expect(outline.exams[0]).toMatchObject({ type: 'final_exam' });
     expect(outline.course).toMatchObject({ subjectName: 'SCIENCE', classId: '12' });
-    const chapter = await learnApi.module('5', '2');
+    const chapter = await learnApi.module(BOARD, '5', '2');
     expect(chapter.items).toEqual([{ kind: 'lecture', id: '8', title: 'Mirrors', type: null, completed: true }]);
     expect(chapter.summaries.map((s) => s.type)).toEqual(['notes', 'video']);
   });
@@ -146,7 +147,7 @@ describe('learnApi', () => {
         HttpResponse.json({ success: true, data: { lecture: { lecture_id: 8, title: 'Mirrors', course_id: 5, module_id: 2, videos: '[{"language":"english","link":"abc"}]' } } }),
       ),
       http.get(`${API}/api/v4/learn/lectures/8/transcript`, () => HttpResponse.json({ success: true, data: { transcript: 'Hello<br />' } })),
-      http.put(`${API}/api/v4/learn/courses/5/lectures/8/complete`, () =>
+      http.put(`${examApi('learn', 'cbse')}/courses/5/lectures/8/complete`, () =>
         HttpResponse.json({ success: true, data: { activity: null } }),
       ),
       http.get(`${API}/api/v4/learn/courses/5/previous-activity`, () =>
@@ -157,7 +158,7 @@ describe('learnApi', () => {
     );
     expect(await learnApi.lecture('8')).toMatchObject({ courseId: '5', moduleId: '2', videos: [{ language: 'english', link: 'abc' }] });
     expect(await learnApi.transcript('8')).toBe('Hello<br />');
-    expect(await learnApi.completeLecture('5', '8')).toBeNull();
+    expect(await learnApi.completeLecture(BOARD, '5', '8')).toBeNull();
     expect(await learnApi.previousActivity('5', '8')).toBeNull();
     expect(await learnApi.refreshVideos('8')).toEqual([{ language: 'english', link: 'new' }]);
     server.use(http.post(`${API}/api/v4/learn/lectures/8/refresh-videos`, () => HttpResponse.json({ success: false, code: 'VIDEO_REFRESH_FAILED' }, { status: 502 })));

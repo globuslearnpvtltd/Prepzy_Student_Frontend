@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { notify } from '@/shared/ui/toast';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 import {
   formatHoursMinutes,
   formatShortHoursMinutes,
@@ -95,7 +95,7 @@ describe('competitive study time in hours and minutes', () => {
 
 describe('competitive StudyPlanScreen', () => {
   const planWith = (date: string) =>
-    http.get(`${API}/api/v4/study-plan/classes/20`, () =>
+    http.get(`${examApi('study-plan', 'neet')}/classes/20`, () =>
       HttpResponse.json({
         success: true,
         data: {
@@ -105,7 +105,7 @@ describe('competitive StudyPlanScreen', () => {
       }),
     );
   const dayTasks = (date: string) =>
-    http.get(`${API}/api/v4/study-plan/plans/5/days/${date}`, () =>
+    http.get(`${examApi('study-plan', 'neet')}/plans/5/days/${date}`, () =>
       HttpResponse.json({
         success: true,
         data: {
@@ -134,11 +134,11 @@ describe('competitive StudyPlanScreen', () => {
       neetPlan,
       planWith(future),
       dayTasks(future),
-      http.patch(`${API}/api/v4/study-plan/tasks/:id`, async ({ request }) => {
+      http.patch(`${examApi('study-plan', 'neet')}/tasks/:id`, async ({ request }) => {
         patched.push(await request.json());
         return HttpResponse.json({ success: true, data: { task_id: 21, status: 'completed', plan_completed: false } });
       }),
-      http.patch(`${API}/api/v4/study-plan/days/:id/complete`, () => {
+      http.patch(`${examApi('study-plan', 'neet')}/days/:id/complete`, () => {
         patched.push('day');
         return HttpResponse.json({ success: true, data: { day_id: 1 } });
       }),
@@ -175,7 +175,7 @@ describe('competitive StudyPlanScreen', () => {
       neetPlan,
       planWith(today),
       dayTasks(today),
-      http.patch(`${API}/api/v4/study-plan/tasks/:id`, () =>
+      http.patch(`${examApi('study-plan', 'neet')}/tasks/:id`, () =>
         HttpResponse.json(
           { success: false, code: 'PLAN_DAY_NOT_STARTED', message: 'This task is scheduled for later; you can complete it on that day.' },
           { status: 409 },
@@ -257,7 +257,7 @@ describe('competitive chapter picker and create flow', () => {
     useStudyPlanDraft.getState().setDraft(20, [4]);
     server.use(
       neetPlan,
-      http.get(`${API}/api/v4/study-plan/classes/20/status`, () =>
+      http.get(`${examApi('study-plan', 'neet')}/classes/20/status`, () =>
         HttpResponse.json({
           success: true,
           data: { state: 'available', can_create: true, allowed_plan_types: ['learning_cum_practice', 'revision'], revision_window_from: '1 March' },
@@ -273,10 +273,10 @@ describe('competitive chapter picker and create flow', () => {
     useStudyPlanDraft.getState().setDraft(20, [4]);
     server.use(
       neetPlan,
-      http.get(`${API}/api/v4/study-plan/classes/20/status`, () =>
+      http.get(`${examApi('study-plan', 'neet')}/classes/20/status`, () =>
         HttpResponse.json({ success: true, data: { state: 'available', can_create: true, allowed_plan_types: ['revision'] } }),
       ),
-      http.post(`${API}/api/v4/study-plan/plans`, () =>
+      http.post(`${examApi('study-plan', 'neet')}/plans`, () =>
         HttpResponse.json({ success: true, data: { feasible: false, message: 'You need 150 minutes a day.', min_per_day: 150 } }),
       ),
     );

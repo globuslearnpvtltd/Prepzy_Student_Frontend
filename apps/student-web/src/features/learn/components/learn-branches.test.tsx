@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
@@ -162,7 +162,7 @@ describe('Lecture page edge cases', () => {
         ok({ lecture: { lecture_id: 8, title: 'mirrors', course_id: 5, module_id: 2, videos: [{ language: 'english', link: 'https://cdn.test/a.mp4' }] } }),
       ),
       http.post(`${API}/api/v4/learn/lectures/8/refresh-videos`, () => HttpResponse.json({}, { status: 500 })),
-      http.put(`${API}/api/v4/learn/courses/5/lectures/8/complete`, () => {
+      http.put(`${examApi('learn', 'cbse')}/courses/5/lectures/8/complete`, () => {
         completed += 1;
         return ok({ activity: { category: 'lecture', id: 9, module: 2 } });
       }),

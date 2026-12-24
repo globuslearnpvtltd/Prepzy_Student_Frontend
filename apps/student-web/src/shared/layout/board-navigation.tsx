@@ -14,7 +14,7 @@ import { useHasStudyPlan } from './shell-api';
 /** What the student can open: Learn / Assessments / Notes need a plan, Study Plan needs a built study plan. */
 export function useNavAccess(exam: ExamConfig): NavAccess {
   const plan = useActivePlan(exam);
-  const studyPlan = useHasStudyPlan(plan.data?.classId ?? null);
+  const studyPlan = useHasStudyPlan(exam, plan.data?.classId ?? null);
   return { hasPlan: !!plan.data, hasStudyPlan: !!studyPlan.data };
 }
 

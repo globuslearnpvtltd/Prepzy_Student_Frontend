@@ -5,7 +5,7 @@ import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { toResult } from '../api';
 import { DiagnosticResultScreen, overview } from './result-screen';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 
 const cbse = testExam('cbse');
 /** The v4 diagnostic routes of the test exam. */
@@ -93,7 +93,7 @@ describe('DiagnosticResultScreen', () => {
           },
         }),
       ),
-      http.get(`${API}/api/v4/study-plan/classes/12/status`, () =>
+      http.get(`${examApi('study-plan', 'cbse')}/classes/12/status`, () =>
         HttpResponse.json({ success: true, data: { can_create: false, has_plan: true } }),
       ),
     );

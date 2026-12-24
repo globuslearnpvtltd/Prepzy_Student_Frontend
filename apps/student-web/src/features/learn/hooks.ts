@@ -7,13 +7,14 @@ import { learnApi } from './api';
 
 export const learnKeys = {
   all: ['learn'] as const,
-  subjects: (classId: number | null) => ['learn', 'subjects', classId] as const,
+  // Exams can share a class and its books, so what a student did is cached per exam.
+  subjects: (exam: string, classId: number | null) => ['learn', 'subjects', exam, classId] as const,
   freeCourses: (exam: string) => ['learn', 'free-courses', exam] as const,
-  continue: (classId: number | null) => ['learn', 'continue', classId] as const,
+  continue: (exam: string, classId: number | null) => ['learn', 'continue', exam, classId] as const,
   subjectCourses: (exam: string, classId: number | null, subjectId: string) =>
     ['learn', 'subject-courses', exam, classId, subjectId] as const,
   outline: (courseId: string) => ['learn', 'outline', courseId] as const,
-  module: (courseId: string, moduleId: string) => ['learn', 'module', courseId, moduleId] as const,
+  module: (exam: string, courseId: string, moduleId: string) => ['learn', 'module', exam, courseId, moduleId] as const,
   pyqs: (moduleId: string) => ['learn', 'pyqs', moduleId] as const,
   courseAssessment: (exam: string, assessmentId: string) => ['learn', 'course-assessment', exam, assessmentId] as const,
   pyqAttempts: (moduleId: string) => ['learn', 'pyq-attempts', moduleId] as const,
@@ -39,7 +40,7 @@ export function useLearnContext() {
 export function useSubjects(classId: number | null) {
   const exam = useExam();
   return useQuery({
-    queryKey: learnKeys.subjects(classId),
+    queryKey: learnKeys.subjects(exam.slug, classId),
     queryFn: () => learnApi.subjects(exam, classId!),
     enabled: classId !== null,
   });

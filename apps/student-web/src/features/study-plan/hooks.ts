@@ -2,14 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTestContext } from '@/features/exam-engine';
+import type { ExamRef } from '@/shared/config/exams';
 import { studyPlanApi, type PlanTask, type TaskStatus } from './api';
 
+type PlanExam = ExamRef | null;
+
+/** Every key names the exam: exams can share a class, and each has its own plan. */
 export const studyPlanKeys = {
   all: ['study-plan'] as const,
-  plan: (classId: number | null) => ['study-plan', 'plan', classId] as const,
+  plan: (exam: PlanExam, classId: number | null) => ['study-plan', 'plan', exam?.examId ?? null, classId] as const,
   day: (planId: number | null, date: string) => ['study-plan', 'day', planId, date] as const,
-  status: (classId: number | null) => ['study-plan', 'status', classId] as const,
-  journey: (classId: number | null) => ['study-plan', 'journey', classId] as const,
+  status: (exam: PlanExam, classId: number | null) => ['study-plan', 'status', exam?.examId ?? null, classId] as const,
+  journey: (exam: PlanExam, classId: number | null) => ['study-plan', 'journey', exam?.examId ?? null, classId] as const,
   syllabus: (classId: number | null, examId: number) => ['study-plan', 'syllabus', classId, examId] as const,
 };
 
@@ -19,26 +23,26 @@ export function useClassContext() {
   return { exam: context?.exam ?? null, classId: context?.classId ?? null, isPending };
 }
 
-export function usePlan(classId: number | null) {
-  return useQuery({ queryKey: studyPlanKeys.plan(classId), queryFn: () => studyPlanApi.plan(classId!), enabled: !!classId });
+export function usePlan(exam: PlanExam, classId: number | null) {
+  return useQuery({ queryKey: studyPlanKeys.plan(exam, classId), queryFn: () => studyPlanApi.plan(exam!, classId!), enabled: !!exam && !!classId });
 }
 
-export function useDayTasks(planId: number | null, date: string) {
-  return useQuery({ queryKey: studyPlanKeys.day(planId, date), queryFn: () => studyPlanApi.day(planId!, date), enabled: !!planId });
+export function useDayTasks(exam: PlanExam, planId: number | null, date: string) {
+  return useQuery({ queryKey: studyPlanKeys.day(planId, date), queryFn: () => studyPlanApi.day(exam!, planId!, date), enabled: !!exam && !!planId });
 }
 
-export function usePlanStatus(classId: number | null) {
-  return useQuery({ queryKey: studyPlanKeys.status(classId), queryFn: () => studyPlanApi.status(classId!), enabled: !!classId });
+export function usePlanStatus(exam: PlanExam, classId: number | null) {
+  return useQuery({ queryKey: studyPlanKeys.status(exam, classId), queryFn: () => studyPlanApi.status(exam!, classId!), enabled: !!exam && !!classId });
 }
 
-export function useJourney(classId: number | null) {
-  return useQuery({ queryKey: studyPlanKeys.journey(classId), queryFn: () => studyPlanApi.journey(classId!), enabled: !!classId });
+export function useJourney(exam: PlanExam, classId: number | null) {
+  return useQuery({ queryKey: studyPlanKeys.journey(exam, classId), queryFn: () => studyPlanApi.journey(exam!, classId!), enabled: !!exam && !!classId });
 }
 
 /** The dashboard journey card of the current class (shared by the card and the dashboard hero row). */
 export function useDashboardJourney() {
-  const { classId } = useClassContext();
-  return useJourney(classId);
+  const { exam, classId } = useClassContext();
+  return useJourney(exam, classId);
 }
 
 /** Chapters of the class. The exam's category comes from the class context (callers pass that context's exam id). */
@@ -53,11 +57,11 @@ export function useSyllabus(classId: number | null, examId: number) {
 }
 
 /** Ticks a task (optimistically), then refreshes the calendar counts. */
-export function useSetTask(classId: number | null, planId: number | null, date: string) {
+export function useSetTask(exam: PlanExam, classId: number | null, planId: number | null, date: string) {
   const queryClient = useQueryClient();
   const key = studyPlanKeys.day(planId, date);
   return useMutation({
-    mutationFn: ({ taskId, status }: { taskId: number; status: TaskStatus }) => studyPlanApi.setTask(taskId, status),
+    mutationFn: ({ taskId, status }: { taskId: number; status: TaskStatus }) => studyPlanApi.setTask(exam!, taskId, status),
     onMutate: ({ taskId, status }) => {
       queryClient.setQueryData<PlanTask[]>(key, (tasks) =>
         tasks?.map((t) =>
@@ -68,19 +72,19 @@ export function useSetTask(classId: number | null, planId: number | null, date: 
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: key }),
-        queryClient.invalidateQueries({ queryKey: studyPlanKeys.plan(classId) }),
+        queryClient.invalidateQueries({ queryKey: studyPlanKeys.plan(exam, classId) }),
       ]),
   });
 }
 
-export function useCompleteDay(classId: number | null, planId: number | null, date: string) {
+export function useCompleteDay(exam: PlanExam, classId: number | null, planId: number | null, date: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (dayId: number) => studyPlanApi.completeDay(dayId),
+    mutationFn: (dayId: number) => studyPlanApi.completeDay(exam!, dayId),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: studyPlanKeys.day(planId, date) }),
-        queryClient.invalidateQueries({ queryKey: studyPlanKeys.plan(classId) }),
+        queryClient.invalidateQueries({ queryKey: studyPlanKeys.plan(exam, classId) }),
       ]),
   });
 }

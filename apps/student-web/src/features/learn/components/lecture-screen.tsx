@@ -44,7 +44,7 @@ export function LectureScreen({ courseId, moduleId, lectureId }: { courseId: str
     if (activity) router.push(activityHref(exam.slug, courseId, activity));
   };
   const next = useMutation({
-    mutationFn: () => learnApi.completeLecture(courseId, lectureId),
+    mutationFn: () => learnApi.completeLecture(exam, courseId, lectureId),
     onSuccess: (activity) => {
       void queryClient.invalidateQueries({ queryKey: learnKeys.all });
       if (activity) go(activity);

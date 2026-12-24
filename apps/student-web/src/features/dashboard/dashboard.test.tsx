@@ -9,7 +9,7 @@ import { untilMidnight } from './competitive-widgets';
 import { Dashboard, DASHBOARD_WIDGETS } from './dashboard';
 import { toBars } from './performance-widgets';
 import { boardSubjectArt, competitiveSubjectArt } from './subject-art';
-import { testExam } from '@/test/exams';
+import { examApi, testExam } from '@/test/exams';
 
 const cbse = testExam('cbse');
 const neet = testExam('neet');
@@ -231,7 +231,7 @@ describe('board dashboard (CBSE)', () => {
 
 describe('board dashboard hero row', () => {
   const journey = (data: Record<string, unknown>) =>
-    http.get(`${API}/api/v4/study-plan/classes/12/dashboard`, () => HttpResponse.json({ success: true, data }));
+    http.get(`${examApi('study-plan', 'cbse')}/classes/12/dashboard`, () => HttpResponse.json({ success: true, data }));
 
   it('puts the half plan card beside a half-width journey card', async () => {
     server.use(...boardHandlers(), journey({ state: 'take_diagnostic', width: 'half' }));
@@ -446,7 +446,7 @@ describe('competitive dashboard (NEET)', () => {
     const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
     server.use(
       ...neetHandlers(),
-      http.get(`${API}/api/v4/study-plan/classes/20/dashboard`, () =>
+      http.get(`${examApi('study-plan', 'neet')}/classes/20/dashboard`, () =>
         HttpResponse.json({
           success: true,
           data: {
@@ -471,7 +471,7 @@ describe('competitive dashboard (NEET)', () => {
   it('invites a NEET student to build the plan after the diagnostic', async () => {
     server.use(
       ...neetHandlers(),
-      http.get(`${API}/api/v4/study-plan/classes/20/dashboard`, () =>
+      http.get(`${examApi('study-plan', 'neet')}/classes/20/dashboard`, () =>
         HttpResponse.json({ success: true, data: { state: 'build_plan', width: 'full' } }),
       ),
     );

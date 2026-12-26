@@ -67,6 +67,8 @@ export interface ExamSession {
   questions: ExamQuestion[];
   /** Epoch ms when time runs out, or null when untimed. */
   deadline: number | null;
+  /** Epoch ms the attempt started, when the test is untimed and counts up instead (daily practice). */
+  startedAt?: number | null;
   /** Answers restored from the server when resuming. */
   initial: AttemptSnapshot;
   /** Adapter-private data needed to save/submit (raw questions, attempt ids …). */

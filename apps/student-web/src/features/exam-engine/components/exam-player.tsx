@@ -13,7 +13,7 @@ import { isApiError, userMessage } from '@/shared/lib/errors';
 import { canGoBackInApp } from '@/shared/lib/history';
 import type { TestAdapter } from '../adapters';
 import { countStatuses } from '../attempt';
-import { useAdapter, useCountdown, useExamAttempt, useExamSession, useTestContext } from '../hooks';
+import { useAdapter, useCountdown, useElapsed, useExamAttempt, useExamSession, useTestContext } from '../hooks';
 import {
   AlreadySubmittedError,
   type ExamQuestion,
@@ -91,6 +91,8 @@ export interface PlayerLayoutProps {
   /** The question on screen (always defined, unlike attempt.question). */
   question: ExamQuestion;
   secondsLeft: number | null;
+  /** Untimed tests (daily practice): seconds since the attempt started. */
+  secondsElapsed: number | null;
   counts: ReturnType<typeof countStatuses>;
   home: { label: string; href: string };
   onSubmit: () => void;
@@ -143,6 +145,7 @@ function PlayerScreen({
     notify.info("Time's up — submitting your answers.");
     startSubmit();
   });
+  const secondsElapsed = useElapsed(session.deadline === null ? session.startedAt : null);
   const counts = countStatuses(session.questions, attempt.snapshot);
   const hasWritten = session.questions.some((q) => q.kind !== 'mcq');
   const home = testHome(context.exam, testType);
@@ -154,6 +157,7 @@ function PlayerScreen({
     attempt,
     question: attempt.question,
     secondsLeft,
+    secondsElapsed,
     counts,
     home,
     onSubmit: () => setConfirmOpen(true),

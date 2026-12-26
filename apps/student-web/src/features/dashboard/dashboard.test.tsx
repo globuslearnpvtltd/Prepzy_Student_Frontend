@@ -558,8 +558,13 @@ describe('dashboard logic', () => {
     );
   });
 
-  it('counts down to midnight', () => {
-    expect(untilMidnight(new Date('2026-11-04T22:30:15'))).toEqual({ h: '01', m: '29', s: '45' });
+  // it('counts down to midnight', () => {
+  //   expect(untilMidnight(new Date('2026-11-04T22:30:15'))).toEqual({ h: '01', m: '29', s: '45' });
+  // });
+  it('counts down to midnight India time, wherever the device is', () => {
+    expect(untilMidnight(new Date('2026-11-04T22:30:15+05:30'))).toEqual({ h: '01', m: '29', s: '45' });
+    expect(untilMidnight(new Date('2026-11-04T18:00:00Z'))).toEqual({ h: '00', m: '30', s: '00' });
+    expect(untilMidnight(new Date('2026-11-04T18:30:00Z'))).toEqual({ h: '24', m: '00', s: '00' });
   });
 
   it('maps subjects to illustrations', () => {

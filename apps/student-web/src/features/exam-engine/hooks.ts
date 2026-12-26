@@ -233,6 +233,26 @@ export function useCountdown(deadline: number | null, onExpire: () => void): num
   return secondsLeft;
 }
 
+/** Seconds since `startedAt` (wall clock), for an untimed test; null without a start. */
+export function useElapsed(startedAt: number | null | undefined): number | null {
+  const compute = () => (startedAt == null ? null : Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+  const [elapsed, setElapsed] = useState(compute);
+
+  useEffect(() => {
+    if (startedAt == null) return;
+    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [startedAt]);
+
+  return elapsed;
+}
+
 /** 1:05:09 / 05:09, or always hh:mm:ss (the previous app's timers) with `alwaysHours`. */
 export function formatDuration(totalSeconds: number, alwaysHours = false): string {
   const h = Math.floor(totalSeconds / 3600);

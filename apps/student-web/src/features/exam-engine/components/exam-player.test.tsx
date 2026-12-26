@@ -158,6 +158,44 @@ describe('ExamPlayer', () => {
     renderWithProviders(<ExamPlayer testType="dpp" setId="7" />, { exam: neet });
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/neet/tests/dpp/result/55'));
   });
+
+  it('daily practice is untimed: the timer counts up from the start and never submits', async () => {
+    const onSubmit = vi.fn();
+    const startedAt = new Date(Date.now() - (65 * 60 + 9) * 1000).toISOString();
+    server.use(
+      http.get(`${API}/api/v4/student/plans/active`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { plans: [{ plan_id: 1, class_id: 20, class_name: 'NEET', duration_months: 12, status: 'active' }] },
+        }),
+      ),
+      http.post(`${API}/api/v4/assessments/competitive/2/dpp/sets/7/attempts`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            attempt_id: 81,
+            set_id: 7,
+            status: 'in_progress',
+            time_left: null,
+            started_at: startedAt,
+            questions: [{ question_id: 1, question_text: '<p>Unit of force?</p>', options: [{ option_id: 21, text: 'Newton' }] }],
+          },
+        }),
+      ),
+      http.post(`${API}/api/v4/assessments/competitive/2/dpp/attempts/81/submit`, () => {
+        onSubmit();
+        return HttpResponse.json({ success: true, data: { attempt_id: 81 } });
+      }),
+    );
+    renderWithProviders(<ExamPlayer testType="dpp" setId="7" />, { exam: neet });
+
+    expect(await screen.findByText('Unit of force?')).toBeInTheDocument();
+    const timer = screen.getAllByRole('timer')[0]!;
+    expect(timer).toHaveTextContent(/Time taken/);
+    expect(timer).toHaveTextContent(/01:05:(09|1\d)/);
+    expect(timer).not.toHaveClass('text-danger');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });
 
 describe('ResultContent', () => {

@@ -144,11 +144,16 @@ export function SubjectProgressCards() {
 
 /* ---------------------------------- Today's DPP ---------------------------------- */
 
-/** Time left until midnight, "HH:MM:SS" parts (the paper changes at midnight). */
+const IST_OFFSET_MS = 330 * 60_000;
+
+/** Time left until midnight India time, "HH:MM:SS" parts (the paper changes at midnight IST). */
 export function untilMidnight(now: Date): { h: string; m: string; s: string } {
-  const midnight = new Date(now);
-  midnight.setHours(24, 0, 0, 0);
-  const diff = Math.max(0, midnight.getTime() - now.getTime());
+  // const midnight = new Date(now);
+  // midnight.setHours(24, 0, 0, 0);
+  // const diff = Math.max(0, midnight.getTime() - now.getTime());
+  const india = new Date(now.getTime() + IST_OFFSET_MS);
+  const midnight = Date.UTC(india.getUTCFullYear(), india.getUTCMonth(), india.getUTCDate() + 1) - IST_OFFSET_MS;
+  const diff = Math.max(0, midnight - now.getTime());
   const pad = (n: number) => String(n).padStart(2, '0');
   return {
     h: pad(Math.floor(diff / 3_600_000)),

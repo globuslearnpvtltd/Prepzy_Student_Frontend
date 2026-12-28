@@ -20,6 +20,7 @@ import { AdvantageBottomBar, AdvantageSidebar } from './advantage-navigation';
 import { AppHeader } from './app-header';
 import { BoardBottomBar, BoardSidebar } from './board-navigation';
 import { CompetitiveSidebar } from './competitive-navigation';
+import { PlanGate } from './plan-gate';
 import { PageSpinner, StatusScreen } from './status-screens';
 import { useAccountExam } from './use-account-exam';
 
@@ -196,7 +197,8 @@ export function purchaseFor(exam: Pick<ExamConfig, 'slug'>, goal: Goal): string 
  * route after login) → straight to the purchase page for that exam, every category, crash course included (it used
  * to show a "No plan purchased" modal). A link naming a class / target year (`?class_id=…&target_year=…`, see
  * shared/config/entry-link.ts) needs an active plan for that class: the goal switcher moves to it and the query is
- * dropped, else the purchase page opens with that class and year selected.
+ * dropped, else the purchase page opens with that class and year selected. A learn or practice page outside the
+ * student's plans of the exam (another class's book) → PlanGate.
  */
 function AccessGate({ exam, children }: { exam: ExamConfig; children: React.ReactNode }) {
   const router = useRouter();
@@ -235,7 +237,7 @@ function AccessGate({ exam, children }: { exam: ExamConfig; children: React.Reac
       <RememberExam slug={exam.slug} />
       <ExamLanguageSync exam={exam} />
       <ActivityTracker />
-      {children}
+      <PlanGate exam={exam}>{children}</PlanGate>
     </>
   );
 }

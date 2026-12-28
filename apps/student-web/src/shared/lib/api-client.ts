@@ -20,10 +20,15 @@ type ErrorBody = {
 };
 
 type Listener = (error: ApiError) => void;
-const listeners = { unauthorized: new Set<Listener>(), rateLimited: new Set<Listener>() };
+const listeners = {
+  unauthorized: new Set<Listener>(),
+  rateLimited: new Set<Listener>(),
+  planRequired: new Set<Listener>(),
+};
 
 /**
- * Lets features react to session expiry (401) or plan limits (429) without coupling to the client.
+ * Lets features react to session expiry (401), plan limits (429) or content outside the student's plans (403
+ * NO_ACTIVE_PLAN, `planRequired`) without coupling to the client.
  * `rateLimited` is the plan/feature limit only: the OTP request limit (429 TOO_MANY_REQUESTS) is shown by the form.
  */
 export function onApiEvent(event: keyof typeof listeners, listener: Listener): () => void {
@@ -112,6 +117,7 @@ export function createApiClient(baseUrl: string) {
       const error = toApiError(response.status, data, response.headers.get('x-request-id') ?? requestId);
       if (error.isUnauthorized) listeners.unauthorized.forEach((listener) => listener(error));
       if (error.isPlanLimit) listeners.rateLimited.forEach((listener) => listener(error));
+      if (error.isPlanRequired) listeners.planRequired.forEach((listener) => listener(error));
       throw error;
     }
     return data as T;

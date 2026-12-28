@@ -268,7 +268,8 @@ describe('daily practice (DPP)', () => {
       id: '7',
       title: 'DPP 7',
       questionCount: 15,
-      durationMinutes: 30,
+      // durationMinutes: 30,
+      durationMinutes: null,
       status: 'completed',
       lastAttemptId: '70',
     });
@@ -340,5 +341,18 @@ describe('daily practice (DPP)', () => {
     );
     const session = await getTestAdapter(neet.exam, 'dpp')!.start(neet, '7');
     expect(session).toMatchObject({ deadline: null, questions: [] });
+  });
+
+  it('starts untimed, counting up from when the attempt started', async () => {
+    server.use(
+      http.post(`${V4}/dpp/sets/7/attempts`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { attempt_id: 70, status: 'in_progress', time_left: null, started_at: '2026-12-23T16:30:00.000Z', questions: [question] },
+        }),
+      ),
+    );
+    const session = await getTestAdapter(neet.exam, 'dpp')!.start(neet, '7');
+    expect(session).toMatchObject({ deadline: null, startedAt: Date.parse('2026-12-23T16:30:00.000Z') });
   });
 });

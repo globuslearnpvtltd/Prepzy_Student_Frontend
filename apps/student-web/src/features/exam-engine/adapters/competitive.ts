@@ -189,7 +189,10 @@ type StartData = {
   /** `submitted`: a daily paper already taken, or a custom test whose time ran out (the saved answers were submitted). */
   status?: 'in_progress' | 'submitted';
   name?: string | null;
-  time_left?: number | string;
+  // time_left?: number | string;
+  time_left?: number | string | null;
+  /** Daily practice: untimed (time_left null), counts up from here. */
+  started_at?: string | null;
   questions?: RawCompetitiveQuestion[];
 };
 
@@ -210,11 +213,13 @@ export function createCompetitiveAdapter(endpoints: CompetitiveEndpoints): TestA
       if (data.status === 'submitted') throw new AlreadySubmittedError(str(data.attempt_id));
       const raws = data.questions ?? [];
       const seconds = num(data.time_left);
+      const startedAt = data.started_at ? new Date(data.started_at).getTime() : NaN;
       return {
         key: `${endpoints.label}:${setId}`,
         title: data.name ?? endpoints.label,
         questions: raws.map(toCompetitiveQuestion),
         deadline: seconds === null ? null : Date.now() + seconds * 1000,
+        startedAt: seconds === null && Number.isFinite(startedAt) ? startedAt : null,
         initial: competitiveSnapshot(raws),
         context: { setId, attemptId: str(data.attempt_id), raws } satisfies Context,
       };
@@ -306,7 +311,8 @@ export function createDppAdapter(): TestAdapter {
             ? new Date(live.dpp.dpp_date).toLocaleDateString('en-IN', { dateStyle: 'medium' })
             : null,
           questionCount: num(live.question_count),
-          durationMinutes: num(live.question_count) === null ? null : (num(live.question_count) ?? 0) * 2,
+          // durationMinutes: num(live.question_count) === null ? null : (num(live.question_count) ?? 0) * 2,
+          durationMinutes: null,
           status: submitted ? 'completed' : live.attempt ? 'in-progress' : 'new',
           lastScore: null,
           lastAttemptId: submitted ? strOrNull(live.attempt?.attempt_id) : null,

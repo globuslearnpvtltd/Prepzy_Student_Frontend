@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { formatDuration, useCountdown } from './hooks';
+import { formatDuration, useCountdown, useElapsed } from './hooks';
 
 describe('useCountdown', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -18,6 +18,24 @@ describe('useCountdown', () => {
 
   it('is null for untimed papers', () => {
     const { result } = renderHook(() => useCountdown(null, vi.fn()));
+    expect(result.current).toBeNull();
+  });
+});
+
+describe('useElapsed', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('counts up from the wall-clock start', () => {
+    const startedAt = Date.now() - 90_000;
+    const { result } = renderHook(() => useElapsed(startedAt));
+    expect(result.current).toBe(90);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(result.current).toBe(95);
+  });
+
+  it('is null without a start', () => {
+    const { result } = renderHook(() => useElapsed(null));
     expect(result.current).toBeNull();
   });
 });

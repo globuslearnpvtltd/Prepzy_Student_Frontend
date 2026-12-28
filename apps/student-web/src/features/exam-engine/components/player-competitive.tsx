@@ -84,18 +84,22 @@ export function CompetitiveBreadcrumb({
   );
 }
 
-function Timer({ secondsLeft, className }: { secondsLeft: number; className?: string }) {
+// function Timer({ secondsLeft, className }: { secondsLeft: number; className?: string }) {
+/** Time left, or with `elapsed` the time taken so far (untimed daily practice). */
+function Timer({ secondsLeft, elapsed = false, className }: { secondsLeft: number; elapsed?: boolean; className?: string }) {
   return (
     <span
       role="timer"
       className={cx(
         'text-brand text-md flex items-center gap-2 font-bold tabular-nums',
-        secondsLeft < 300 && 'text-danger',
+        // secondsLeft < 300 && 'text-danger',
+        !elapsed && secondsLeft < 300 && 'text-danger',
         className,
       )}
     >
       <Clock aria-hidden className="size-5" />
-      <span className="sr-only">Time left </span>
+      {/* <span className="sr-only">Time left </span> */}
+      <span className="sr-only">{elapsed ? 'Time taken ' : 'Time left '}</span>
       {formatDuration(secondsLeft, true)}
     </span>
   );
@@ -111,6 +115,7 @@ export function CompetitivePlayer({
   attempt,
   question,
   secondsLeft,
+  secondsElapsed,
   counts,
   home,
   onSubmit,
@@ -182,7 +187,12 @@ export function CompetitivePlayer({
     // pb-40: room for the fixed action bar on phones.
     <div className={cx(competitivePage, 'pb-40')}>
       <CompetitiveBreadcrumb home={home} current="Test" onBack={onExit}>
-        {secondsLeft !== null && <Timer secondsLeft={secondsLeft} />}
+        {/* {secondsLeft !== null && <Timer secondsLeft={secondsLeft} />} */}
+        {secondsLeft !== null ? (
+          <Timer secondsLeft={secondsLeft} />
+        ) : (
+          secondsElapsed !== null && <Timer secondsLeft={secondsElapsed} elapsed />
+        )}
         <button type="button" onClick={onSubmit} className={cx(pill, 'bg-brand text-on-brand hover:bg-brand-hover')}>
           Submit test
         </button>
@@ -196,7 +206,14 @@ export function CompetitivePlayer({
 
       {/* Phones: timer + submit, a scrolling palette and the status sheet */}
       <div className="flex items-center justify-between gap-4 lg:hidden">
-        {secondsLeft !== null && <Timer secondsLeft={secondsLeft} className={cx(card, 'text-foreground h-12 px-4')} />}
+        {/* {secondsLeft !== null && <Timer secondsLeft={secondsLeft} className={cx(card, 'text-foreground h-12 px-4')} />} */}
+        {secondsLeft !== null ? (
+          <Timer secondsLeft={secondsLeft} className={cx(card, 'text-foreground h-12 px-4')} />
+        ) : (
+          secondsElapsed !== null && (
+            <Timer secondsLeft={secondsElapsed} elapsed className={cx(card, 'text-foreground h-12 px-4')} />
+          )
+        )}
         <button type="button" onClick={onSubmit} className={cx(pill, 'bg-brand text-on-brand h-12 px-10')}>
           Submit Test
         </button>

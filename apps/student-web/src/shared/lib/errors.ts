@@ -27,6 +27,11 @@ export class ApiError extends Error {
     return this.status === 429 && this.code !== 'TOO_MANY_REQUESTS';
   }
 
+  /** Content outside the student's active plans (the backend's course-access check). */
+  get isPlanRequired() {
+    return this.status === 403 && this.code === 'NO_ACTIVE_PLAN';
+  }
+
   /** Network failures and 5xx are worth retrying; 4xx are not. */
   get isRetryable() {
     return this.status === 0 || this.status >= 500;

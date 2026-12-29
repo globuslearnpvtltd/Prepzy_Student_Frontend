@@ -3,6 +3,7 @@
 import { cx } from '@prepzy/design-system';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import { useExam } from '@/shared/hooks/use-exam';
 
 // Figma: "Evaluating Your Test" (competitive / NEET diagnostic, shown after Submit Test).
 const ART = '/illustrations/diagnostic/evaluating';
@@ -17,11 +18,11 @@ const STEPS = [
 const STEP_SECONDS = 3;
 const TOTAL_SECONDS = STEPS.length * STEP_SECONDS;
 
-// One tip per dot in the footer's pager; they rotate with the steps.
+// One tip per dot in the footer's pager; they rotate with the steps. {exam} is the exam's label.
 const TIPS = [
-  'Every mistake helps improve your final NEET score.',
+  'Every mistake helps improve your final {exam} score.',
   'Revisiting your weak chapters first gives the biggest score jump.',
-  'NEET rewards accuracy: every wrong answer costs you a mark.',
+  '{exam} rewards accuracy: every wrong answer costs you a mark.',
   'Short daily practice beats long weekend cramming.',
 ];
 
@@ -59,6 +60,7 @@ function StepIcon({ state }: { state: StepState }) {
  * one every STEP_SECONDS, and a rotating "Did you know?" tip. Calls onDone once every step is done.
  */
 export function CompetitiveEvaluating({ onDone }: { onDone: () => void }) {
+  const exam = useExam();
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -209,7 +211,7 @@ export function CompetitiveEvaluating({ onDone }: { onDone: () => void }) {
               </span>
             </div>
             <p aria-live="polite" className="text-brand/40 text-[12px]">
-              {TIPS[tip]}
+              {TIPS[tip]!.replace('{exam}', exam.label)}
             </p>
           </div>
         </div>

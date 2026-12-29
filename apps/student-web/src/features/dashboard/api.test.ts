@@ -102,31 +102,37 @@ describe('dashboard normalisers: missing and odd fields', () => {
   });
 
   it('competitive progress: course ids as JSON, broken JSON, arrays or missing', async () => {
+    let classId: string | null = null;
     server.use(
-      get('/api/v4/dashboard/competitive/2/subject-progress', {
-        success: true,
-        data: [
-          {
-            subject_name: 'NEET-PHYSICS',
-            completed_chapters: 2,
-            total_chapters: 10,
-            progress_percentage: 20,
-            course_ids: '[214, 215]',
-          },
-          { subject_name: 'NEET Chemistry', course_ids: '[broken' },
-          { subject_name: 'Biology', course_ids: [null] },
-          { subject_name: 'Botany', course_ids: 7 },
-        ],
+      http.get(`${API}/api/v4/dashboard/competitive/2/subject-progress`, ({ request }) => {
+        classId = new URL(request.url).searchParams.get('class_id');
+        return HttpResponse.json({
+          success: true,
+          data: [
+            {
+              subject_id: 4,
+              subject_name: 'NEET-PHYSICS',
+              completed_chapters: 2,
+              total_chapters: 10,
+              progress_percentage: 20,
+              course_ids: '[214, 215]',
+            },
+            { subject_name: 'NEET Chemistry', course_ids: '[broken' },
+            { subject_name: 'Biology', course_ids: [null] },
+            { subject_name: 'Botany', course_ids: 7 },
+          ],
+        });
       }),
     );
-    expect(await dashboardApi.competitiveProgress(COMPETITIVE)).toEqual([
-      { name: 'PHYSICS', completed: 2, total: 10, percent: 20, courseId: '214' },
-      { name: 'Chemistry', completed: 0, total: 0, percent: 0, courseId: null },
-      { name: 'Biology', completed: 0, total: 0, percent: 0, courseId: null },
-      { name: 'Botany', completed: 0, total: 0, percent: 0, courseId: null },
+    expect(await dashboardApi.competitiveProgress(COMPETITIVE, 30)).toEqual([
+      { id: '4', name: 'PHYSICS', completed: 2, total: 10, percent: 20, courseId: '214' },
+      { id: '', name: 'Chemistry', completed: 0, total: 0, percent: 0, courseId: null },
+      { id: '', name: 'Biology', completed: 0, total: 0, percent: 0, courseId: null },
+      { id: '', name: 'Botany', completed: 0, total: 0, percent: 0, courseId: null },
     ]);
+    expect(classId).toBe('30');
     server.use(get('/api/v4/dashboard/competitive/2/subject-progress', { success: true }));
-    expect(await dashboardApi.competitiveProgress(COMPETITIVE)).toEqual([]);
+    expect(await dashboardApi.competitiveProgress(COMPETITIVE, 30)).toEqual([]);
   });
 
   it('referral summary is null for failures and empty data, otherwise defaults the tier', async () => {

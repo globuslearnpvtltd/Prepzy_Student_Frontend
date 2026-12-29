@@ -25,6 +25,7 @@ export interface SubjectOverview {
 }
 
 export interface SubjectProgress {
+  id: string;
   name: string;
   completed: number;
   total: number;
@@ -258,15 +259,20 @@ export const dashboardApi = {
     });
   },
 
-  async competitiveProgress(exam: ExamRef): Promise<SubjectProgress[]> {
+  async competitiveProgress(exam: ExamRef, classId: number): Promise<SubjectProgress[]> {
     type Raw = {
+      subject_id?: unknown;
       subject_name: string;
       completed_chapters?: unknown;
       total_chapters?: unknown;
       progress_percentage?: unknown;
       course_ids?: unknown;
     };
-    const body = assertOk(await apiClient.get<Envelope<Raw[]>>(`${dashboardApiBase(exam)}/subject-progress`));
+    const body = assertOk(
+      await apiClient.get<Envelope<Raw[]>>(`${dashboardApiBase(exam)}/subject-progress`, {
+        params: { class_id: classId },
+      }),
+    );
     return (body.data ?? []).map((s) => {
       let ids = s.course_ids;
       if (typeof ids === 'string') {
@@ -278,6 +284,7 @@ export const dashboardApi = {
       }
       const first: unknown = Array.isArray(ids) ? ids[0] : undefined;
       return {
+        id: String(s.subject_id ?? ''),
         name: s.subject_name.replace(/^NEET[-\s]*/i, ''),
         completed: toNumber(s.completed_chapters),
         total: toNumber(s.total_chapters),

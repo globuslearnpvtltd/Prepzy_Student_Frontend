@@ -113,13 +113,23 @@ export function useAskDoubt(exam: ExamConfig, subject: SolverSubject | null, onS
   return { ask, busy, error, subjectName };
 }
 
+/** Exams Socrates knows by their exam_slice (upper-cased) instead of the plan's class. */
+const SLICE_AS_CLASS = new Set(['cuet-ug']);
+
+/** The class name sent to Socrates. */
+export function useSolverClassName(exam: ExamConfig): string | null {
+  const plan = useActivePlan(exam);
+  const slice = exam.examSlice.toLowerCase();
+  return SLICE_AS_CLASS.has(slice) ? slice.toUpperCase() : (plan.data?.className ?? null);
+}
+
 /**
  * Hands a question to Socrates from another page (chapter PYQs, NCERT questions) and opens the chat,
  * as the previous app's "Solve step by step" did.
  */
 export function useSolveQuestion(exam: ExamConfig) {
   const router = useRouter();
-  const plan = useActivePlan(exam);
+  const className = useSolverClassName(exam);
   return useCallback(
     (question: Parameters<typeof buildSolvePayload>[0], subjectName?: string | null) => {
       useSolver
@@ -127,11 +137,11 @@ export function useSolveQuestion(exam: ExamConfig) {
         .solve(
           buildSolvePayload(question),
           subjectName ? { id: 0, title: subjectName.toUpperCase() } : undefined,
-          plan.data?.className ?? null,
+          className,
         );
       router.push(routes.doubtSolverStep(exam.slug, 'chat'));
     },
-    [exam.slug, plan.data?.className, router],
+    [exam.slug, className, router],
   );
 }
 
@@ -176,7 +186,8 @@ export function useSolverChat(exam: ExamConfig) {
     };
   }, []);
 
-  const classNameToSend = className ?? plan.data?.className ?? null;
+  const planClassName = useSolverClassName(exam);
+  const classNameToSend = className ?? planClassName;
 
   const loadCards = useCallback(
     async (request: TutorRequest) => {

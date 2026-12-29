@@ -61,6 +61,13 @@ const syllabusRaw = [
     ],
   },
   { subject_id: 2, subject_name: 'Nothing', courses: [] },
+  // A subject the planner can't plan (e.g. Hindi for CUET).
+  {
+    subject_id: 20,
+    subject_name: 'HINDI',
+    in_study_plan: false,
+    courses: [{ course_id: 8, course_name: 'Hindi', modules: [{ module_id: 9, module_name: 'Kavita', topic_count: 1, is_selectable: true }] }],
+  },
 ];
 
 describe('study plan normalisers and helpers', () => {

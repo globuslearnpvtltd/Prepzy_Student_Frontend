@@ -104,7 +104,7 @@ describe('NEET paper lists', () => {
   it('is empty when the list key is missing and rejects HTTP 200 failures', async () => {
     server.use(
       http.get(`${API}/api/v4/assessments/competitive/2/pyq/sets`, ({ request }) => {
-        expect(new URL(request.url).search).toBe('');
+        expect(new URL(request.url).search).toBe('?class_id=20');
         return HttpResponse.json({
           success: true,
           data: { sets: [{ set_id: 9, name: 'NEET 2024', year: 2024, set_number: 'Set A' }] },

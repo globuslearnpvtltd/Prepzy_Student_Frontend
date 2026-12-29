@@ -16,6 +16,7 @@ import { ChooseYourPlan, GetReadyExam } from './free-widgets';
 import { CompetitiveHeroRow } from './competitive-hero-row';
 import { DashboardHeroRow } from './hero-row';
 import { Divider, NeetWelcome, PracticeRow, SubjectProgressCards } from './competitive-widgets';
+import { CuetAskSocrates, CuetDpps, CuetPhoneDpps, CuetSubjects, CuetWelcome } from './cuet-widgets';
 import { HowYouFare, PerformanceOverview } from './performance-widgets';
 
 export interface DashboardLayout {
@@ -79,9 +80,24 @@ export const DASHBOARD_WIDGETS: Record<ExamCategory, DashboardLayout> = {
   'crash-course': { className: 'w-full', columns: [{ className: 'w-full min-w-0', widgets: [TodayScreen] }] },
 };
 
+/** Exams whose dashboard differs from their category's, by exam_slice. */
+export const EXAM_DASHBOARDS: Record<string, DashboardLayout> = {
+  // NEET's plan cards and progress with CUET's welcome, subjects, DPPs and Socrates (phones: DPPs first).
+  'cuet-ug': {
+    className: 'flex w-full flex-col items-start gap-2 lg:flex-row lg:gap-6',
+    columns: [
+      { className: 'w-full lg:w-[300px] lg:shrink-0 min-[1440px]:w-[408px]', widgets: [CuetWelcome] },
+      {
+        className: 'flex w-full min-w-0 flex-col gap-6 md:gap-10',
+        widgets: [CompetitiveHeroRow, CuetPhoneDpps, CuetSubjects, CuetDpps, CuetAskSocrates, PerformanceOverview],
+      },
+    ],
+  },
+};
+
 export function Dashboard() {
   const exam = useExam();
-  const layout = DASHBOARD_WIDGETS[exam.category];
+  const layout = EXAM_DASHBOARDS[exam.examSlice.toLowerCase()] ?? DASHBOARD_WIDGETS[exam.category];
   return (
     <div className={cx(layout.className)}>
       {layout.columns.map((column, index) => (

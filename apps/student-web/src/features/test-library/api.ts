@@ -81,7 +81,7 @@ export interface LibraryAttempt {
 
 /** Query of a competitive paper list: mocks are per class and come as full or per-subject papers. */
 const paperScope = (classId: number, kind: LibraryKind, variant: MockVariant) =>
-  kind === 'mock' ? { class_id: classId, variant } : {};
+  kind === 'mock' ? { class_id: classId, variant } : { class_id: classId };
 
 type RawSet = Record<string, unknown> & {
   set_id: string | number;
@@ -142,6 +142,31 @@ export interface DppItem {
   date: string | null;
   attemptId: string | null;
 }
+
+export type DppProgress = 'submitted' | 'in_progress';
+
+/** A day's paper of one subject of the class. */
+export interface SubjectDpp {
+  dppId: string;
+  subjectId: string;
+  subjectName: string;
+  chapter: string | null;
+  questionCount: number;
+  attempt: { status: DppProgress; attemptId: string } | null;
+  attempted: number;
+  correct: number | null;
+}
+
+/** A day's paper of one subject and how far the student got (null: not started). */
+export interface DppCalendarEntry {
+  date: string;
+  subjectId: string;
+  dppId: string;
+  status: DppProgress | null;
+}
+
+const progress = (status: unknown): DppProgress | null =>
+  status === 'submitted' || status === 'in_progress' ? status : null;
 
 export const subjectName = (raw: string) => {
   const cleaned = raw.replace(/^neet-/i, '').trim();
@@ -310,9 +335,13 @@ export const libraryApi = {
     }));
   },
 
-  async customSubjects(exam: ExamRef): Promise<CustomSubject[]> {
+  async customSubjects(exam: ExamRef, classId: number): Promise<CustomSubject[]> {
     type Raw = { subject_id?: unknown; subject_name: string; total_chapters?: unknown; course_ids?: unknown };
-    const body = assertOk(await apiClient.get<{ data?: Raw[] }>(`${dashboardApiBase(exam)}/subject-progress`));
+    const body = assertOk(
+      await apiClient.get<{ data?: Raw[] }>(`${dashboardApiBase(exam)}/subject-progress`, {
+        params: { class_id: classId },
+      }),
+    );
     return (body.data ?? []).map((s) => {
       let ids = s.course_ids;
       if (typeof ids === 'string') ids = ids.split(',');
@@ -390,4 +419,59 @@ export const libraryApi = {
       attemptId: d.attempted ? optStr(d.attempt_id) : null,
     }));
   },
+
+  /** A day's subject papers of the class (today when no date), in subject order. date: YYYY-MM-DD. */
+  async subjectDpps(exam: ExamRef, classId: number, date?: string): Promise<SubjectDpp[]> {
+    type Raw = {
+      dpp_id: unknown;
+      subject_id: unknown;
+      subject_name?: string;
+      chapter_title?: string | null;
+      question_count?: unknown;
+      attempt?: { status?: string; attempt_id?: unknown } | null;
+      attempted_questions?: unknown;
+      correct_answers?: unknown;
+    };
+    const body = assertOk(
+      await apiClient.get<Envelope<Raw[]>>(`${assessmentsApiBase(exam)}/dpp/day`, {
+        params: { class_id: classId, date },
+      }),
+    );
+    return (body.data ?? []).map((d) => {
+      const status = progress(d.attempt?.status);
+      return {
+        dppId: str(d.dpp_id),
+        subjectId: str(d.subject_id),
+        subjectName: (d.subject_name ?? '').trim(),
+        chapter: optStr(d.chapter_title?.trim()),
+        questionCount: num(d.question_count),
+        attempt: d.attempt && status ? { status, attemptId: str(d.attempt.attempt_id) } : null,
+        attempted: num(d.attempted_questions),
+        correct: d.correct_answers === null || d.correct_answers === undefined ? null : num(d.correct_answers),
+      };
+    });
+  },
+
+  /** Each day's subject papers of the class from `from` to `to` (YYYY-MM-DD, up to 6 weeks; never past today). */
+  async dppCalendar(exam: ExamRef, classId: number, from: string, to: string): Promise<DppCalendarEntry[]> {
+    type Raw = { date: string; subject_id: unknown; dpp_id: unknown; status?: unknown };
+    const body = assertOk(
+      await apiClient.get<Envelope<Raw[]>>(`${assessmentsApiBase(exam)}/dpp/calendar`, {
+        params: { class_id: classId, from, to },
+      }),
+    );
+    return (body.data ?? []).map((d) => ({
+      date: d.date,
+      subjectId: str(d.subject_id),
+      dppId: str(d.dpp_id),
+      status: progress(d.status),
+    }));
+  },
 };
+
+/** A day's subject papers (today when no date), shared by the dashboard's DPP card and the Daily DPPs page. */
+export const subjectDppsQuery = (exam: ExamRef & { slug: string }, classId: number | null, date?: string) => ({
+  queryKey: ['test-library', exam.slug, 'dpp-day', classId, date ?? 'today'] as const,
+  queryFn: () => libraryApi.subjectDpps(exam, classId!, date),
+  enabled: classId !== null,
+});

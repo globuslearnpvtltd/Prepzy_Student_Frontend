@@ -90,10 +90,11 @@ export function NeetWelcome() {
 /* ------------------------------ Subject progress ------------------------------ */
 
 export function SubjectProgressCards() {
-  const { exam } = useDashboardContext();
+  const { exam, classId } = useDashboardContext();
   const query = useQuery({
-    queryKey: ['dashboard', exam.slug, 'subject-progress'],
-    queryFn: () => dashboardApi.competitiveProgress(exam),
+    queryKey: ['dashboard', exam.slug, 'subject-progress', classId],
+    queryFn: () => dashboardApi.competitiveProgress(exam, classId!),
+    enabled: classId !== null,
   });
   return (
     <section aria-labelledby="subject-progress" className="w-full rounded-2xl p-3">

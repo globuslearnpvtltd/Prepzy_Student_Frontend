@@ -1,17 +1,16 @@
 import { http, HttpResponse } from 'msw';
+import { noteChaptersHandler, rawNotesPage } from '@/test/notes';
 import { API, server } from '@/test/server';
-import { notesApi, toChapterNotes, toTopics, toVideoUrl } from './api';
+import { notesApi, toChapterNotes, toNotesPage, toVideoUrl } from './api';
 import { prepareNotes } from './document';
 
 describe('notes mapping', () => {
   it('keeps malformed JSON as text and treats "null" strings as empty', () => {
-    expect(toTopics('[broken')).toEqual([]);
     expect(toVideoUrl('{oops')).toBe('{oops');
     expect(toVideoUrl(' undefined ')).toBeNull();
     expect(toVideoUrl('[{"link":""},{"link":"https://v.test/2.mp4"}]')).toBe('https://v.test/2.mp4');
-    expect(toChapterNotes({ notes_text: 5, student_note_active: true, student_video_active: '1' })).toMatchObject({
+    expect(toChapterNotes({ student_note_active: true, student_video_active: '1' })).toMatchObject({
       noteId: '',
-      html: '',
       notesReady: true,
       videoReady: true,
       moduleOrder: 0,
@@ -20,20 +19,48 @@ describe('notes mapping', () => {
 });
 
 describe('notesApi requests', () => {
-  it('maps a course’s notes', async () => {
+  it('maps a book’s chapters', async () => {
     server.use(
-      http.get(`${API}/api/v4/notes/courses/5`, () =>
-        HttpResponse.json({
-          success: true,
-          data: { notes: [{ note_id: 1, module_id: 2, module_name: 'Light', notes_index_ref: [] }] },
-        }),
-      ),
-      http.get(`${API}/api/v4/notes/courses/6`, () => HttpResponse.json({ success: true, data: {} })),
+      noteChaptersHandler(5, [{ note_id: 1, module_id: 2, module_name: 'Light' }]),
+      http.get(`${API}/api/v4/notes/courses/6/chapters`, () => HttpResponse.json({ success: true, data: {} })),
     );
-    expect(await notesApi.courseNotes('5')).toEqual([
-      expect.objectContaining({ noteId: '1', moduleId: '2', moduleName: 'Light', topics: [] }),
-    ]);
-    expect(await notesApi.courseNotes('6')).toEqual([]);
+    expect(await notesApi.chapters('5', { sections: 3 })).toEqual({
+      chapters: [expect.objectContaining({ noteId: '1', moduleId: '2', moduleName: 'Light' })],
+      first: null,
+    });
+    expect(await notesApi.chapters('6', { sections: 3 })).toEqual({ chapters: [], first: null });
+  });
+
+  it('maps sections and sends the version back', async () => {
+    let asked = '';
+    server.use(
+      http.get(`${API}/api/v4/notes/40/sections`, ({ request }) => {
+        asked = new URL(request.url).search;
+        return HttpResponse.json({
+          success: true,
+          data: rawNotesPage(40, ['a', 'b', 'c', 'd'], { offset: 1, limit: 2 }),
+        });
+      }),
+    );
+    const page = await notesApi.sections('40', { offset: 1, limit: 2, version: '40-1' });
+    expect(asked).toBe('?offset=1&limit=2&v=40-1');
+    expect(page).toEqual({
+      noteId: '40',
+      version: '40-1',
+      changed: false,
+      head: '',
+      wrapperClass: null,
+      index: [],
+      html: ['b', 'c'],
+      total: 4,
+      next: 3,
+    });
+    expect(toNotesPage({ sections: 'x', index: [null, {}] })).toMatchObject({
+      html: [],
+      index: [{ id: '', title: '', section: 0 }],
+      total: 0,
+      next: null,
+    });
   });
 
   it('falls back to the requested note id and parses JSON narrations', async () => {

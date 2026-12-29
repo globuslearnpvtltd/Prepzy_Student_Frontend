@@ -6,6 +6,7 @@ import { competitiveChrome } from '@/shared/config/navigation';
 import { ExamProvider } from '@/shared/hooks/use-exam';
 import { competitiveSuggestionHref } from '@/shared/layout/shell-api';
 import { renderWithProviders } from '@/test/render';
+import { rawNotesPage } from '@/test/notes';
 import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
 import {
@@ -168,12 +169,13 @@ describe('competitive learn normalisers', () => {
   it('reads study notes and attempts', () => {
     expect(toStudyNotes(null)).toBeNull();
     expect(
-      toStudyNotes({ module_name: 'M', module_order: 3, notes_text: '<p>x</p>', is_completed: true }),
+      toStudyNotes({ module_name: 'M', module_order: 3, is_completed: true }),
     ).toMatchObject({
       moduleName: 'M',
       order: 3,
       completed: true,
       pdf: null,
+      first: null,
     });
     const attempts = toAttempts([
       {
@@ -195,7 +197,7 @@ describe('competitive learn normalisers', () => {
       http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/:id/practice`, () =>
         HttpResponse.json({ success: false }, { status: 404 }),
       ),
-      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/:id/notes`, () =>
+      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/:id/notes/sections`, () =>
         HttpResponse.json({ success: false }, { status: 404 }),
       ),
     );
@@ -358,8 +360,8 @@ describe('ChapterScreen', () => {
     server.use(sidebar, video({}));
     renderWithProviders(<ChapterScreen courseId="214" moduleId="341" step="study-notes" />, { exam: neet });
     server.use(
-      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes`, () =>
-        ok({ data: { module_name: 'Laws of Motion', notes_text: null } }),
+      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes/sections`, () =>
+        ok({ data: { module_name: 'Laws of Motion' } }),
       ),
     );
     const steps = await screen.findByRole('navigation', { name: 'Chapter steps' });
@@ -383,8 +385,8 @@ describe('ChapterScreen', () => {
     let row = sidebarRow;
     server.use(
       http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/:id`, () => ok({ data: { chapter: row } })),
-      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes`, () =>
-        ok({ data: { module_name: 'Laws of Motion', notes_text: null } }),
+      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes/sections`, () =>
+        ok({ data: { module_name: 'Laws of Motion' } }),
       ),
     );
     const page = <ChapterScreen courseId="214" moduleId="341" step="study-notes" />;
@@ -449,14 +451,13 @@ describe('ChapterScreen', () => {
     navigation.searchParams = new URLSearchParams('from=notes');
     server.use(
       sidebar,
-      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes`, () =>
+      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes/sections`, () =>
         ok({
           data: {
-            note_id: 77,
+            ...rawNotesPage(77, ['<h2>Newton</h2>']),
             course_name: 'Physics',
             module_name: 'Laws of Motion',
             module_order: 3,
-            notes_text: '<h2>Newton</h2>',
             notes_pdf: 'https://cdn/n.pdf',
             is_completed: false,
           },
@@ -493,7 +494,7 @@ describe('ChapterScreen', () => {
   it('shows "Notes Coming Soon!" and a notes error', async () => {
     server.use(
       sidebar,
-      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes`, () =>
+      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes/sections`, () =>
         HttpResponse.json({}, { status: 404 }),
       ),
     );
@@ -503,7 +504,7 @@ describe('ChapterScreen', () => {
     expect(await screen.findByText('Notes Coming Soon!')).toBeInTheDocument();
     unmount();
     server.use(
-      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes`, () =>
+      http.get(`${API}/api/v4/learn/competitive/${neet.examId}/chapters/341/notes/sections`, () =>
         HttpResponse.json({}, { status: 500 }),
       ),
     );

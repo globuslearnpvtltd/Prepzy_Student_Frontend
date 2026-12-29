@@ -24,12 +24,13 @@ function parseJson(value: unknown): unknown {
   }
 }
 
+/** An entry of `notes_index_ref`, for notes prepared in the browser (prepareNotes). */
 export interface NoteTopic {
   anchorId: string;
   topic: string;
 }
 
-/** One chapter's study notes (and its summary video) inside a course. */
+/** One chapter of a book's notes (and its summary video), without the notes themselves: see NotesPage. */
 export interface ChapterNotes {
   noteId: string;
   moduleId: string;
@@ -37,15 +38,36 @@ export interface ChapterNotes {
   moduleOrder: number;
   courseName: string;
   description: string | null;
-  /** Notes HTML (may be a whole document; the renderer keeps the body). */
-  html: string;
   pdf: string | null;
-  topics: NoteTopic[];
   notesReady: boolean;
   videoReady: boolean;
   thumbnail: string | null;
   /** The book's cover: the summary video card's picture (else the video's own thumbnail). */
   courseImage: string | null;
+}
+
+/** An entry of a chapter's contents list: the element to scroll to and the section that holds it. */
+export interface NoteIndexEntry {
+  id: string;
+  title: string;
+  section: number;
+}
+
+/** A few sections of a chapter's notes. */
+export interface NotesPage {
+  noteId: string;
+  /** Sent back with the next request, so a change of the notes in between is noticed. */
+  version: string;
+  /** The notes changed since the sections loaded before this page. */
+  changed: boolean;
+  /** With the first page only: the notes' <head> (stylesheet, fonts), the class around all sections, the contents list. */
+  head: string;
+  wrapperClass: string | null;
+  index: NoteIndexEntry[];
+  html: string[];
+  total: number;
+  /** Where the next page starts; null after the last one. */
+  next: number | null;
 }
 
 export interface SummaryVideo {
@@ -59,15 +81,6 @@ export interface SummaryVideo {
   narrations: string[];
 }
 
-export function toTopics(raw: unknown): NoteTopic[] {
-  const parsed = parseJson(raw);
-  if (!Array.isArray(parsed)) return [];
-  return parsed
-    .filter((item): item is Raw => !!item && typeof item === 'object')
-    .map((item) => ({ anchorId: text(item.anchor_id) ?? '', topic: text(item.topic) ?? '' }))
-    .filter((item) => item.anchorId && item.topic);
-}
-
 export function toChapterNotes(raw: Raw): ChapterNotes {
   return {
     noteId: String(raw.note_id ?? ''),
@@ -76,13 +89,33 @@ export function toChapterNotes(raw: Raw): ChapterNotes {
     moduleOrder: toNumber(raw.module_order),
     courseName: text(raw.course_name) ?? '',
     description: text(raw.description),
-    html: typeof raw.notes_text === 'string' ? raw.notes_text : '',
     pdf: text(raw.notes_pdf),
-    topics: toTopics(raw.notes_index_ref),
     notesReady: flag(raw.student_note_active),
     videoReady: flag(raw.student_video_active),
     thumbnail: text(raw.video_thumbnail),
     courseImage: text(raw.course_image),
+  };
+}
+
+const rows = (value: unknown): Raw[] =>
+  Array.isArray(value) ? value.filter((item): item is Raw => !!item && typeof item === 'object') : [];
+
+export function toNotesPage(raw: Raw): NotesPage {
+  const document = (raw.document ?? {}) as Raw;
+  return {
+    noteId: String(raw.note_id ?? ''),
+    version: text(raw.content_version) ?? '',
+    changed: raw.version_changed === true,
+    head: typeof document.head === 'string' ? document.head : '',
+    wrapperClass: text(document.wrapper_class),
+    index: rows(raw.index).map((entry) => ({
+      id: String(entry.id ?? ''),
+      title: text(entry.title) ?? '',
+      section: toNumber(entry.section),
+    })),
+    html: rows(raw.sections).map((section) => (typeof section.html === 'string' ? section.html : '')),
+    total: toNumber(raw.total_sections),
+    next: typeof raw.next_offset === 'number' ? raw.next_offset : null,
   };
 }
 
@@ -96,14 +129,48 @@ export function toVideoUrl(raw: unknown): string | null {
   return text(parsed);
 }
 
+export interface NoteChapters {
+  chapters: ChapterNotes[];
+  first: NotesPage | null;
+}
+
+export interface SectionsRequest {
+  offset: number;
+  limit: number;
+  version?: string;
+}
+
 export const notesApi = {
   /** The chapter's notes PDF as a file (GET /api/v4/notes/:noteId/pdf: the backend fetches it from the file host). */
   pdf(noteId: string): Promise<Blob> {
     return apiClient.download(`/api/v4/notes/${encodeURIComponent(noteId)}/pdf`);
   },
-  async courseNotes(courseId: string): Promise<ChapterNotes[]> {
-    const body = assertOk(await apiClient.get<{ data?: { notes?: Raw[] } }>(`/api/v4/notes/courses/${courseId}`));
-    return (body.data?.notes ?? []).map(toChapterNotes);
+
+  /** A book's chapters without their notes, and the first sections of the one being opened (`moduleId`, else the first). */
+  async chapters(
+    courseId: string,
+    { moduleId, sections }: { moduleId?: string | null; sections: number },
+  ): Promise<NoteChapters> {
+    const body = assertOk(
+      await apiClient.get<{ data?: { chapters?: Raw[]; first?: Raw | null } }>(
+        `/api/v4/notes/courses/${courseId}/chapters`,
+        { params: { module_id: moduleId, sections } },
+      ),
+    );
+    return {
+      chapters: (body.data?.chapters ?? []).map(toChapterNotes),
+      first: body.data?.first ? toNotesPage(body.data.first) : null,
+    };
+  },
+
+  /** The sections of a chapter's notes from `offset` on; `version` is the one of the sections already loaded. */
+  async sections(noteId: string, { offset, limit, version }: SectionsRequest): Promise<NotesPage> {
+    const body = assertOk(
+      await apiClient.get<{ data?: Raw }>(`/api/v4/notes/${encodeURIComponent(noteId)}/sections`, {
+        params: { offset, limit, v: version },
+      }),
+    );
+    return toNotesPage(body.data ?? {});
   },
 
   async summaryVideo(noteId: string): Promise<SummaryVideo> {

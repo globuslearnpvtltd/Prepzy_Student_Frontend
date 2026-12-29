@@ -18,6 +18,7 @@ import {
 } from '@/test/crash-course';
 import { LimitDialog, useUpgradeTarget } from '@/shared/layout/limit-dialog';
 import { apiClient } from '@/shared/lib/api-client';
+import { noteChaptersHandler, noteSectionsHandler } from '@/test/notes';
 import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
 import { ChapterScreen } from './components/chapter-screen';
@@ -761,20 +762,10 @@ describe('Tasks', () => {
   it('reads notes and finishes the session with Done reading', async () => {
     server.use(
       http.get(`${BASE}/sessions/202`, () => ok(rawSession())),
-      http.get(`${API}/api/v4/notes/courses/40`, () =>
-        ok({
-          notes: [
-            {
-              note_id: 1,
-              module_id: 404,
-              module_name: 'Carbon',
-              notes_text: '<h2 id="a">1. Covalent bond</h2><p>Carbon shares.</p>',
-              notes_pdf: 'https://cdn.test/n.pdf',
-              notes_index_ref: [{ anchor_id: 'a', topic: '1. Covalent bond' }],
-            },
-          ],
-        }),
-      ),
+      noteChaptersHandler(40, [
+        { note_id: 1, module_id: 404, module_name: 'Carbon', notes_pdf: 'https://cdn.test/n.pdf' },
+      ]),
+      noteSectionsHandler(1, ['<h2 id="a">1. Covalent bond</h2><p>Carbon shares.</p>']),
       http.post(`${BASE}/items/905/progress`, () =>
         ok({ item: item({ item_id: 905 }), session_done: true, day_done: false, next: null, next_session: null }),
       ),

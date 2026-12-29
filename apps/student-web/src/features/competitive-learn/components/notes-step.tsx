@@ -2,14 +2,17 @@
 
 import { Check, Download, Loader2, RotateCw } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
-import { notesPdfFileName, useNotesPdfDownload } from '@/features/notes';
-import { NotesHtml } from '@/features/notes/ui';
+import { useEffect, useRef } from 'react';
+import { notesPdfFileName, useNoteSections, useNotesPdfDownload } from '@/features/notes';
+import { NotesContent } from '@/features/notes/ui';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { useChapter, useMarkComplete, useStudyNotes } from '../hooks';
 import type { ChapterProps } from './chapter-screen';
 import { Breadcrumb, ComingSoon, ErrorCard, StepNav } from './kit';
+
+const scrollToTopic = (id: string) =>
+  document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 
 /** Step 2: the chapter's study notes (HTML with maths), PDF download and "Mark As Completed". */
 export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
@@ -21,21 +24,18 @@ export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
   const data = notes.data;
   const done = !!data?.completed || complete.isSuccess;
   const moduleName = data?.moduleName ?? chapter?.title ?? null;
-  const html = data?.html;
+  const sections = useNoteSections(data?.first ? data.noteId : null, { first: data?.first, scrollTo: scrollToTopic });
+  const { goTo } = sections;
+  const hasNotes = !!data?.first;
 
-  // Search results link to a topic inside the notes (#anchor); scroll there once the notes render.
+  // Search results link to a topic inside the notes (#anchor); scroll there once, when the notes are there.
+  const jumped = useRef<string | null>(null);
   useEffect(() => {
     const anchor = typeof window === 'undefined' ? '' : decodeURIComponent(window.location.hash.slice(1));
-    if (!html || !anchor) return;
-    const scroll = () => {
-      const target = document.getElementById(anchor);
-      target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-      return !!target;
-    };
-    if (scroll()) return;
-    const timer = setTimeout(scroll, 300);
-    return () => clearTimeout(timer);
-  }, [html]);
+    if (!hasNotes || !anchor || jumped.current === moduleId) return;
+    jumped.current = moduleId;
+    goTo(anchor);
+  }, [hasNotes, goTo, moduleId]);
 
   const pdf = useNotesPdfDownload(data?.pdf ? data.noteId : null, notesPdfFileName(data?.courseName, moduleName));
   const download = (
@@ -129,8 +129,8 @@ export function NotesStep({ courseId, moduleId, step }: ChapterProps) {
         <div className="bg-surface rounded-xl border border-neutral-200 p-[30px]">
           {notes.isPending ? (
             <p className="text-neutral-800">Loading...</p>
-          ) : html ? (
-            <NotesHtml html={html} fallbackClassName="study-notes" />
+          ) : hasNotes ? (
+            <NotesContent key={moduleId} notes={sections} fallbackClassName="study-notes" />
           ) : (
             <ComingSoon
               title="Notes Coming Soon!"

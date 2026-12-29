@@ -1,8 +1,12 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
-import { notesApi, notesPdfFileName, prepareNotes, useNotesPdfDownload, type ChapterNotes } from '@/features/notes';
+import {
+  notesPdfFileName,
+  useNoteChapters,
+  useNoteSections,
+  useNotesPdfDownload,
+  type ChapterNotes,
+} from '@/features/notes';
 import { NotesContent } from '@/features/notes/ui';
 import { userMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/ui/toast';
@@ -12,25 +16,26 @@ import { ItemFrame, PrevNextCards, type ItemProps } from './item-screen';
 import { buttonClass, Card, DoneTick, Eyebrow, LoadingBlock, SerifTitle } from './kit';
 import { itemShortName, useAfterProgress } from './session-screen';
 
+const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
 /**
- * Summary notes / notes recap (design 2026-12-01: "‹ Science", the task's name as the title): the chapter's notes from the notes library (GET /api/v4/notes/courses/:id,
- * this chapter's module), an "On this page" jump list, Download PDF when there is one, and Done reading.
+ * Summary notes / notes recap (design 2026-12-01: "‹ Science", the task's name as the title): the chapter's notes from the notes library (this
+ * chapter's module of the book, loaded section by section), an "On this page" jump list, Download PDF when there is one, and Done reading.
  */
 export function NotesItem({ session, item }: ItemProps) {
   const courseId = item.content.courseId ?? session.chapter?.courseId ?? null;
   const moduleId = item.content.moduleId ?? session.chapter?.moduleId ?? null;
-  const notes = useQuery({
-    queryKey: ['notes', 'course', String(courseId)],
-    queryFn: () => notesApi.courseNotes(String(courseId)),
-    enabled: courseId !== null,
-  });
-  const chapter = notes.data?.find((note) => Number(note.moduleId) === moduleId) ?? null;
-  const doc = useMemo(() => (chapter ? prepareNotes(chapter.html, chapter.topics) : null), [chapter]);
+  const chapters = useNoteChapters(
+    courseId === null ? null : String(courseId),
+    moduleId === null ? null : String(moduleId),
+  );
+  const chapter = chapters.data?.chapters.find((note) => Number(note.moduleId) === moduleId) ?? null;
+  const notes = useNoteSections(chapter?.noteId ?? null, { first: chapters.data?.first, scrollTo: jump });
+  const error = chapters.error ?? notes.error;
   const after = useAfterProgress();
   const progress = useItemProgress();
   const done = item.state === 'done';
 
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const finish = () =>
     progress.mutate(
       { itemId: item.itemId, status: 'completed' },
@@ -56,31 +61,31 @@ export function NotesItem({ session, item }: ItemProps) {
             .join(' · ')}
         </p>
       </header>
-      {notes.isPending ? (
+      {!error && (chapters.isPending || (chapter && notes.isPending)) ? (
         <LoadingBlock label="Loading the notes" />
-      ) : notes.isError ? (
+      ) : error ? (
         <Card className="p-5" role="alert">
-          <p className="text-crash-ink m-0">{userMessage(notes.error)}</p>
+          <p className="text-crash-ink m-0">{userMessage(error)}</p>
         </Card>
-      ) : !chapter || !doc ? (
+      ) : !chapter || notes.isEmpty ? (
         <Card className="p-5">
           <p className="text-crash-ink m-0">These notes will be ready very soon.</p>
         </Card>
       ) : (
         <>
-          {doc.sections.length > 0 && (
+          {notes.index.length > 0 && (
             <label className="bg-surface border-crash-line flex items-center gap-2 rounded-[14px] border px-4 py-3">
               <span className="text-crash-ink shrink-0 text-[16px] font-semibold">On this page:</span>
               <select
                 aria-label="On this page"
                 defaultValue=""
-                onChange={(event) => event.target.value && jump(event.target.value)}
+                onChange={(event) => event.target.value && notes.goTo(event.target.value)}
                 className="text-crash-ink min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none"
               >
                 <option value="" disabled>
-                  {doc.sections[0]!.title}
+                  {notes.index[0]!.title}
                 </option>
-                {doc.sections.map((section) => (
+                {notes.index.map((section) => (
                   <option key={section.id} value={section.id}>
                     {section.title}
                   </option>
@@ -89,7 +94,7 @@ export function NotesItem({ session, item }: ItemProps) {
             </label>
           )}
           <Card className="px-4 py-5 md:px-8 md:py-7">
-            <NotesContent doc={doc} />
+            <NotesContent notes={notes} />
           </Card>
           <div className="flex flex-wrap items-center gap-3">
             {chapter.pdf && <DownloadPdf key={chapter.noteId} chapter={chapter} />}

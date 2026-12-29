@@ -95,6 +95,13 @@
     overflow-x: auto;
     overflow-y: hidden;
   }
+  /* A formula in a text shown before MathJax has loaded (RichText textFirst): its place is kept, its LaTeX source hidden. */
+  .rich-text tex-math {
+    display: contents;
+  }
+  .rich-text:not(.math-failed) tex-math:not(:has(mjx-container)) {
+    visibility: hidden;
+  }
 }
 
 /* Competitive study notes HTML (the previous app's notes stylesheet, on design tokens). */

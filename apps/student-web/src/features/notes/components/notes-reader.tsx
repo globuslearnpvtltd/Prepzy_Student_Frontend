@@ -1,7 +1,6 @@
 'use client';
 
 import { cx, Skeleton } from '@prepzy/design-system';
-import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronLeft, ChevronRight, Download, ListOrdered, Loader2, Play, RotateCw } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -9,9 +8,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
-import { notesApi, type ChapterNotes } from '../api';
+import type { ChapterNotes } from '../api';
+import { useNoteChapters, useNoteSections } from '../hooks';
 import { notesPdfFileName, useNotesPdfDownload } from '../pdf-download';
-import { prepareNotes, type NoteSection } from '../document';
+import type { NoteSection } from '../document';
 import { NotesContent } from './notes-content';
 import { BottomSheet, Crumbs, Failure, NumberedOption } from './parts';
 import { HistoryBackLink } from '@/shared/ui/history-back-link';
@@ -29,8 +29,11 @@ function scrollToSection(id: string) {
   window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
 }
 
-/** Scroll-spy: the last section whose start has scrolled past the read line (the first one before that). */
-function useActiveSection(sections: readonly NoteSection[]) {
+/**
+ * Scroll-spy: the last section whose start has scrolled past the read line (the first one before that). `complete`: the
+ * whole chapter is on the page, so its end is the end of the last section.
+ */
+function useActiveSection(sections: readonly NoteSection[], complete: boolean) {
   const [active, setActive] = useState<string | null>(sections[0]?.id ?? null);
 
   useEffect(() => {
@@ -49,7 +52,11 @@ function useActiveSection(sections: readonly NoteSection[]) {
       }
       // At the very end of the page the last section is the one being read, even if its start never reaches the line.
       const page = document.documentElement;
-      if (page.scrollHeight > window.innerHeight && window.innerHeight + window.scrollY >= page.scrollHeight - 2) {
+      if (
+        complete &&
+        page.scrollHeight > window.innerHeight &&
+        window.innerHeight + window.scrollY >= page.scrollHeight - 2
+      ) {
         current = ids[ids.length - 1]!;
       }
       setActive(current);
@@ -65,7 +72,7 @@ function useActiveSection(sections: readonly NoteSection[]) {
       window.removeEventListener('resize', onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [sections]);
+  }, [sections, complete]);
 
   return [active, setActive] as const;
 }
@@ -222,8 +229,8 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
   const wide = useMediaQuery('(min-width: 80rem)');
   const searchParams = useSearchParams();
   const linkedModule = searchParams.get('module_id');
-  const query = useQuery({ queryKey: ['notes', 'course', courseId], queryFn: () => notesApi.courseNotes(courseId) });
-  const chapters = useMemo(() => query.data ?? [], [query.data]);
+  const query = useNoteChapters(courseId, linkedModule);
+  const chapters = useMemo(() => query.data?.chapters ?? [], [query.data]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'chapters' | 'contents' | null>(null);
 
@@ -235,13 +242,13 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
   const previous = index > 0 ? chapters[index - 1] : undefined;
   const next = chapters[index + 1];
 
-  const readable = !!active?.notesReady && !!active.html;
-  const doc = useMemo(
-    () =>
-      readable && active ? prepareNotes(active.html, active.topics) : { html: '', sections: [], css: '', fonts: [] },
-    [readable, active],
-  );
-  const [activeSection, setActiveSection] = useActiveSection(doc.sections);
+  const notes = useNoteSections(active?.notesReady ? active.noteId : null, {
+    first: query.data?.first,
+    scrollTo: scrollToSection,
+  });
+  const readable = !!active?.notesReady && !notes.isEmpty;
+  const sections = notes.index;
+  const [activeSection, setActiveSection] = useActiveSection(sections, notes.isComplete);
 
   const openChapter = (chapter: ChapterNotes) => {
     setSheet(null);
@@ -257,8 +264,8 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
     if (sheet) {
       setSheet(null);
       // Wait for the sheet to release the page's scroll lock.
-      requestAnimationFrame(() => scrollToSection(id));
-    } else scrollToSection(id);
+      requestAnimationFrame(() => notes.goTo(id));
+    } else notes.goTo(id);
   };
 
   if (query.isError) {
@@ -271,7 +278,7 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
 
   const total = chapters.length;
   const position = `${active?.courseName ? `${active.courseName} · ` : ''}Chapter ${index + 1} of ${total}`;
-  const hasIndex = doc.sections.length > 0;
+  const hasIndex = sections.length > 0;
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 pt-4 pb-28 md:px-8 lg:pt-6 lg:pb-12">
@@ -399,7 +406,7 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
                       >
                         <ListOrdered aria-hidden className="size-4" />
                         Contents
-                        <span className="font-medium text-neutral-500">· {doc.sections.length}</span>
+                        <span className="font-medium text-neutral-500">· {sections.length}</span>
                       </button>
                     )}
                   </div>
@@ -410,8 +417,12 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
                   aria-label={`${active.moduleName} notes`}
                   className="bg-surface border-learn-line rounded-2xl border px-4 py-5 md:px-8 md:py-8"
                 >
-                  {readable ? (
-                    <NotesContent key={active.moduleId} doc={doc} />
+                  {notes.error ? (
+                    <Failure title="Failed To Fetch Notes" error={notes.error} />
+                  ) : readable && notes.isPending ? (
+                    <Skeleton aria-label="Loading notes" className="h-[320px] w-full rounded-xl" />
+                  ) : readable ? (
+                    <NotesContent key={active.moduleId} notes={notes} />
                   ) : (
                     <p className="text-[15px] text-neutral-800">Notes Not Ready Yet...</p>
                   )}
@@ -435,7 +446,7 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
         {(hasIndex || (wide && active && !query.isPending)) && (
           <div className="sticky top-[100px] hidden max-h-[calc(100dvh-124px)] flex-col gap-6 overflow-y-auto pb-4 xl:flex">
             {wide && active && !query.isPending && <VideoCard key={active.moduleId} note={active} layout="stacked" />}
-            {hasIndex && <SectionIndex sections={doc.sections} active={activeSection} onSelect={goToSection} />}
+            {hasIndex && <SectionIndex sections={sections} active={activeSection} onSelect={goToSection} />}
           </div>
         )}
       </div>
@@ -443,11 +454,11 @@ export function NotesViewScreen({ courseId }: { courseId: string }) {
       {sheet === 'contents' && active && (
         <BottomSheet
           title="Chapter contents"
-          subtitle={`${active.moduleName} · ${doc.sections.length} ${doc.sections.length === 1 ? 'section' : 'sections'}`}
+          subtitle={`${active.moduleName} · ${sections.length} ${sections.length === 1 ? 'section' : 'sections'}`}
           onClose={() => setSheet(null)}
         >
           <ol className="flex flex-col gap-1">
-            {doc.sections.map((section, i) => (
+            {sections.map((section, i) => (
               <NumberedOption
                 key={section.id}
                 index={i + 1}

@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { LEARN_API, learnApiBase } from '@/shared/config/exams';
+import { rawNotesPage } from '@/test/notes';
 import { API, server } from '@/test/server';
 import { testExam } from '@/test/exams';
 import { learnApi, toNotesChapters, toSummaryVideo, toVideoParts } from './api';
@@ -54,7 +55,7 @@ describe('learnApi requests', () => {
       http.get(`${BASE}/courses/2/chapters`, () => ok({ chapters: [], summary: { notes: { completed: '3' } } })),
       http.get(`${BASE}/chapters/1`, () => ok({ chapter: { module_id: 1, module_title: 'Kinematics' } })),
       http.get(`${BASE}/chapters/1/summary-video`, () => ok({ video: [{ title: 'Recap', new_video_link: { en: { p1: { video_link: 'u' } } } }] })),
-      http.get(`${BASE}/chapters/1/notes`, () => ok({ notes_text: '<p>x</p>', is_completed: true })),
+      http.get(`${BASE}/chapters/1/notes/sections`, () => ok({ ...rawNotesPage(9, ['<p>x</p>']), is_completed: true })),
       http.post(`${BASE}/chapters/1/notes/complete`, () => ok(null, 'Notes completed')),
       http.get(`${BASE}/chapters/1/practice`, () => ok({ assessment_id: 55 })),
       http.get(`${BASE}/practice/55/attempts`, () => ok({ attempts: [{ attempt_id: 1, total_marks_obtained: 4 }] })),
@@ -67,7 +68,7 @@ describe('learnApi requests', () => {
     expect((await learnApi.course(neet, '2')).done).toEqual({ videos: 0, notes: 3, tests: 0, pyqs: 0 });
     expect(await learnApi.chapter(neet, '1')).toMatchObject({ moduleId: '1', title: 'Kinematics', status: 'not_started' });
     expect((await learnApi.summaryVideo(neet, '1'))?.parts).toHaveLength(1);
-    expect(await learnApi.studyNotes(neet, '1')).toMatchObject({ html: '<p>x</p>', completed: true });
+    expect(await learnApi.studyNotes(neet, '1')).toMatchObject({ noteId: '9', first: { html: ['<p>x</p>'] }, completed: true });
     expect(await learnApi.markComplete(neet, 'notes', '1')).toBe('Notes completed');
     expect(await learnApi.practiceAssessment(neet, '1')).toBe('55');
     expect((await learnApi.practiceAttempts(neet, '55'))[0]).toMatchObject({ attemptId: '1', marks: 4 });
@@ -79,7 +80,7 @@ describe('learnApi requests', () => {
       http.get(`${BASE}/chapters/404`, () => fail(404)),
       http.get(`${BASE}/chapters/1/practice`, () => ok(null)),
       http.get(`${BASE}/chapters/500`, () => fail(500)),
-      http.get(`${BASE}/chapters/500/notes`, () => fail(500)),
+      http.get(`${BASE}/chapters/500/notes/sections`, () => fail(500)),
       http.get(`${BASE}/chapters/500/practice`, () => fail(500)),
       http.get(`${BASE}/chapters/2`, () => ok({})),
     );

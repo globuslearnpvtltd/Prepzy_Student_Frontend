@@ -1,3 +1,4 @@
+import { FIRST_SECTIONS, toNotesPage, type NotesPage } from '@/features/notes';
 import { LEARN_API, learnApiBase, type ExamRef } from '@/shared/config/exams';
 import { isApiError } from '@/shared/lib/errors';
 import { apiClient } from '@/shared/lib/api-client';
@@ -245,7 +246,8 @@ export interface StudyNotes {
   courseName: string | null;
   moduleName: string | null;
   order: number | null;
-  html: string | null;
+  /** The first sections; the next ones come from GET /api/v4/notes/:noteId/sections. Null when there are no notes. */
+  first: NotesPage | null;
   pdf: string | null;
   completed: boolean;
 }
@@ -253,12 +255,13 @@ export interface StudyNotes {
 export function toStudyNotes(data: unknown): StudyNotes | null {
   if (!data || typeof data !== 'object') return null;
   const row = data as Record<string, unknown>;
+  const first = toNotesPage(row);
   return {
     noteId: row.note_id === undefined || row.note_id === null ? null : String(row.note_id),
     courseName: text(row.course_name),
     moduleName: text(row.module_name),
     order: row.module_order === undefined || row.module_order === null ? null : num(row.module_order),
-    html: text(row.notes_text),
+    first: first.total > 0 ? first : null,
     pdf: text(row.notes_pdf),
     completed: row.is_completed === true || row.summary_notes_status === 'completed',
   };
@@ -344,7 +347,11 @@ export const learnApi = {
   /** Null when the chapter has no notes yet (404). */
   async studyNotes(exam: ExamRef, moduleId: string): Promise<StudyNotes | null> {
     try {
-      const body = assertOk(await apiClient.get<Envelope<unknown>>(`${learnApiBase(exam)}/chapters/${moduleId}/notes`));
+      const body = assertOk(
+        await apiClient.get<Envelope<unknown>>(`${learnApiBase(exam)}/chapters/${moduleId}/notes/sections`, {
+          params: { limit: FIRST_SECTIONS },
+        }),
+      );
       return toStudyNotes(body.data);
     } catch (error) {
       if (isApiError(error) && error.status === 404) return null;

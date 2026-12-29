@@ -67,6 +67,37 @@ const scopeRules = (rules: CSSRuleList): string =>
     .filter(Boolean)
     .join('\n');
 
+/** The stylesheet and fonts in a notes <head> (the section-wise API sends it apart from the notes). */
+export const notesStyles = (head: string): Pick<NotesDocument, 'css' | 'fonts'> =>
+  head && typeof window !== 'undefined'
+    ? documentStyles(new DOMParser().parseFromString(`<head>${head}</head>`, 'text/html'))
+    : { css: '', fonts: [] };
+
+/** Sanitised notes: whole documents come back as their body; scripts, styles and event handlers are dropped. */
+const cleanBody = (html: string): HTMLElement => {
+  const clean = DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style', 'link'] });
+  return new DOMParser().parseFromString(`<!doctype html><body>${clean}</body>`, 'text/html').body;
+};
+
+/** Wide tables scroll inside their own box instead of widening the page. */
+const boxTables = (body: HTMLElement) => {
+  for (const table of Array.from(body.querySelectorAll('table'))) {
+    if (table.parentElement?.classList.contains('table-scroll')) continue;
+    const wrapper = body.ownerDocument.createElement('div');
+    wrapper.className = 'table-scroll';
+    table.replaceWith(wrapper);
+    wrapper.appendChild(table);
+  }
+};
+
+/** Sections of a chapter's notes, ready to show (their ids and contents list come from the backend). */
+export function prepareSections(html: string): string {
+  if (!html || typeof window === 'undefined') return '';
+  const body = cleanBody(html);
+  boxTables(body);
+  return body.innerHTML;
+}
+
 /** The document's <style> blocks as one stylesheet scoped to the notes box, and the Google Fonts it uses. */
 function documentStyles(page: Document): Pick<NotesDocument, 'css' | 'fonts'> {
   const fonts = new Set<string>();
@@ -115,9 +146,7 @@ export function prepareNotes(html: string, topics: readonly NoteTopic[]): NotesD
   if (!html || typeof window === 'undefined') return { html: '', sections: [], css: '', fonts: [] };
   // The document's own <head> styles are kept, scoped to the notes box (see documentStyles).
   const styles = documentStyles(new DOMParser().parseFromString(html, 'text/html'));
-  // Whole documents (<html><head><style>…) come back as their body; scripts, styles and event handlers are dropped.
-  const clean = DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style', 'link'] });
-  const body = new DOMParser().parseFromString(`<!doctype html><body>${clean}</body>`, 'text/html').body;
+  const body = cleanBody(html);
 
   const taken = new Set(Array.from(body.querySelectorAll('[id]'), (element) => element.id));
   const giveId = (element: Element, wanted: string) => {
@@ -167,14 +196,7 @@ export function prepareNotes(html: string, topics: readonly NoteTopic[]): NotesD
     }
   }
 
-  // Wide tables scroll inside their own box instead of widening the page.
-  for (const table of Array.from(body.querySelectorAll('table'))) {
-    if (table.parentElement?.classList.contains('table-scroll')) continue;
-    const wrapper = body.ownerDocument.createElement('div');
-    wrapper.className = 'table-scroll';
-    table.replaceWith(wrapper);
-    wrapper.appendChild(table);
-  }
+  boxTables(body);
 
   return { html: body.innerHTML, sections, ...styles };
 }

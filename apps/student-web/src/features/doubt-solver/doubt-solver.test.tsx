@@ -27,6 +27,7 @@ import { doubtsApiBase as doubts } from './api';
 import { DoubtSolverScreen, fromStep, resolveStep } from './components/doubt-solver-screen';
 import { matchesSearch } from './components/question-bank';
 import { bookTransform, wrapOffset } from './components/subject-picker';
+import { useSolverClassName } from './hooks';
 import { useSolver } from './store';
 import { testExam } from '@/test/exams';
 import { examDesignFor, learnApiBase, type ExamConfig } from '@/shared/config/exams';
@@ -714,5 +715,21 @@ describe('Ask Socrates on Prepzy Advantage (the CBSE solver)', () => {
     expect((await screen.findAllByText("Concept cards can't be generated")).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Ask Atlas instead' })).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Ask a new question' }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the class Socrates answers for', () => {
+  function ClassName({ exam }: { exam: ExamConfig }) {
+    return <output>{useSolverClassName(exam) ?? 'none'}</output>;
+  }
+
+  it('NEET keeps the plan class; CUET sends "CUET-UG"', async () => {
+    server.use(plan(20));
+    const first = renderWithProviders(<ClassName exam={neet} />, { exam: neet });
+    expect(await screen.findByText('CLASS 12')).toBeInTheDocument();
+    first.unmount();
+    const cuet = { ...examDesignFor({ name: 'CUET-UG', examSlice: 'cuet-ug', category: 'competitive' })!, examId: 13 };
+    renderWithProviders(<ClassName exam={cuet} />, { exam: cuet });
+    expect(screen.getByText('CUET-UG')).toBeInTheDocument();
   });
 });

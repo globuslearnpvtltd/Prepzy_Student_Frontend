@@ -2,13 +2,12 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useActivePlan } from '@/features/auth';
 import { Drawer, HistoryList } from '@/features/assistant/ui';
 import { useFeatureGuard } from '@/features/feature-access';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
 import { stripDiagrams, type SolvePayload } from '../api';
-import { useDoubtHistory } from '../hooks';
+import { useDoubtHistory, useSolverClassName } from '../hooks';
 import { useSolver } from '../store';
 import { QuestionBank } from './question-bank';
 import { SolverChat } from './solver-chat';
@@ -58,7 +57,7 @@ export function DoubtSolverScreen() {
   const { guard } = useFeatureGuard();
   const params = useSearchParams();
   const hydrated = useHydrated();
-  const plan = useActivePlan(exam);
+  const solverClassName = useSolverClassName(exam);
   const solver = useSolver();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -101,7 +100,7 @@ export function DoubtSolverScreen() {
   if (!hydrated) return <div className="bg-socrates-page h-dvh" />;
 
   const solve = (payload: SolvePayload) => {
-    solver.solve(payload, undefined, plan.data?.className ?? null);
+    solver.solve(payload, undefined, solverClassName);
     setChatKey((k) => k + 1);
     go('chat');
   };

@@ -66,7 +66,7 @@ describe('libraryApi with sparse backend payloads', () => {
   it('library sets, best score and attempts tolerate missing fields', async () => {
     server.use(
       http.get(`${NEET_V4}/pyq/sets`, ({ request }) => {
-        expect(new URL(request.url).search).toBe('');
+        expect(new URL(request.url).search).toBe('?class_id=20');
         return ok({ data: { sets: [{ set_id: 4, name: 'By name', subject_name: 'neet-physics' }, { set_id: 5 }] } });
       }),
       http.get(`${NEET_V4}/mock/sets`, ({ request }) => {
@@ -134,13 +134,13 @@ describe('libraryApi with sparse backend payloads', () => {
         }),
       ),
     );
-    expect(await libraryApi.customSubjects(COMPETITIVE)).toEqual([
+    expect(await libraryApi.customSubjects(COMPETITIVE, 30)).toEqual([
       { id: '', name: 'Physics', courseIds: ['11', '12'], chapterCount: 20 },
       { id: '', name: 'Biology', courseIds: ['13'], chapterCount: 0 },
       { id: '', name: 'Chemistry', courseIds: [], chapterCount: 0 },
     ]);
     server.use(http.get(`${API}/api/v4/dashboard/competitive/2/subject-progress`, () => ok()));
-    expect(await libraryApi.customSubjects(COMPETITIVE)).toEqual([]);
+    expect(await libraryApi.customSubjects(COMPETITIVE, 30)).toEqual([]);
   });
 
   it('custom chapters, topics and generation handle empty answers', async () => {
@@ -178,6 +178,93 @@ describe('libraryApi with sparse backend payloads', () => {
     expect(await libraryApi.dppList(neet, 11, 2026)).toEqual([{ dppId: '1', name: 'Daily practice', date: null, attemptId: null }]);
     server.use(http.get(`${NEET_V4}/dpp/sets`, () => ok()));
     expect(await libraryApi.dppList(neet, 11, 2026)).toEqual([]);
+  });
+
+  it("a day's subject papers: the class's papers with attempts, blanks defaulted", async () => {
+    let url = '';
+    server.use(
+      http.get(`${API}/api/v4/assessments/competitive/2/dpp/day`, ({ request }) => {
+        url = request.url;
+        return HttpResponse.json({
+          success: true,
+          data: [
+            {
+              dpp_id: 9,
+              subject_id: 3,
+              subject_name: ' English ',
+              chapter_title: 'Synonyms',
+              question_count: 8,
+              attempt: { status: 'submitted', attempt_id: 41 },
+              attempted_questions: 8,
+              correct_answers: 6,
+            },
+            { dpp_id: 10, subject_id: 4, attempt: { status: 'in_progress', attempt_id: 42 }, attempted_questions: 5 },
+            { dpp_id: 11, subject_id: 5, subject_name: 'GAT', attempt: { status: 'odd' }, correct_answers: null },
+          ],
+        });
+      }),
+    );
+    expect(await libraryApi.subjectDpps(COMPETITIVE, 30)).toEqual([
+      {
+        dppId: '9',
+        subjectId: '3',
+        subjectName: 'English',
+        chapter: 'Synonyms',
+        questionCount: 8,
+        attempt: { status: 'submitted', attemptId: '41' },
+        attempted: 8,
+        correct: 6,
+      },
+      {
+        dppId: '10',
+        subjectId: '4',
+        subjectName: '',
+        chapter: null,
+        questionCount: 0,
+        attempt: { status: 'in_progress', attemptId: '42' },
+        attempted: 5,
+        correct: null,
+      },
+      {
+        dppId: '11',
+        subjectId: '5',
+        subjectName: 'GAT',
+        chapter: null,
+        questionCount: 0,
+        attempt: null,
+        attempted: 0,
+        correct: null,
+      },
+    ]);
+    expect(new URL(url).search).toBe('?class_id=30');
+    server.use(
+      http.get(`${API}/api/v4/assessments/competitive/2/dpp/day`, ({ request }) => {
+        url = request.url;
+        return ok();
+      }),
+    );
+    expect(await libraryApi.subjectDpps(COMPETITIVE, 30, '2026-12-18')).toEqual([]);
+    expect(new URL(url).search).toBe('?class_id=30&date=2026-12-18');
+  });
+
+  it("the DPP calendar: each day's paper per subject and how far the student got", async () => {
+    let url = '';
+    server.use(
+      http.get(`${API}/api/v4/assessments/competitive/2/dpp/calendar`, ({ request }) => {
+        url = request.url;
+        return ok({
+          data: [
+            { date: '2026-12-14', subject_id: 3, dpp_id: 9, status: 'submitted' },
+            { date: '2026-12-14', subject_id: 4, dpp_id: 10, status: 'odd' },
+          ],
+        });
+      }),
+    );
+    expect(await libraryApi.dppCalendar(COMPETITIVE, 30, '2026-12-14', '2026-12-20')).toEqual([
+      { date: '2026-12-14', subjectId: '3', dppId: '9', status: 'submitted' },
+      { date: '2026-12-14', subjectId: '4', dppId: '10', status: null },
+    ]);
+    expect(new URL(url).search).toBe('?class_id=30&from=2026-12-14&to=2026-12-20');
   });
 
   it('subjectName strips the NEET prefix and title-cases', () => {

@@ -1,10 +1,23 @@
 'use client';
 
-import { cx } from '@prepzy/design-system';
-import { Crown, Lock, X } from 'lucide-react';
+import { cx, Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@prepzy/design-system';
+import {
+  Book,
+  BookText,
+  ChevronRight,
+  ClipboardCheck,
+  Crown,
+  Ellipsis,
+  LayoutGrid,
+  Lock,
+  SlidersHorizontal,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useActivePlan } from '@/features/auth';
 import { useFeatureAccess } from '@/features/feature-access';
 import { useActivePlanName } from '@/features/plans';
@@ -65,9 +78,14 @@ export function remainingPercent(expiryDate: string, durationMonths: number, now
 //   const color = active ? 'text-brand' : 'text-rail-icon';
 //   const src = DESIGN_ICONS[nav.key];
 //   if (!src) return <nav.icon aria-hidden className={cx('size-7 shrink-0', color)} strokeWidth={2} />;
-//   const mask = `url(${src}) center / contain no-repeat`;
-//   return <span aria-hidden className={cx('size-6 shrink-0 bg-current', color)} style={{ mask, WebkitMask: mask }} />;
+//   return <MaskIcon src={src} className={cx('size-6', color)} />;
 // }
+
+/** A design icon drawn in `currentColor` (a CSS mask). */
+function MaskIcon({ src, className }: { src: string; className: string }) {
+  const mask = `url(${src}) center / contain no-repeat`;
+  return <span aria-hidden className={cx('shrink-0 bg-current', className)} style={{ mask, WebkitMask: mask }} />;
+}
 
 function PlanCard({ exam, onNavigate }: { exam: ExamConfig; onNavigate: () => void }) {
   const plan = useActivePlan(exam).data;
@@ -206,5 +224,154 @@ export function CompetitiveSidebar({ exam, rail = true }: { exam: ExamConfig; ra
         <PlanCard exam={exam} onNavigate={close} />
       </aside>
     </>
+  );
+}
+
+/* ------------------------------ phone tab bar ------------------------------ */
+
+/** Competitive exams whose phones get the tab bar and More sheet instead of the menu drawer, by exam_slice. */
+const TAB_BAR_EXAMS = new Set(['cuet-ug']);
+export const hasTabBar = (exam: Pick<ExamConfig, 'examSlice'>) => TAB_BAR_EXAMS.has(exam.examSlice.toLowerCase());
+
+const CUET_ICONS = '/illustrations/cuet';
+
+type Destination = { label: string; href: (exam: string) => string; icon: LucideIcon | string };
+
+/** Either side of the raised Socrates button. */
+const TABS: [Destination[], Destination[]] = [
+  [
+    { label: 'Home', href: routes.dashboard, icon: LayoutGrid },
+    { label: 'DPPs', href: routes.dailyPractice, icon: `${CUET_ICONS}/tab-dpps.svg` },
+  ],
+  [{ label: 'Tests', href: routes.mockTests, icon: ClipboardCheck }],
+];
+
+/** The More sheet's rows. */
+const MORE: (Destination & { text: string })[] = [
+  { label: 'Notes', text: 'Short notes for every chapter', href: routes.notes, icon: Book },
+  {
+    label: 'Subject mocks',
+    text: 'Full test for one subject',
+    href: (exam) => `${routes.mockTests(exam)}?variant=subject`,
+    icon: ClipboardCheck,
+  },
+  { label: 'Past papers', text: 'NTA papers from 2022', href: routes.pyqLibrary, icon: BookText },
+  { label: 'Custom tests', text: 'Make your own test', href: routes.customTest, icon: SlidersHorizontal },
+  {
+    label: 'Progress',
+    text: 'Accuracy and scores',
+    href: (exam) => `${routes.dashboard(exam)}#performance-title`,
+    icon: `${CUET_ICONS}/more-progress.svg`,
+  },
+];
+
+function DestinationIcon({ icon, className }: { icon: Destination['icon']; className: string }) {
+  if (typeof icon === 'string') return <MaskIcon src={icon} className={className} />;
+  const Icon = icon;
+  return <Icon aria-hidden className={cx('shrink-0', className)} />;
+}
+
+const tabLabel = (active: boolean) =>
+  cx('text-xs leading-[14px]', active ? 'text-brand-700 font-semibold' : 'text-cuet-muted font-medium');
+
+function TabPill({ icon, active }: { icon: Destination['icon']; active: boolean }) {
+  return (
+    <span
+      className={cx(
+        'flex h-[30px] w-12 items-center justify-center rounded-full',
+        active ? 'bg-cuet-chip text-brand-700' : 'text-cuet-muted',
+      )}
+    >
+      <DestinationIcon icon={icon} className="size-[22px]" />
+    </span>
+  );
+}
+
+/** Phone navigation: Home · DPPs · Socrates (raised) · Tests · More (a sheet with the other sections). */
+export function CompetitiveTabBar({ exam }: { exam: ExamConfig }) {
+  const pathname = usePathname();
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [pathname]);
+
+  const tab = ({ label, href, icon }: Destination) => {
+    const to = href(exam.slug);
+    const active = isActivePath(to, pathname);
+    return (
+      <Link
+        key={label}
+        href={to}
+        aria-current={active ? 'page' : undefined}
+        className="flex min-w-0 flex-1 flex-col items-center gap-1"
+      >
+        <TabPill icon={icon} active={active} />
+        <span className={tabLabel(active)}>{label}</span>
+      </Link>
+    );
+  };
+  const socrates = routes.doubtSolver(exam.slug);
+
+  return (
+    <nav
+      aria-label="Main"
+      className="bg-surface border-cuet-nav-line fixed inset-x-0 bottom-0 z-40 flex h-[84px] items-start border-t px-2 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-6px_9px_rgb(30_30_30/0.06)] md:hidden"
+    >
+      {TABS[0].map(tab)}
+      <Link href={socrates} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+        <span className="from-cuet-tab-socrates to-brand-700 relative -mt-[38px] size-16 overflow-hidden rounded-full bg-linear-[160deg] from-8% to-92% shadow-[0_0_0_4px_var(--color-surface),0_10px_22px_rgb(61_52_139/0.35)]">
+          <Image
+            src={`${CUET_ICONS}/socrates.png`}
+            alt=""
+            aria-hidden
+            width={70}
+            height={70}
+            className="absolute top-0.5 left-[-3px] size-[70px] max-w-none object-cover"
+          />
+        </span>
+        <span className={tabLabel(true)}>Socrates</span>
+      </Link>
+      {TABS[1].map(tab)}
+      <Dialog open={more} onOpenChange={setMore}>
+        <DialogTrigger className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <TabPill icon={Ellipsis} active={more} />
+          <span className={tabLabel(more)}>More</span>
+        </DialogTrigger>
+        <DialogContent
+          aria-describedby={undefined}
+          overlayClassName="bg-cuet-scrim/55"
+          className="top-auto bottom-0 left-0 flex w-full max-w-none transform-none flex-col gap-0 rounded-none rounded-t-[28px] px-4 pt-2.5 pb-[max(28px,env(safe-area-inset-bottom))] md:hidden"
+        >
+          <span aria-hidden className="bg-cuet-grabber mx-auto h-[5px] w-10 rounded-[3px]" />
+          <div className="flex h-14 items-center justify-between">
+            <DialogTitle className="text-xl font-bold text-neutral-900">More</DialogTitle>
+            <DialogClose
+              aria-label="Close"
+              className="border-brand-175 text-brand-700 flex size-11 items-center justify-center rounded-[14px] border"
+            >
+              <X aria-hidden className="size-3.5" />
+            </DialogClose>
+          </div>
+          <ul className="mt-2 flex flex-col gap-2">
+            {MORE.map(({ label, text, href, icon }) => (
+              <li key={label}>
+                <Link
+                  href={href(exam.slug)}
+                  onClick={() => setMore(false)}
+                  className="border-cuet-divider flex h-16 items-center gap-3.5 rounded-[16px] border px-3"
+                >
+                  <span className="bg-cuet-chip text-brand-700 flex size-10 shrink-0 items-center justify-center rounded-[12px]">
+                    <DestinationIcon icon={icon} className="size-5" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-md leading-[22px] font-semibold text-neutral-900">{label}</span>
+                    <span className="text-neutral-625 text-xs">{text}</span>
+                  </span>
+                  <ChevronRight aria-hidden className="text-neutral-625 size-4 shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+    </nav>
   );
 }

@@ -192,9 +192,13 @@ export function toStatus(raw: unknown): PlanStatus {
   };
 }
 
-/** Subjects → courses → chapters; drops courses with nothing selectable (no diagnostic questions yet). */
+/**
+ * Subjects → courses → chapters; drops subjects the planner can't plan (in_study_plan false) and courses with
+ * nothing selectable (no diagnostic questions yet).
+ */
 export function toSyllabus(raw: unknown): SyllabusSubject[] {
   return list(raw)
+    .filter((subject) => subject.in_study_plan !== false)
     .map((subject) => {
       const courses = list(subject.courses)
         .map((course) => ({

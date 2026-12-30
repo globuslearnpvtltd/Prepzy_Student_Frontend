@@ -265,7 +265,7 @@ export function createCompetitiveAdapter(endpoints: CompetitiveEndpoints): TestA
       };
       const body = assertOk(
         await apiClient.get<{ data?: { sets?: Item[] } }>(`${assessmentsApiBase(exam)}/${listType}/sets`, {
-          params: listType === 'mock' ? { class_id: classId } : {},
+          params: { class_id: classId },
         }),
       );
       return (body.data?.sets ?? []).map((item): TestSetSummary => ({

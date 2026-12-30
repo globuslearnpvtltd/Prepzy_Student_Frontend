@@ -488,18 +488,33 @@ function LearningPaceCard({ pace }: { pace: DiagnosticResult['pace'] }) {
   );
 }
 
-type SlipKind = 'conceptual' | 'numerical' | 'case_based';
+type SlipKind = 'conceptual' | 'numerical' | 'case_based' | 'recall' | 'application';
+
+/** Thinking styles by question type, and by recall / application. */
+const THINKING = [...SCALES.thinking, ...SCALES.recallThinking];
+
+/** An exam's slips, the default front one last: the set holding a type the student was tested on. */
+const SLIP_SETS: SlipKind[][] = [
+  ['numerical', 'case_based', 'conceptual'],
+  ['recall', 'application'],
+];
+const slipsOf = (accuracies: Record<string, number>): SlipKind[] =>
+  SLIP_SETS.find((set) => set.some((kind) => kind in accuracies)) ?? SLIP_SETS[0]!;
 
 const SLIP_CONTENT: Record<SlipKind, { glyph: string; label: string[]; frontGlyphClass: string }> = {
   conceptual: { glyph: 'Why?', label: ['Conceptual'], frontGlyphClass: 'text-[40px]' },
   numerical: { glyph: '∑', label: ['Numerical'], frontGlyphClass: 'text-[56px]' },
   case_based: { glyph: '“', label: ['Case', 'based'], frontGlyphClass: 'text-[80px] leading-[0.9]' },
+  recall: { glyph: 'What?', label: ['Recall'], frontGlyphClass: 'text-[40px]' },
+  application: { glyph: 'How?', label: ['Application'], frontGlyphClass: 'text-[40px]' },
 };
 
 const BACK_GLYPH_CLASS: Record<SlipKind, string> = {
   numerical: 'top-[8.5px] text-[56px]',
   case_based: 'top-[8.5px] text-[80px]',
   conceptual: 'top-[24px] text-[36px]',
+  recall: 'top-[24px] text-[36px]',
+  application: 'top-[24px] text-[36px]',
 };
 
 const slipShadow = 'drop-shadow-[0px_8px_9px_rgba(61,52,139,0.1)]';
@@ -600,19 +615,17 @@ function FrontSlip({ kind, isBest }: { kind: SlipKind; isBest: boolean }) {
   );
 }
 
-function QuestionSlips({ leaning }: { leaning: SlipKind | null }) {
-  const front: SlipKind = leaning ?? 'conceptual';
-  const [left, right] = (['numerical', 'case_based', 'conceptual'] as SlipKind[]).filter((k) => k !== front) as [
-    SlipKind,
-    SlipKind,
-  ];
+function QuestionSlips({ kinds, leaning }: { kinds: SlipKind[]; leaning: SlipKind | null }) {
+  const front = leaning ?? kinds.at(-1)!;
+  // Two types (recall / application): one slip behind the front one.
+  const [left, right] = kinds.filter((k) => k !== front);
   return (
     // Fixed-size illustration; scaled down on phones instead of reflowing.
     <div className="flex w-full shrink-0 justify-center md:w-auto">
       <div className="h-[194px] w-[305px] md:h-[229px] md:w-[359px]">
         <div aria-hidden className="relative h-[229px] w-[359px] origin-top-left max-md:scale-[0.85]">
-          <BackSlip kind={left} side="left" className="top-[15.5px] left-[16.5px] -rotate-[11deg]" />
-          <BackSlip kind={right} side="right" className="top-[23.5px] left-[192.5px] rotate-[11deg]" />
+          {left && <BackSlip kind={left} side="left" className="top-[15.5px] left-[16.5px] -rotate-[11deg]" />}
+          {right && <BackSlip kind={right} side="right" className="top-[23.5px] left-[192.5px] rotate-[11deg]" />}
           <FrontSlip kind={front} isBest={!!leaning} />
         </div>
       </div>
@@ -623,7 +636,7 @@ function QuestionSlips({ leaning }: { leaning: SlipKind | null }) {
 /** The thinking-style key to show: the leaning when the test gave any signal, else "balanced". */
 export const thinkingStyleKey = (thinking: DiagnosticResult['thinking']): string => {
   const hasSignal = Object.values(thinking.accuracies).some((pct) => pct > 0);
-  return hasSignal && SCALES.thinking.some((o) => o.key === thinking.leaning) ? thinking.leaning! : 'balanced';
+  return hasSignal && THINKING.some((o) => o.key === thinking.leaning) ? thinking.leaning! : 'balanced';
 };
 
 function ThinkingStyleCard({
@@ -634,7 +647,7 @@ function ThinkingStyleCard({
   aiSuggestion: string | null;
 }) {
   const key = thinkingStyleKey(thinking);
-  const option = SCALES.thinking.find((o) => o.key === key) ?? null;
+  const option = THINKING.find((o) => o.key === key) ?? null;
   const leaning = key === 'balanced' ? null : (key as SlipKind);
   // The AI tagline isn't used: it can disagree with the title (e.g. "Balanced" on a no-clear-lead leaning).
   const meaning = aiSuggestion?.trim() || option?.meaning || null;
@@ -658,7 +671,7 @@ function ThinkingStyleCard({
           </div>
         )}
       </div>
-      <QuestionSlips leaning={leaning} />
+      <QuestionSlips kinds={slipsOf(thinking.accuracies)} leaning={leaning} />
     </div>
   );
 }

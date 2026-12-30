@@ -73,4 +73,19 @@ export const SCALES = {
         'No single question type stood out — your accuracy was close across them. That is a fine place to be; your plan keeps a balance rather than favouring one kind.',
     },
   ],
+  /** Recall / application question types: only the competitive report reads them. */
+  recallThinking: [
+    {
+      key: 'recall',
+      label: 'Recall',
+      meaning:
+        'You did best on questions that check what you have learnt — facts, definitions and formulas. Your plan builds on that by practising how to use them in new situations.',
+    },
+    {
+      key: 'application',
+      label: 'Application',
+      meaning:
+        'You did best when you had to use an idea in a new situation, not just remember it. Your plan keeps the facts fresh while building on that strength.',
+    },
+  ],
 };

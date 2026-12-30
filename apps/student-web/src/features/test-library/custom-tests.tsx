@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, ClipboardList } f
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { usePickedClass } from '@/features/exam-engine';
 import { useScrollToTopOn } from '@/shared/hooks/use-scroll-to-top';
 import { routes } from '@/shared/config/routes';
 import { useExam } from '@/shared/hooks/use-exam';
@@ -244,9 +245,11 @@ export function CustomTestCreate() {
   /** The set just created, while the "Test Generated Successfully!" modal is open. */
   const [created, setCreated] = useState<string | null>(null);
 
+  const { classId } = usePickedClass();
   const subjects = useQuery({
-    queryKey: ['test-library', exam.slug, 'custom-subjects'],
-    queryFn: () => libraryApi.customSubjects(exam),
+    queryKey: ['test-library', exam.slug, 'custom-subjects', classId],
+    queryFn: () => libraryApi.customSubjects(exam, classId!),
+    enabled: classId !== null,
   });
   const chapters = useQuery({
     queryKey: ['test-library', exam.slug, 'custom-chapters', subject?.id],

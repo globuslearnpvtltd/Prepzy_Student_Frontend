@@ -14,6 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Calendar, CircleCheck, Clock, Trophy } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useTestContext } from '@/features/exam-engine';
 import { routes } from '@/shared/config/routes';
@@ -41,10 +42,13 @@ const COPY: Record<LibraryKind, { title: string; crumb: string; text: string; al
   pyq: {
     title: 'PYQ Library',
     crumb: 'PYQ Library',
-    text: 'Solve actual NEET papers from previous years under real exam conditions.',
+    text: 'Solve actual {exam} papers from previous years under real exam conditions.',
     all: 'All PYQ Tests',
   },
 };
+
+/** Exams with subject mock tests only (no full-length papers), by exam_slice: the page opens on them, without tabs. */
+const SUBJECT_MOCKS_ONLY = new Set(['cuet-ug']);
 
 type Filter = 'all' | LibraryStatus;
 
@@ -58,7 +62,10 @@ const remaining = (seconds: number) => {
 export function TestLibrary({ kind }: { kind: LibraryKind }) {
   const exam = useExam();
   const { context, isPending: planPending, error: planError } = useTestContext();
-  const [variant, setVariant] = useState<MockVariant>('full');
+  const subjectOnly = kind === 'mock' && SUBJECT_MOCKS_ONLY.has(exam.examSlice.toLowerCase());
+  // ?variant=subject opens the subject papers.
+  const asked = useSearchParams().get('variant') === 'subject';
+  const [variant, setVariant] = useState<MockVariant>(subjectOnly || asked ? 'subject' : 'full');
   const [filter, setFilter] = useState<Filter>('all');
   const copy = COPY[kind];
   const classId = context?.classId ?? 0;
@@ -80,12 +87,9 @@ export function TestLibrary({ kind }: { kind: LibraryKind }) {
   });
 
   const list = useMemo(() => sets.data ?? [], [sets.data]);
-  // Subject mock tests: one tab per subject, in the backend's order, the first picked (previous app's subject tabs).
-  // The summary tiles, the ongoing card and previous submissions cover every subject; the papers grid only the tab's.
-  const subjects = useMemo(
-    () => (kind === 'mock' && variant === 'subject' ? subjectTabs(list) : []),
-    [kind, variant, list],
-  );
+  // Subject mocks and subject PYQs: one tab per subject (full papers have none), the first picked. The summary
+  // tiles, the ongoing card and previous submissions cover every subject; the papers grid only the tab's.
+  const subjects = useMemo(() => (kind === 'pyq' || variant === 'subject' ? subjectTabs(list) : []), [kind, variant, list]);
   const [pickedSubject, setPickedSubject] = useState<string | null>(null);
   const subjectId = subjects.some((s) => s.id === pickedSubject) ? pickedSubject : (subjects[0]?.id ?? null);
   const shown = filter === 'all' ? list : list.filter((s) => s.status === filter);
@@ -101,9 +105,13 @@ export function TestLibrary({ kind }: { kind: LibraryKind }) {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-[32px] leading-10 font-bold text-neutral-950">{copy.title}</h1>
-          <p className="text-foreground-soft text-sm">{copy.text}</p>
+          <p className="text-foreground-soft text-sm">
+            {subjectOnly
+              ? `Attempt subject mock tests designed to simulate the ${exam.label} exam.`
+              : copy.text.replace('{exam}', exam.label)}
+          </p>
         </div>
-        {kind === 'mock' && (
+        {kind === 'mock' && !subjectOnly && (
           <Tabs value={variant} onValueChange={(v) => setVariant(v as MockVariant)}>
             <TabsList aria-label="Mock test type" className="bg-surface border border-neutral-100">
               <TabsTrigger value="full" className="data-[state=active]:bg-brand data-[state=active]:text-on-brand">

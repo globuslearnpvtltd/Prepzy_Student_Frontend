@@ -6,7 +6,7 @@ import { usePlanSelection } from '@/features/auth';
 import { useFeatureRestrictedDialog } from '@/features/feature-access';
 import { isNavLocked } from '@/shared/config/navigation';
 import { restrictFeatures } from '@/test/feature-access';
-import { examDesignFor, getExam } from '@/shared/config/exams';
+import { catalogExams, examDesignFor, getExam } from '@/shared/config/exams';
 import { routes } from '@/shared/config/routes';
 import { apiClient } from '@/shared/lib/api-client';
 import { useExam } from '@/shared/hooks/use-exam';
@@ -14,7 +14,7 @@ import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { navigation } from '@/test/setup';
 import { formatPhone, resetMenuDot } from './account-menu';
-import { remainingPercent, resolveDailyPractice } from './competitive-navigation';
+import { CompetitiveTabBar, hasTabBar, remainingPercent, resolveDailyPractice } from './competitive-navigation';
 import { AccountFrame, AppChrome, ExamFrame } from './exam-shell';
 import { LimitDialog } from './limit-dialog';
 import { useMobileNav } from './mobile-nav-store';
@@ -637,6 +637,41 @@ describe('competitive shell', () => {
     expect(within(panel).queryByRole('navigation', { name: 'More' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open account menu' }));
     expect(screen.queryByRole('dialog', { name: 'Account' })).not.toBeInTheDocument();
+  });
+});
+
+describe('CUET phone tab bar', () => {
+  const cuet = catalogExams([{ examId: 13, name: 'CUET-UG', examSlice: 'cuet-ug', category: 'competitive' }])[0]!;
+
+  it('is for the exams that have it, by exam_slice', () => {
+    expect(hasTabBar(cuet)).toBe(true);
+    expect(hasTabBar(testExam('neet'))).toBe(false);
+  });
+
+  it('Home · DPPs · Socrates · Tests, and More opens the other sections', async () => {
+    navigation.pathname = '/cuet-ug/daily-practice';
+    renderWithProviders(<CompetitiveTabBar exam={cuet} />, { exam: cuet });
+    const bar = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(bar).getByRole('link', { name: 'DPPs' })).toHaveAttribute('aria-current', 'page');
+    expect(within(bar).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/cuet-ug/dashboard');
+    expect(within(bar).getByRole('link', { name: 'Socrates' })).toHaveAttribute('href', '/cuet-ug/doubt-solver');
+    expect(within(bar).getByRole('link', { name: 'Tests' })).toHaveAttribute('href', '/cuet-ug/mock-tests');
+
+    await userEvent.click(within(bar).getByRole('button', { name: 'More' }));
+    const sheet = screen.getByRole('dialog', { name: 'More' });
+    expect(
+      within(sheet)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      '/cuet-ug/notes',
+      '/cuet-ug/mock-tests?variant=subject',
+      '/cuet-ug/pyq-library',
+      '/cuet-ug/custom-test',
+      '/cuet-ug/dashboard#performance-title',
+    ]);
+    await userEvent.click(within(sheet).getByRole('link', { name: /Notes/ }));
+    expect(screen.queryByRole('dialog', { name: 'More' })).not.toBeInTheDocument();
   });
 });
 

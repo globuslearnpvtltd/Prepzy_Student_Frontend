@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/render';
 import { API, server } from '@/test/server';
 import { toResult } from '../api';
+import { CompetitiveHowYouLearn, thinkingStyleKey } from './competitive-report';
 import { DiagnosticResultScreen, overview } from './result-screen';
 import { examApi, testExam } from '@/test/exams';
 
@@ -117,5 +118,19 @@ describe('DiagnosticResultScreen', () => {
     // unknown band falls back to the first level; unknown leaning to "No clear style"
     expect(screen.getByText('Below Basic')).toHaveAttribute('aria-current', 'true');
     expect(screen.getByText('No clear style')).toHaveAttribute('aria-current', 'true');
+  });
+});
+
+describe('competitive How You Learn', () => {
+  it('names recall / application thinkers (e.g. CUET)', () => {
+    const result = toResult({
+      profiling_parameters: { thinking_style: { leaning: 'recall', accuracies: { recall: 80, application: 40 } } },
+    });
+    expect(thinkingStyleKey(result.thinking)).toBe('recall');
+
+    renderWithProviders(<CompetitiveHowYouLearn result={result} />);
+
+    expect(screen.getByText(/questions that check what you have learnt/)).toBeInTheDocument();
+    expect(screen.queryByText('No clear style')).not.toBeInTheDocument();
   });
 });

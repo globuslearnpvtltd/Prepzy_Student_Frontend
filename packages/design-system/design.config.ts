@@ -392,6 +392,66 @@ export const designConfig = defineDesignConfig({
         text: '#82828C', // item labels
         icon: '#B3B5B6', // item icons
       },
+      // CUET: dashboard, Daily DPPs page, phone tab bar and subject colours.
+      cuet: {
+        'welcome-to': '#2F286C', // welcome card gradient end
+        'socrates-to': '#221D4E', // Ask Socrates card gradient end
+        'socrates-tag': '#FFCB8A', // "Step-by-step tutor"
+        paper: '#FFFCF4', // DPP card
+        'paper-line': '#F1E7CC', // DPP card border
+        'pill-line': '#EFE7D2', // "8 Qs | No timer" pill
+        text: '#4A4A4A', // DPP card sentence
+        note: '#FFF3BF', // sticky note
+        'note-ink': '#6B5A2E', // "2 / 6 done", chapter names
+        'note-fold': '#F7E39A', // folded corner
+        paused: '#8A4B00', // "Paused · Q 6 of 8"
+        done: '#15803D', // done tick and score
+        track: '#F1F0F5', // subject card progress track
+        chip: '#F1F0F9', // "Daily practice" chip, active tab, More sheet icon tiles
+        panel: '#F7F6FD', // DPP page: chapter / questions boxes, calendar days
+        muted: '#858585', // DPP page: chapter after the subject, "8 questions", idle tabs
+        divider: '#F0EFF6', // calendar legend line, More sheet rows
+        half: '#8981D0', // calendar: half done
+        future: '#C9C7D6', // calendar: days still to come
+        ring: '#A3A3AD', // calendar legend: not started
+        'check-line': '#BDB8E5', // DPP page art: empty checkbox
+        'paper-track': '#EFE8D6', // phone DPP card: progress track
+        formula: '#D9C9A0', // phone DPP card: "a² + b² = c²"
+        grabber: '#DAD7EF', // More sheet handle
+        scrim: '#14112D', // More sheet backdrop (at 55%)
+        'nav-line': '#EFEEF6', // tab bar top border
+        'tab-socrates': '#584DBC', // tab bar: Socrates circle gradient start
+        'done-ink': '#1E7A52', // DPP page: "Done · 7/8"
+        // Subject colour: DPP badge letter and progress fill; -tint: the badge and DPP header behind it.
+        english: '#C2603F',
+        hindi: '#B03A64',
+        gat: '#9A6A12',
+        physics: '#3D348B',
+        chemistry: '#1E7A52',
+        maths: '#584DBC',
+        biology: '#2E8B57',
+        accountancy: '#3B5BA9',
+        'business-studies': '#B9671C',
+        economics: '#1F7F78',
+        history: '#8A5A2B',
+        'political-science': '#4A42A0',
+        geography: '#2A6F97',
+        sociology: '#A3456A',
+        'english-tint': '#FDE7E0',
+        'hindi-tint': '#FCE8EF',
+        'gat-tint': '#FDF0D6',
+        'physics-tint': '#ECEAFB',
+        'chemistry-tint': '#E3F4EC',
+        'maths-tint': '#EFEEFB',
+        'biology-tint': '#E3F4EA',
+        'accountancy-tint': '#E8EEFB',
+        'business-studies-tint': '#FFEEDC',
+        'economics-tint': '#E2F3F1',
+        'history-tint': '#F6ECDF',
+        'political-science-tint': '#ECEAFB',
+        'geography-tint': '#E3F0F8',
+        'sociology-tint': '#FBE6ED',
+      },
       socrates: {
         page: '#F5F4FA', // solver page background
         ink: '#241D52', // headings

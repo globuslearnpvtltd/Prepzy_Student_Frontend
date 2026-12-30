@@ -20,7 +20,7 @@ import { userMessage } from '@/shared/lib/errors';
 import { AdvantageBottomBar, AdvantageSidebar } from './advantage-navigation';
 import { AppHeader } from './app-header';
 import { BoardBottomBar, BoardSidebar } from './board-navigation';
-import { CompetitiveSidebar } from './competitive-navigation';
+import { CompetitiveSidebar, CompetitiveTabBar, hasTabBar } from './competitive-navigation';
 import { PageSpinner, StatusScreen } from './status-screens';
 import { useAccountExam } from './use-account-exam';
 
@@ -58,7 +58,7 @@ export function ExamFrame({ design: config, children }: { design: ExamDesign; ch
 /**
  * Header + navigation for regular pages, per exam category (tests run full-screen without it).
  * - board: labelled 240px sidebar, mobile bottom bar with the raised "Ask" button
- * - competitive: icon rail that expands on hover, mobile drawer from the header's menu button
+ * - competitive: icon rail that expands on hover, mobile drawer from the header's menu button (CUET: a phone tab bar)
  */
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const exam = useExam();
@@ -67,17 +67,26 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   if (exam.category === 'crash-course') return <CrashChrome>{children}</CrashChrome>;
   if (exam.category === 'competitive') {
     const chrome = competitiveChrome(pathname ?? '');
+    const tabBar = hasTabBar(exam);
     return (
       <div className="bg-canvas min-h-dvh">
-        <AppHeader exam={exam} category={exam.category} />
+        <AppHeader exam={exam} category={exam.category} navigation={!tabBar} />
         <div className="flex">
           <CompetitiveSidebar exam={exam} rail={chrome.rail} />
-          <main id="main" className={cx('bg-canvas min-w-0 flex-1', chrome.padded && 'p-2.5 md:p-6 lg:p-10')}>
+          <main
+            id="main"
+            className={cx(
+              'bg-canvas min-w-0 flex-1',
+              chrome.padded && 'p-2.5 md:p-6 lg:p-10',
+              tabBar && 'max-md:pb-[100px]',
+            )}
+          >
             {/* The one page width for padded competitive pages: they fill the space next to the rail (as in the
                 previous app), capped and left-aligned on very wide screens. Pages don't add their own max width. */}
             {chrome.padded ? <div className="w-full max-w-[1760px]">{children}</div> : children}
           </main>
         </div>
+        {tabBar && <CompetitiveTabBar exam={exam} />}
         <Suspense fallback={null}>
           <AtlasHost />
         </Suspense>
